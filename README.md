@@ -61,11 +61,25 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 |---|---|
 | ![Home card](docs/screenshots/home.png) | ![Power menu](docs/screenshots/power.png) |
 
+| Music player | Notification pop-up |
+|---|---|
+| ![Music player card](docs/screenshots/player.png) | ![Notification pop-up](docs/screenshots/notification-popup.png) |
+
+| Notification history | Clipboard history |
+|---|---|
+| ![Notifications in quick settings](docs/screenshots/notifications.png) | ![Clipboard history](docs/screenshots/clipboard.png) |
+
+| Lock screen | Lock screen: password |
+|---|---|
+| ![Lock screen clock](docs/screenshots/lock.png) | ![Lock screen password field](docs/screenshots/lock-password.png) |
+
 | Alt+Tab: Cards | Alt+Tab: Drop down |
 |---|---|
 | ![Cards switcher](docs/screenshots/alt-tab-cards.png) | ![Drop down switcher](docs/screenshots/alt-tab-drop.png) |
 
-![Settings window](docs/screenshots/settings.png)
+| Settings | About |
+|---|---|
+| ![Settings window](docs/screenshots/settings.png) | ![About page](docs/screenshots/about.png) |
 
 ## Requirements
 
