@@ -1,0 +1,96 @@
+import QtQuick
+import Quickshell.Widgets
+import "../../ui"
+import "../../ui/components"
+
+// Hover card: clock on the left, now playing on the right, workspaces below.
+Item {
+    id: root
+    property var player: null
+    property date now: new Date()
+    required property var workspaces
+    required property var prefs
+    signal pageRequested(string page)
+    implicitHeight: 108
+    Theme { id: theme }
+
+    Column {
+        anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 2
+        StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
+        StyledText { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
+    }
+    MouseArea {
+        width: 200; height: parent.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.pageRequested("calendar")
+    }
+
+    Item {
+        id: media
+        visible: root.prefs.values.media
+        anchors.right: parent.right
+        y: theme.spacing.md
+        width: 300
+        height: 46
+
+        HoverHandler { id: mediaHover }
+
+        // The artwork is the play/pause button.
+        ClippingRectangle {
+            id: art
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 40; height: 40
+            radius: theme.radius.xs
+            color: theme.colors.notchRaised
+            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+            Rectangle {
+                anchors.fill: parent
+                color: "#99000000"
+                visible: root.player !== null && (mediaHover.hovered || !root.player.isPlaying)
+            }
+            Glyph {
+                anchors.centerIn: parent
+                visible: root.player === null || mediaHover.hovered || !root.player.isPlaying
+                code: root.player === null ? "music_note" : root.player.isPlaying ? "pause" : "play_arrow"
+                size: 18
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+            }
+        }
+        Column {
+            id: titles
+            anchors.right: art.left; anchors.rightMargin: theme.spacing.md
+            anchors.verticalCenter: parent.verticalCenter
+            width: 170
+            StyledText { width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.trackTitle || root.player.identity : "Nothing playing"; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.Bold }
+            StyledText { width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.trackArtist || "" : ""; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        }
+        Row {
+            anchors.right: titles.left; anchors.rightMargin: theme.spacing.xs
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.player !== null && mediaHover.hovered
+            IconButton { implicitWidth: 28; implicitHeight: 28; code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
+            IconButton { implicitWidth: 28; implicitHeight: 28; code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
+        }
+    }
+
+    Rectangle {
+        visible: root.prefs.values.media && root.prefs.values.workspaces
+        anchors.right: parent.right
+        anchors.top: media.bottom; anchors.topMargin: theme.spacing.sm
+        width: 250; height: 1
+        color: theme.colors.notchHover
+    }
+    WorkspaceDots {
+        visible: root.prefs.values.workspaces
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom; anchors.bottomMargin: theme.spacing.sm
+        workspaces: root.workspaces
+    }
+}
