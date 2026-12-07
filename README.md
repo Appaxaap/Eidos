@@ -4,8 +4,6 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 
 *Eidos* (Greek εἶδος, roughly "AY-doss") means form, shape or appearance.
 
-![Eidos quick settings on the desktop](docs/screenshots/desktop.png)
-
 > **Version 0.1.0.** Early and still changing. Developed on one machine: CachyOS (Arch), Plasma 6.8 on Wayland, Quickshell 0.3.2, Qt 6.12, one 1920×1080 laptop screen. Other setups are untested.
 
 ## Contents
