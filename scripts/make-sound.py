@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes Eidos's notification sounds into sounds/. All are synthesised here."""
+"""Writes Eidos's sounds into sounds/. All are synthesised here."""
 import math, random, struct, wave
 from pathlib import Path
 
@@ -62,12 +62,30 @@ def pop(pitch, age):
     return math.exp(-age * 28) * math.sin(phase)
 
 
+def shutter():
+    """A camera: two short, soft clicks, the second a little lower."""
+    random.seed(11)
+    samples, low = [], 0.0
+    for i in range(int(RATE * 0.22)):
+        t = i / RATE
+        value = 0.0
+        for start, pitch, gain in [(0.000, 2400.0, 0.8), (0.075, 1700.0, 1.0)]:
+            age = t - start
+            if age >= 0:
+                value += gain * min(1.0, age / 0.001) * math.exp(-age * 90) * (
+                    random.uniform(-1, 1) + 0.5 * math.sin(TAU * pitch * age))
+        low += 0.45 * (value - low)  # takes the harsh edge off
+        samples.append(low)
+    return samples
+
+
 glass = partials([(1, 1.0, 5.0), (2.76, 0.35, 9.0), (5.4, 0.12, 16.0)])
 wood = partials([(1, 1.0, 11.0), (3.99, 0.28, 30.0), (9.2, 0.05, 60.0)])
 bell = partials([(1, 1.0, 3.2), (2.0, 0.30, 4.5), (3.0, 0.10, 7.0), (1.003, 0.5, 3.2)])
 
 save("notification.wav", lofi(), fade=0)   # fades out by itself
 save("glass.wav", notes(1.1, [(0.00, 1318.5, 0.9), (0.11, 1760.0, 1.0)], glass), 0.30)
+save("shutter.wav", shutter(), 0.40, 0.03)
 save("pop.wav", notes(0.35, [(0.00, 330.0, 1.0)], pop), 0.40)
 save("marimba.wav", notes(0.8, [(0.00, 587.3, 1.0), (0.10, 739.99, 0.9), (0.20, 880.0, 1.0)], wood), 0.40)
 save("chime.wav", notes(1.6, [(0.00, 659.25, 1.0), (0.14, 830.6, 0.8), (0.28, 987.8, 0.9)], bell, 0.012), 0.32)

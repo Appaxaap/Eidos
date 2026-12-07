@@ -28,6 +28,10 @@ FloatingWindow {
         { file: "marimba", label: "Marimba" },
         { file: "chime", label: "Chime" }
     ]
+    readonly property var shutters: [
+        { file: "shutter", label: "Soft click" },
+        { file: "camera", label: "Camera" }
+    ]
 
     // needs: switches that must be on. style: only shown for that style.
     // offBar: hidden while the bar already shows the meters.
@@ -51,8 +55,9 @@ FloatingWindow {
             { key: "monitorLauncher", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
-        { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", options: [] },
-        { title: "Sounds", icon: "notifications", about: "The sound a new notification makes.", options: [
+        { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
+            { key: "screenshotSound", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
+        { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
             { key: "hoverOpen", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
@@ -408,7 +413,7 @@ FloatingWindow {
                                 width: rows.width
                                 height: 48
                                 visible: (!modelData.style || window.prefs.style === modelData.style) && !(modelData.offBar && window.prefs.monitorOnBar)
-                                enabled: (modelData.needs || []).every(key => window.prefs.values[key])
+                                enabled: (modelData.needs || []).every(key => window.prefs.values[key]) && !(modelData.eidosOnly && window.prefs.values.screenshotTool === "kde")
                                 opacity: enabled ? 1 : 0.4
                                 radius: theme.radius.sm
                                 color: mouse.containsMouse ? theme.colors.notchRaised : "transparent"
@@ -497,7 +502,9 @@ FloatingWindow {
 
                 // Click a name to use it; the play button only previews.
                 Rectangle {
-                    visible: window.current.title === "Sounds"
+                    visible: !!window.current.soundKey
+                    enabled: !(window.current.soundKey === "shutterSound" && window.prefs.values.screenshotTool === "kde")
+                    opacity: enabled ? 1 : 0.4
                     width: parent.width
                     height: soundRows.height + theme.spacing.xs * 2
                     radius: theme.radius.sm
@@ -509,11 +516,11 @@ FloatingWindow {
                         y: theme.spacing.xs
                         width: parent.width - theme.spacing.xs * 2
                         Repeater {
-                            model: window.sounds
+                            model: window.current.soundKey === "shutterSound" ? window.shutters : window.sounds
                             Rectangle {
                                 id: sound
                                 required property var modelData
-                                readonly property bool chosen: window.prefs.values.sound === modelData.file
+                                readonly property bool chosen: window.prefs.values[window.current.soundKey] === modelData.file
                                 width: soundRows.width
                                 height: 40
                                 radius: theme.radius.sm
@@ -523,7 +530,7 @@ FloatingWindow {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: { window.prefs.values.sound = sound.modelData.file; window.notifications.playSound(sound.modelData.file) }
+                                    onClicked: { window.prefs.values[window.current.soundKey] = sound.modelData.file; window.notifications.playSound(sound.modelData.file) }
                                 }
                                 StyledText {
                                     x: theme.spacing.md

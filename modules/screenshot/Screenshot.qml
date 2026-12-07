@@ -24,6 +24,7 @@ Scope {
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
     readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
     property var screen: null
+    signal shutter()          // a picture has been taken
 
     Theme { id: theme }
 
@@ -69,12 +70,13 @@ Scope {
     }
     function fileName() { return "Screenshot_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".png" }
     function say(title, text, image) {
-        Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-i", image, title, text])
+        Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-h", "boolean:suppress-sound:true", "-i", image, title, text])
     }
     // what: "copy", "save" or "edit".
     function keep(what) {
         if (step !== "picking" || !picked) return
         overlay.item.render(path => {
+            root.shutter()
             if (what === "copy") {
                 Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path])
                 root.say("Screenshot copied", "Paste it anywhere", path)
@@ -124,7 +126,7 @@ Scope {
         id: countdown
         interval: 1000
         repeat: true
-        onTriggered: if (--root.count <= 0) { stop(); root.capture("screen") }
+        onTriggered: if (--root.count <= 0) { stop(); root.shutter(); root.capture("screen") }
     }
 
     // The timer's countdown. Click it to cancel.

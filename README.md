@@ -31,7 +31,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Media player** with a hover card and seek bar
 - **Home and calendar** cards
 - **Clipboard history** and **emoji picker**
-- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording. Settings can switch back to Spectacle
+- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording, with a shutter sound. Settings can switch back to Spectacle
 - **PC usage meters:** processor, memory, disk
 - **Power menu** with an update counter (Arch-based systems)
 - **Alt+Tab switchers:** *Cards* and *Drop down*
@@ -90,13 +90,14 @@ KDE Plasma 6 on Wayland.
 | `wl-clipboard` | clipboard history and emoji |
 | `qt6-tools` (`qdbus6`), `kconfig` | talking to KDE and KWin |
 | `plasma-desktop` | emoji list |
-| `pipewire-audio` (`pw-play`) | notification sounds |
+| `pipewire-audio` (`pw-play`) | notification and shutter sounds |
 | `spectacle`, `libnotify` | screenshots and screen recording |
 
 | Optional | Used for |
 |---|---|
 | `brightnessctl` | brightness, if PowerDevil is not available |
 | `pacman-contrib`, `paru`, `flatpak` | counting updates |
+| `sound-theme-freedesktop` | the *Camera* shutter sound |
 | `ghostty`, `arch-update` | installing updates from the power menu |
 
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.
@@ -272,7 +273,7 @@ services/          state and system access: preferences, audio, notifications, c
 ui/                design tokens, font, icons and shared components
 lockscreen/        Plasma lock screen
 scripts/           installers, helpers and the Alt+Tab switchers
-sounds/            notification sounds
+sounds/            notification and shutter sounds
 terminal/          optional terminal setup
 docs/screenshots/  pictures used in this README
 ```

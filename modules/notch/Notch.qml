@@ -171,7 +171,10 @@ Scope {
         onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing) root.show("idle")
     }
 
-    Screenshot { id: screenshot }
+    Screenshot {
+        id: screenshot
+        onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
+    }
     // An open panel closes first, so it is not in the picture.
     function takeScreenshot() {
         // Settings can hand the keys back to Spectacle.
