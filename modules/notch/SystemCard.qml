@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 // Three small meters, side by side or stacked. Clicking opens KDE's System Monitor.
 Rectangle {
@@ -35,7 +36,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: { Quickshell.execDetached(["plasma-systemmonitor"]); root.opened() }
+        onClicked: { Launch.run(["plasma-systemmonitor"]); root.opened() }
     }
     Row {
         id: row

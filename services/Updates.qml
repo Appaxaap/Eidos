@@ -25,7 +25,7 @@ Scope {
     function run() {
         checkedAt = 0
         known = false
-        Quickshell.execDetached(["ghostty", "-e", "arch-update"])
+        Launch.run(["ghostty", "-e", "arch-update"])
     }
 
     function read(text) {

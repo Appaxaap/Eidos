@@ -3,6 +3,7 @@ import Quickshell
 import "../launcher"
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 Column {
     id: root
@@ -41,7 +42,7 @@ Column {
     function launch(slot) {
         const app = appFor(slot)
         if (!app) return false
-        app.execute()
+        Launch.app(app)
         root.dismissed()
         return true
     }
@@ -74,7 +75,8 @@ Column {
         } else {
             const app = apps.filteredApplications[list.currentIndex]
             if (!app) return
-            app.execute()
+            if (app.isSetting) app.execute()
+            else Launch.app(app)
         }
         root.dismissed()
     }

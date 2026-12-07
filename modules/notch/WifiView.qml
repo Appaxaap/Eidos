@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Networking
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 Column {
     id: root
@@ -40,7 +41,7 @@ Column {
         else if (usesPassword(network)) askPassword(network)
         else {
             // Enterprise and other logins need Plasma's full editor.
-            Quickshell.execDetached(["kcmshell6", "kcm_networkmanagement"])
+            Launch.run(["kcmshell6", "kcm_networkmanagement"])
             root.back()
         }
     }

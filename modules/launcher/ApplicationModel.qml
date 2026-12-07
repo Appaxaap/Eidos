@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../../services"
 
 Item {
     id: root
@@ -29,7 +30,7 @@ Item {
                     keywords: page.keywords,
                     noDisplay: false,
                     isSetting: true,
-                    execute: () => Quickshell.execDetached(page.command)
+                    execute: () => Launch.run(page.command)
                 }))
                 root.refresh()
             }

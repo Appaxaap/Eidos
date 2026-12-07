@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 // CPU, memory and free disk space as one line on the bar. Clicking opens KDE's
 // System Monitor.
@@ -28,7 +29,7 @@ Rectangle {
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: Quickshell.execDetached(["plasma-systemmonitor"])
+        onClicked: Launch.run(["plasma-systemmonitor"])
     }
     Row {
         id: row

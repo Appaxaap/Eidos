@@ -6,6 +6,7 @@ import Quickshell.Bluetooth
 import Quickshell.Services.UPower
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 Column {
     id: root
@@ -29,7 +30,7 @@ Column {
     Theme { id: theme }
 
     function settings(module) {
-        Quickshell.execDetached(["kcmshell6", module])
+        Launch.run(["kcmshell6", module])
         root.dismissed()
     }
     function refresh() { nightState.running = true }
