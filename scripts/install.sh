@@ -1,23 +1,38 @@
 #!/usr/bin/env bash
-# Installs Eidos into ~/.config/quickshell/eidos, starts it at login and
-# registers its shortcuts. Run again after changing the project.
+# Installs Eidos into ~/.config/quickshell/eidos, starts it at login (and again
+# if it is ever killed) and registers its shortcuts. Run again after changing the project.
 set -euo pipefail
 source="$(dirname "$(dirname "$(realpath "$0")")")"
 target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/eidos"
 autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
+units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
-mkdir -p "$target" "$autostart"
+mkdir -p "$target" "$units"
 cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds} "$target"/
-# Left over from the old name, Aither.
-rm -f "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
+# Left over from the old name, Aither, and from the old way of starting at login.
+rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 
-cat > "$autostart/eidos-shell.desktop" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=Eidos shell
-Exec=/usr/bin/qs -p "$target"
-X-KDE-autostart-phase=2
-DESKTOP
+# KillMode=process: apps opened from Eidos stay open when the shell restarts.
+# The clipboard watcher stays too, so stop it before starting a new one.
+cat > "$units/eidos.service" <<UNIT
+[Unit]
+Description=Eidos shell
+PartOf=graphical-session.target
+After=plasma-core.target plasma-plasmashell.service
+
+[Service]
+ExecStartPre=-/usr/bin/pkill -f "^wl-paste --watch python3 $target/"
+ExecStart=/usr/bin/qs -n -p "$target"
+Restart=on-failure
+RestartSec=1
+KillMode=process
+OOMPolicy=continue
+
+[Install]
+WantedBy=plasma-workspace.target
+UNIT
+systemctl --user daemon-reload
+systemctl --user enable --quiet eidos.service
 
 python3 "$target/scripts/install-shortcuts.py"
 

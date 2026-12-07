@@ -110,7 +110,7 @@ sudo pacman -S quickshell python python-gobject wl-clipboard qt6-tools
 git clone https://github.com/Appaxaap/eidos.git
 cd eidos
 bash scripts/install.sh
-qs -p ~/.config/quickshell/eidos -d
+systemctl --user start eidos.service
 ```
 
 ### What the installer changes
@@ -118,7 +118,7 @@ qs -p ~/.config/quickshell/eidos -d
 Read this before running it.
 
 - Copies the shell to `~/.config/quickshell/eidos`
-- Starts Eidos at login (`~/.config/autostart/eidos-shell.desktop`)
+- Starts Eidos at login, and restarts it if it is ever killed (`~/.config/systemd/user/eidos.service`)
 - Takes over **Windows key**, **Windows + V** and **Windows + .** from Plasma
 - Sends notifications from sandboxed apps (Flatpak) to Eidos, through `~/.config/xdg-desktop-portal/kde-portals.conf`, only if you don't already have that file
 - If *Apple Color Emoji* is already installed, makes it your emoji font
@@ -277,7 +277,7 @@ Run straight from the source folder (quit the installed copy first, so they don'
 qs -p .
 ```
 
-Quickshell reloads when files change and prints QML errors to the terminal. To update the installed copy, run `bash scripts/install.sh` again and restart Eidos.
+Quickshell reloads when files change and prints QML errors to the terminal. To update the installed copy, run `bash scripts/install.sh` again, then `systemctl --user restart eidos.service`.
 
 Commit rules are in [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md). Planned work is in [`EIDOS_IMPLEMENTATION_ROADMAP.md`](EIDOS_IMPLEMENTATION_ROADMAP.md).
 
@@ -288,8 +288,9 @@ First choose **KDE's own** under Settings → Alt + Tab. Then, from the cloned f
 ```bash
 python3 ~/.config/quickshell/eidos/scripts/install-shortcuts.py --remove
 bash scripts/install-lockscreen.sh --remove   # if you installed the lock screen
-pkill -f 'quickshell/eidos'
-rm ~/.config/autostart/eidos-shell.desktop
+systemctl --user disable --now eidos.service
+pkill -f 'quickshell/eidos'                  # anything still running
+rm ~/.config/systemd/user/eidos.service
 rm -r ~/.config/quickshell/eidos
 rm -r ~/.local/share/kwin/tabbox/eidos-*
 rm -f ~/.config/fontconfig/conf.d/99-eidos-emoji.conf
