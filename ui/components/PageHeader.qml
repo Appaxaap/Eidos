@@ -10,8 +10,8 @@ Item {
     Theme { id: theme }
     implicitHeight: 32
 
-    IconButton { id: backButton; code: 0xF0141; onClicked: root.back() }
-    Text {
+    IconButton { id: backButton; code: "chevron_left"; onClicked: root.back() }
+    StyledText {
         anchors.left: backButton.right; anchors.leftMargin: theme.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         text: root.title

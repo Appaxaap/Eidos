@@ -4,7 +4,7 @@ import ".."
 // Icon, level track and percentage. Used by both the OSD and the controls.
 Item {
     id: root
-    required property int code
+    required property string code
     required property real value
     property bool interactive: true
     signal moved(real value)
@@ -46,7 +46,7 @@ Item {
             onPositionChanged: event => update(event.x)
         }
     }
-    Text {
+    StyledText {
         id: percent
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

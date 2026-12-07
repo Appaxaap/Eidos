@@ -1,4 +1,4 @@
-module Aither.Ui.Components
+module Eidos.Ui.Components
 FloatingSurface 1.0 FloatingSurface.qml
 Glyph 1.0 Glyph.qml
 IconButton 1.0 IconButton.qml
@@ -7,3 +7,7 @@ Toggle 1.0 Toggle.qml
 ToggleTile 1.0 ToggleTile.qml
 DeviceRow 1.0 DeviceRow.qml
 PageHeader 1.0 PageHeader.qml
+SliderCard 1.0 SliderCard.qml
+WorkspaceDots 1.0 WorkspaceDots.qml
+NotificationIcon 1.0 NotificationIcon.qml
+StyledText 1.0 StyledText.qml

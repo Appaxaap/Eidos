@@ -3,7 +3,7 @@ import ".."
 
 Rectangle {
     id: root
-    required property int code
+    required property string code
     property bool active: false
     property int iconSize: 16
     readonly property alias hovered: mouse.containsMouse
@@ -18,6 +18,10 @@ Rectangle {
         anchors.centerIn: parent
         code: root.code
         size: root.iconSize
+        // An odd gap cannot be split evenly, which leaves the icon off centre.
+        readonly property int box: Math.round(root.iconSize * 1.25)
+        width: box - Math.abs(root.height - box) % 2
+        height: width
         color: root.active ? theme.colors.background : theme.colors.primaryText
     }
     MouseArea {

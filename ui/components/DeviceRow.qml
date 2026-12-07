@@ -4,7 +4,7 @@ import ".."
 // One network or Bluetooth device. Forgetting needs a second click.
 Rectangle {
     id: root
-    required property int code
+    required property string code
     required property string title
     property string subtitle: ""
     property bool connected: false
@@ -32,8 +32,8 @@ Rectangle {
         anchors.left: icon.right; anchors.leftMargin: theme.spacing.md
         anchors.right: forget.left; anchors.rightMargin: theme.spacing.sm
         anchors.verticalCenter: parent.verticalCenter
-        Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: root.connected ? Font.DemiBold : Font.Normal }
-        Text { width: parent.width; elide: Text.ElideRight; text: root.subtitle; visible: text.length > 0; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
+        StyledText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: root.connected ? Font.DemiBold : Font.Normal }
+        StyledText { width: parent.width; elide: Text.ElideRight; text: root.subtitle; visible: text.length > 0; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
     }
     Rectangle {
         id: forget
@@ -44,8 +44,8 @@ Rectangle {
         height: 28
         radius: 14
         color: theme.colors.notchRaised
-        Glyph { anchors.centerIn: parent; visible: !root.confirming; code: 0xF01B4; size: 14 }
-        Text { anchors.centerIn: parent; visible: root.confirming; text: "Forget?"; color: theme.colors.primaryText; font.pixelSize: theme.typography.label }
+        Glyph { anchors.centerIn: parent; visible: !root.confirming; code: "delete"; size: 14 }
+        StyledText { anchors.centerIn: parent; visible: root.confirming; text: "Forget?"; color: theme.colors.primaryText; font.pixelSize: theme.typography.label }
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
