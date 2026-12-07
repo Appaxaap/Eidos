@@ -60,12 +60,12 @@ Scope {
         function close(): void { root.show("idle") }
     }
 
-    // Reserves the strip at the top so maximized windows stay below the notch.
+    // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {
         visible: theme.notch.reserveSpace
         anchors { top: true; left: true; right: true }
-        implicitHeight: theme.notch.idleHeight
-        exclusiveZone: theme.notch.idleHeight
+        implicitHeight: theme.notch.idleHeight + theme.notch.gap
+        exclusiveZone: theme.notch.idleHeight + theme.notch.gap
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Bottom
@@ -78,7 +78,7 @@ Scope {
         implicitHeight: 520
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        // Only the notch takes input; the rest of the window is click-through.
+        // Only the island takes input; the rest of the window is click-through.
         mask: Region { item: notch }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "aither-notch"
@@ -88,6 +88,7 @@ Scope {
         FocusScope {
             id: notch
             anchors.top: parent.top
+            anchors.topMargin: theme.notch.gap
             anchors.horizontalCenter: parent.horizontalCenter
             focus: true
             readonly property int bodyWidth: ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, controls: 400, wifi: 400, bluetooth: 400, launcher: 520 })[root.mode]
@@ -96,25 +97,25 @@ Scope {
                 : root.mode === "bluetooth" && bluetoothPage.item ? bluetoothPage.item.implicitHeight + theme.spacing.lg * 2
                 : root.mode === "launcher" ? launcherView.implicitHeight + theme.spacing.lg * 2
                 : root.mode === "osd" ? 44 : theme.notch.idleHeight
-            width: bodyWidth + theme.notch.flare * 2
+            width: bodyWidth
             height: bodyHeight
-            Behavior on width { NumberAnimation { duration: theme.animation.emphasized; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
-            Behavior on height { NumberAnimation { duration: theme.animation.emphasized; easing.type: Easing.OutBack; easing.overshoot: 0.7 } }
+            Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
+            Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 1.1 } }
             Keys.onEscapePressed: root.show("idle")
 
             HoverHandler { onHoveredChanged: hovered ? leaveTimer.stop() : leaveTimer.restart() }
 
-            NotchShape {
+            // A full pill when small, a rounded card when opened.
+            Rectangle {
                 anchors.fill: parent
-                fillColor: theme.colors.notch
-                flare: theme.notch.flare
-                bottomRadius: root.mode === "idle" || root.mode === "osd" ? theme.radius.md : theme.radius.xl
+                radius: Math.min(height / 2, theme.radius.xl)
+                color: theme.colors.notch
+                border.width: 1
+                border.color: theme.colors.border
             }
 
             Item {
                 anchors.fill: parent
-                anchors.leftMargin: theme.notch.flare
-                anchors.rightMargin: theme.notch.flare
                 clip: true
 
                 // Left click: controls. Right click: launcher. Scroll: volume.

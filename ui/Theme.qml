@@ -64,6 +64,7 @@ QtObject {
         readonly property real springVelocity: 0.8
         readonly property int selection: 180
         readonly property int emphasized: 320
+        readonly property int morph: 420
         readonly property real expressiveSpring: 3.2
         readonly property real expressiveDamping: 0.34
     }
@@ -86,7 +87,7 @@ QtObject {
     readonly property QtObject notch: QtObject {
         readonly property int idleWidth: 240
         readonly property int idleHeight: 34
-        readonly property int flare: 12
+        readonly property int gap: 6
         readonly property bool reserveSpace: true
     }
 }
