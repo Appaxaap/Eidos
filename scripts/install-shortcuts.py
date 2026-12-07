@@ -8,6 +8,8 @@ META_TAP, ALT_F1 = 0x01000022, 0x08000000 | 0x01000030  # the Windows key on its
 KDE_MENU = ["plasmashell", "activate application launcher", "plasmashell", "Activate Application Launcher"]
 KDE_CLIPBOARD = ["plasmashell", "show-on-mouse-pos", "plasmashell", "Show Clipboard Items at Mouse Position"]
 KDE_EMOJI = ["org.kde.plasma.emojier.desktop", "_launch", "Emoji Selector", "Emoji Selector"]
+KDE_SCREENSHOT = ["org.kde.spectacle.desktop", "_launch", "Spectacle", "Spectacle"]
+PRINT = 0x01000009
 SET_PRESENT, NO_AUTOLOADING = 2, 4  # without "present", KDE stores a key but never listens for it
 SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("launcher", "Eidos launcher", "Meta\tMeta+Space", [META_TAP, META | 0x20]),
@@ -16,6 +18,7 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("power", "Eidos power menu", "Meta+X", [META | 0x58]),
     ("clipboard", "Eidos clipboard", "Meta+V", [META | 0x56]),
     ("emoji", "Eidos emoji picker", "Meta+.", [META | 0x2E]),
+    ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 5)]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
 apps = pathlib.Path.home() / ".local/share/applications"
@@ -63,6 +66,7 @@ if remove:
     accel("setForeignShortcut", "(asai)", KDE_MENU, [META_TAP, ALT_F1])
     accel("setForeignShortcut", "(asai)", KDE_CLIPBOARD, [META | 0x56])
     accel("setForeignShortcut", "(asai)", KDE_EMOJI, [META | 0x2E])
+    accel("setForeignShortcut", "(asai)", KDE_SCREENSHOT, [PRINT, META | SHIFT | 0x53])
     sys.exit()
 
 changed = set()
@@ -80,6 +84,7 @@ if changed:
 set_foreign(KDE_MENU, [ALT_F1])
 set_foreign(KDE_CLIPBOARD, [])  # Win+V is Eidos's now
 set_foreign(KDE_EMOJI, [])      # and so is Win+.
+set_foreign(KDE_SCREENSHOT, [])  # and Print; Spectacle keeps its other keys
 for function, name, shortcut, keys in SHORTCUTS:
     component = f"eidos-key-{function}.desktop"
     action = [component, "_launch", name, name]

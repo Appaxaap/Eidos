@@ -31,6 +31,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Media player** with a hover card and seek bar
 - **Home and calendar** cards
 - **Clipboard history** and **emoji picker**
+- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording
 - **PC usage meters:** processor, memory, disk
 - **Power menu** with an update counter (Arch-based systems)
 - **Alt+Tab switchers:** *Cards* and *Drop down*
@@ -90,6 +91,7 @@ KDE Plasma 6 on Wayland.
 | `qt6-tools` (`qdbus6`), `kconfig` | talking to KDE and KWin |
 | `plasma-desktop` | emoji list |
 | `pipewire-audio` (`pw-play`) | notification sounds |
+| `spectacle`, `libnotify` | screenshots and screen recording |
 
 | Optional | Used for |
 |---|---|
@@ -102,7 +104,7 @@ NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a n
 On Arch-based systems:
 
 ```bash
-sudo pacman -S quickshell python python-gobject wl-clipboard qt6-tools
+sudo pacman -S quickshell python python-gobject wl-clipboard qt6-tools spectacle libnotify
 ```
 
 ## Install
@@ -122,6 +124,7 @@ Read this before running it.
 - Starts Eidos at login, and restarts it if it is ever killed (`~/.config/systemd/user/eidos.service`)
 - Gives the shell memory-saving settings; on laptops that draw the screen with Intel or AMD, it also keeps NVIDIA's driver out of the shell (apps you open are not affected)
 - Takes over **Windows key**, **Windows + V** and **Windows + .** from Plasma
+- Takes over **Print Screen** and **Windows + Shift + S** from Spectacle (its other shortcuts stay)
 - Sends notifications from sandboxed apps (Flatpak) to Eidos, through `~/.config/xdg-desktop-portal/kde-portals.conf`, only if you don't already have that file
 - If *Apple Color Emoji* is already installed, makes it your emoji font
 
@@ -146,6 +149,7 @@ bash scripts/install-lockscreen.sh --remove
 | `Windows + Shift + N` | Settings |
 | `Windows + V` | Clipboard history |
 | `Windows + .` | Emoji picker |
+| `Print Screen` or `Windows + Shift + S` | Screenshot |
 | `Windows + X` | Power menu |
 | `Windows + Alt + 1…4` | Pinned apps |
 | `Alt + Tab` | Window switcher |
@@ -163,6 +167,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `launcher`, `controls`, `settings` | toggle app menu, quick settings, settings |
 | `home`, `calendar`, `power` | toggle those panels |
 | `clipboard`, `emoji`, `wifi`, `bluetooth` | toggle those panels |
+| `screenshot` | open or close the screenshot tool |
 | `search <text>` | open the app menu with a search typed in |
 | `app1` … `app4` | start a pinned app |
 | `style` | cycle notch, island, bar |
@@ -261,6 +266,7 @@ shell.qml          entry point
 modules/
   notch/           the top surface and every panel; Notch.qml ties them together
   launcher/        app search and calculator
+  screenshot/      choose, copy, save or edit a screenshot
   frame/           rounded screen corners
 services/          state and system access: preferences, audio, notifications, clipboard
 ui/                design tokens, font, icons and shared components

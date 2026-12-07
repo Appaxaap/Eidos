@@ -1,0 +1,407 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import "../../ui"
+import "../../ui/components"
+import "../../services"
+
+// Screenshots. Spectacle takes the picture quietly; choosing what to keep
+// happens here, on a frozen copy of the screen.
+Scope {
+    id: root
+
+    // off, capturing (waiting for Spectacle), counting (timer), picking.
+    property string step: "off"
+    property string mode: "area"          // area, window or screen
+    property rect selection: Qt.rect(0, 0, 0, 0)
+    property string screenShot: ""        // the frozen screen
+    property string windowShot: ""        // the active window on its own
+    property string taking: "screen"      // what the running capture is for
+    property int count: 0
+    property int serial: 0                // a new name each time, so nothing is cached
+    readonly property bool picked: selection.width >= 8 && selection.height >= 8
+    readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
+    readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
+    property var screen: null
+
+    Theme { id: theme }
+
+    function toggle(screen) {
+        if (step !== "off") { close(); return }
+        root.screen = screen
+        capture("screen")
+    }
+    function close() {
+        countdown.stop()
+        wait.stop()
+        step = "off"
+        selection = Qt.rect(0, 0, 0, 0)
+        mode = "area"
+        const old = [screenShot, windowShot].filter(path => path !== "")
+        if (old.length) Quickshell.execDetached(["rm", "-f"].concat(old))
+        screenShot = windowShot = ""
+    }
+    // The overlay hides first, and needs a moment to leave the screen.
+    function capture(what) {
+        taking = what
+        step = "capturing"
+        wait.restart()
+    }
+    function chooseScreen() {
+        mode = "screen"
+        selection = Qt.rect(0, 0, overlay.item.width, overlay.item.height)
+    }
+    function chooseArea() {
+        mode = "area"
+        selection = Qt.rect(0, 0, 0, 0)
+    }
+    function startTimer() {
+        close()
+        count = 5
+        step = "counting"
+        countdown.start()
+    }
+    // Spectacle keeps its own way of choosing what to record.
+    function record() {
+        close()
+        Launch.run(["spectacle", "-R", "region"])
+    }
+    function fileName() { return "Screenshot_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".png" }
+    function say(title, text, image) {
+        Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-i", image, title, text])
+    }
+    // what: "copy", "save" or "edit".
+    function keep(what) {
+        if (step !== "picking" || !picked) return
+        overlay.item.render(path => {
+            if (what === "copy") {
+                Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path])
+                root.say("Screenshot copied", "Paste it anywhere", path)
+            } else {
+                saver.target = root.pictures + "/" + root.fileName()
+                saver.edit = what === "edit"
+                saver.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', "sh", path, saver.target]
+                saver.running = true
+            }
+            root.close()
+        })
+    }
+
+    Timer {
+        id: wait
+        interval: 220
+        onTriggered: {
+            const path = root.folder + "eidos-" + root.taking + "-" + (++root.serial) + ".png"
+            grab.path = path
+            grab.command = ["spectacle", "-b", "-n", root.taking === "window" ? "-a" : "-f", "-o", path]
+            if (root.taking === "window") grab.command = grab.command.concat(["-S"])
+            grab.running = true
+        }
+    }
+    Process {
+        id: grab
+        property string path: ""
+        onExited: code => {
+            if (root.step !== "capturing") return
+            if (code !== 0) { root.close(); root.say("Screenshot failed", "Spectacle could not take it", "dialog-error"); return }
+            if (root.taking === "window") { root.windowShot = grab.path; root.mode = "window" }
+            else root.screenShot = grab.path
+            root.step = "picking"
+        }
+    }
+    Process {
+        id: saver
+        property string target: ""
+        property bool edit: false
+        onExited: code => {
+            if (code !== 0) root.say("Screenshot not saved", target, "dialog-error")
+            else if (edit) Launch.run(["spectacle", "-E", target])
+            else root.say("Screenshot saved", "Pictures › Screenshots", target)
+        }
+    }
+    Timer {
+        id: countdown
+        interval: 1000
+        repeat: true
+        onTriggered: if (--root.count <= 0) { stop(); root.capture("screen") }
+    }
+
+    // The timer's countdown. Click it to cancel.
+    LazyLoader {
+        active: root.step === "counting"
+        PanelWindow {
+            screen: root.screen
+            anchors.bottom: true
+            margins.bottom: 80
+            implicitWidth: 64
+            implicitHeight: 64
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            color: "transparent"
+            Rectangle {
+                anchors.fill: parent
+                radius: width / 2
+                color: "black"
+                StyledText { anchors.centerIn: parent; text: root.count; color: theme.colors.primaryText; font.pixelSize: 28; font.weight: Font.Bold }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
+            }
+        }
+    }
+
+    LazyLoader {
+        id: overlay
+        active: root.step === "picking"
+        PanelWindow {
+            id: window
+            screen: root.screen
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            color: "black"
+
+            readonly property rect sel: root.selection
+
+            // Hands the chosen picture, as a file, to `done`.
+            function render(done) {
+                const ratio = frozen.sourceSize.width / frozen.width
+                const path = root.folder + "eidos-shot.png"
+                // A window is written out again too: its own file goes when this closes.
+                const whole = root.mode === "window"
+                const target = whole ? single : cut
+                target.grabToImage(result => {
+                    if (result.saveToFile(path)) done(path)
+                    else root.say("Screenshot failed", "Could not write the picture", "dialog-error")
+                }, whole ? single.sourceSize : Qt.size(Math.round(cut.width * ratio), Math.round(cut.height * ratio)))
+            }
+
+            // The chosen part alone. It sits under the frozen screen, unseen.
+            Item {
+                id: cut
+                width: window.sel.width
+                height: window.sel.height
+                clip: true
+                Image {
+                    x: -window.sel.x
+                    y: -window.sel.y
+                    width: window.width
+                    height: window.height
+                    source: frozen.source
+                    cache: false
+                }
+            }
+            Image {
+                id: frozen
+                anchors.fill: parent
+                source: root.screenShot ? "file://" + root.screenShot : ""
+                cache: false
+            }
+
+            // Everything outside the selection is dimmed.
+            component Shade: Rectangle { color: "#8c000000" }
+            readonly property bool framed: root.picked && root.mode !== "window"
+            Shade { width: parent.width; height: window.framed ? window.sel.y : parent.height }
+            Shade { visible: window.framed; y: window.sel.y + window.sel.height; width: parent.width; height: parent.height - y }
+            Shade { visible: window.framed; y: window.sel.y; width: window.sel.x; height: window.sel.height }
+            Shade { visible: window.framed; x: window.sel.x + window.sel.width; y: window.sel.y; width: parent.width - x; height: window.sel.height }
+
+            // The window picture, in the middle at its own size or smaller.
+            Image {
+                id: single
+                visible: root.mode === "window"
+                source: root.mode === "window" ? "file://" + root.windowShot : ""
+                cache: false
+                readonly property real fit: Math.min(1, (window.width - 160) / Math.max(1, sourceSize.width), (window.height - 220) / Math.max(1, sourceSize.height))
+                width: sourceSize.width * fit
+                height: sourceSize.height * fit
+                x: Math.round((window.width - width) / 2)
+                y: Math.round((window.height - height) / 2)
+                // Where it lands is known only once the picture and the overlay both have a size.
+                readonly property rect frame: Qt.rect(x, y, Math.round(width), Math.round(height))
+                onFrameChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
+                onStatusChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
+            }
+
+            MouseArea {
+                id: drag
+                anchors.fill: parent
+                enabled: root.mode !== "window"
+                hoverEnabled: true
+                // The corner or inside of the selection under the pointer.
+                function corner(x, y) {
+                    if (!root.picked) return null
+                    const s = window.sel
+                    const left = Math.abs(x - s.x) < 14, right = Math.abs(x - s.x - s.width) < 14
+                    const top = Math.abs(y - s.y) < 14, bottom = Math.abs(y - s.y - s.height) < 14
+                    // The fixed point while resizing is the opposite corner.
+                    return (left || right) && (top || bottom) ? Qt.point(left ? s.x + s.width : s.x, top ? s.y + s.height : s.y) : null
+                }
+                function inside(x, y) {
+                    const s = window.sel
+                    return root.picked && root.mode === "area" && x > s.x && y > s.y && x < s.x + s.width && y < s.y + s.height
+                }
+                property point start
+                property point grip
+                property bool moving: false
+                cursorShape: moving || (!pressed && inside(mouseX, mouseY)) ? Qt.SizeAllCursor : Qt.CrossCursor
+                onPressed: event => {
+                    const fixed = corner(event.x, event.y)
+                    moving = !fixed && inside(event.x, event.y)
+                    if (moving) grip = Qt.point(event.x - window.sel.x, event.y - window.sel.y)
+                    else {
+                        start = fixed ?? Qt.point(event.x, event.y)
+                        if (!fixed) root.selection = Qt.rect(0, 0, 0, 0)
+                        root.mode = "area"
+                    }
+                }
+                onPositionChanged: event => {
+                    if (!pressed) return
+                    const x = Math.max(0, Math.min(width, event.x)), y = Math.max(0, Math.min(height, event.y))
+                    if (moving) root.selection = Qt.rect(
+                        Math.round(Math.max(0, Math.min(width - window.sel.width, x - grip.x))),
+                        Math.round(Math.max(0, Math.min(height - window.sel.height, y - grip.y))),
+                        window.sel.width, window.sel.height)
+                    else root.selection = Qt.rect(Math.round(Math.min(start.x, x)), Math.round(Math.min(start.y, y)),
+                        Math.round(Math.abs(x - start.x)), Math.round(Math.abs(y - start.y)))
+                }
+                onReleased: { moving = false; if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0) }
+            }
+
+            Rectangle {
+                visible: root.picked
+                x: window.sel.x; y: window.sel.y; width: window.sel.width; height: window.sel.height
+                color: "transparent"
+                border.width: root.mode === "screen" ? 0 : 2
+                border.color: theme.colors.accent
+            }
+            Repeater {
+                model: root.picked && root.mode === "area" ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
+                Rectangle {
+                    required property var modelData
+                    x: window.sel.x + modelData[0] * window.sel.width - 6
+                    y: window.sel.y + modelData[1] * window.sel.height - 6
+                    width: 12; height: 12; radius: 6
+                    color: "white"
+                    border.width: 3
+                    border.color: theme.colors.accent
+                }
+            }
+            Rectangle {
+                visible: root.picked && root.mode === "area"
+                x: Math.min(window.sel.x, window.width - width)
+                y: window.sel.y >= 34 ? window.sel.y - 34 : window.sel.y + 8
+                width: sizeText.width + 20; height: 26; radius: 13
+                color: "black"
+                StyledText {
+                    id: sizeText
+                    anchors.centerIn: parent
+                    readonly property real ratio: frozen.sourceSize.width / Math.max(1, frozen.width)
+                    text: Math.round(window.sel.width * ratio) + " × " + Math.round(window.sel.height * ratio)
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.caption
+                }
+            }
+
+            // What to capture.
+            Rectangle {
+                id: modes
+                property string hint: ""
+                visible: !drag.pressed
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 14
+                width: modeRow.width + 12; height: 52; radius: 26
+                color: "black"
+                MouseArea { anchors.fill: parent }
+                Row {
+                    id: modeRow
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Repeater {
+                        model: [
+                            { name: "area", code: "crop", hint: "Drag an area", run: () => root.chooseArea() },
+                            { name: "window", code: "window", hint: "Active window", run: () => root.capture("window") },
+                            { name: "screen", code: "monitor", hint: "Whole screen", run: () => root.chooseScreen() },
+                            { name: "record", code: "record", hint: "Record the screen", run: () => root.record() },
+                            { name: "timer", code: "timer", hint: "Take it in 5 seconds", run: () => root.startTimer() }
+                        ]
+                        IconButton {
+                            required property var modelData
+                            implicitWidth: 40; implicitHeight: 40
+                            code: modelData.code
+                            active: root.mode === modelData.name
+                            onHoveredChanged: modes.hint = hovered ? modelData.hint : ""
+                            onClicked: modelData.run()
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                visible: modes.visible && (modes.hint !== "" || !root.picked)
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: modes.y + modes.height + 8
+                width: hintText.width + 24; height: 28; radius: 14
+                color: "black"
+                StyledText {
+                    id: hintText
+                    anchors.centerIn: parent
+                    text: modes.hint || "Drag to choose an area  ·  Esc to cancel"
+                    color: theme.colors.secondaryText
+                    font.pixelSize: theme.typography.caption
+                }
+            }
+
+            // What to do with it: right under the selection, or inside it when
+            // there is no room below.
+            Rectangle {
+                visible: root.picked && !drag.pressed
+                x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
+                y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
+                    : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
+                width: actions.width + 12; height: 48; radius: 24
+                color: "black"
+                MouseArea { anchors.fill: parent }
+                Row {
+                    id: actions
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Action { code: "copy"; label: "Copy"; primary: true; onClicked: root.keep("copy") }
+                    Action { code: "save"; label: "Save"; onClicked: root.keep("save") }
+                    Action { code: "edit"; label: "Edit"; onClicked: root.keep("edit") }
+                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
+                }
+            }
+
+            Item {
+                focus: true
+                Keys.onPressed: event => {
+                    const control = event.modifiers & Qt.ControlModifier
+                    if (event.key === Qt.Key_Escape) root.close()
+                    else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
+                    else if (control && event.key === Qt.Key_S) root.keep("save")
+                    else return
+                    event.accepted = true
+                }
+            }
+        }
+    }
+
+    component Action: Rectangle {
+        id: action
+        property string code
+        property string label
+        property bool primary: false
+        signal clicked()
+        readonly property color ink: primary ? theme.colors.background : theme.colors.primaryText
+        width: content.width + 28; height: 36; radius: 18
+        color: primary ? theme.colors.accent : hover.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+        Row {
+            id: content
+            anchors.centerIn: parent
+            spacing: 7
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: action.code; size: 13; color: action.ink }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: action.label; color: action.ink; font.pixelSize: theme.typography.caption }
+        }
+        MouseArea { id: hover; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: action.clicked() }
+    }
+}

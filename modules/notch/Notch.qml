@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications as Desktop
 import "../../services"
+import "../screenshot"
 import "../../ui"
 import "../../ui/components"
 import "../frame"
@@ -170,8 +171,19 @@ Scope {
         onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing) root.show("idle")
     }
 
+    Screenshot { id: screenshot }
+    // An open panel closes first, so it is not in the picture.
+    function takeScreenshot() {
+        const open = mode !== "idle"
+        show("idle")
+        screenshotDelay.interval = open ? theme.animation.normal + 150 : 1
+        screenshotDelay.restart()
+    }
+    Timer { id: screenshotDelay; onTriggered: screenshot.toggle(root.screen) }
+
     IpcHandler {
         target: "notch"
+        function screenshot(): void { root.takeScreenshot() }
         function home(): void { root.toggle("home") }
         function controls(): void { root.toggle("controls") }
         function launcher(): void { root.toggle("launcher") }
@@ -465,7 +477,7 @@ Scope {
                     enabled: root.mode === "controls"
                     opacity: enabled ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onPageRequested: page => root.show(page)
+                    onPageRequested: page => page === "screenshot" ? root.takeScreenshot() : root.show(page)
                     onDismissed: root.show("idle")
                     onReplyRequested: n => { root.show("idle"); notifications.reply(n) }
                 }

@@ -75,9 +75,18 @@ Column {
             code: "settings"
             onClicked: root.pageRequested("settings")
         }
+        IconButton {
+            id: screenshotButton
+            anchors.right: settingsButton.left; anchors.rightMargin: theme.spacing.xs
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 26; implicitHeight: 26
+            iconSize: 14
+            code: "crop"
+            onClicked: root.pageRequested("screenshot")
+        }
         StyledText { x: theme.spacing.sm; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.Bold }
         Row {
-            anchors.right: settingsButton.left; anchors.rightMargin: theme.spacing.md
+            anchors.right: screenshotButton.left; anchors.rightMargin: theme.spacing.md
             anchors.verticalCenter: parent.verticalCenter
             spacing: theme.spacing.sm
             visible: !!(root.battery && root.battery.isLaptopBattery)

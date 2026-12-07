@@ -23,6 +23,7 @@ signal_wifi_4_bar=wi-fi skip_next=skip-next skip_previous=skip-previous smartpho
 sports_esports=gamepad sports_soccer=football volume_off=volume-off volume_up=volume-loud waving_hand=hand
 wifi=wi-fi wifi_off=wi-fi-off
 battery_full=battery-full battery_charging=battery-charge person=user lock_open=lock-unlocked
+crop=crop window=window-frame monitor=monitor record=videocamera-record copy=copy save=diskette edit=pen timer=stopwatch
 fingerprint=fingerprint switch_user=users-group-rounded snowflake=snowflake visibility=eye
 """.split())
 
