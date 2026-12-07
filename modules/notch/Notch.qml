@@ -62,12 +62,16 @@ Scope {
         // Opening a page means the popup has been noticed.
         if (next !== "idle") notifications.hideToast()
         if (next === "launcher") Qt.callLater(launcherView.reset)
-        if (next === "clipboard") Qt.callLater(clipboardView.reset)
-        if (next === "emoji") Qt.callLater(emojiView.reset)
-        if (next === "power") Qt.callLater(powerView.reset)
+        if (next === "clipboard") Qt.callLater(() => clipboardPage.item?.reset())
+        if (next === "emoji") Qt.callLater(() => emojiPage.item?.reset())
+        if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") controlsView.refresh()
-        if (next === "calendar") calendarView.offset = 0
+        if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
     }
+    // For pages built on demand: inside them a bare `prefs` means their own.
+    readonly property var clipboardService: clipboard
+    readonly property var prefsService: prefs
+    readonly property var updatesService: updates
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
     // while closing, so the panel leaves from where it was.
     property real anchorX: -1
@@ -321,10 +325,10 @@ Scope {
                 : root.mode === "media" ? mediaView
                 : root.mode === "controls" ? controlsView
                 : root.mode === "launcher" ? launcherView
-                : root.mode === "clipboard" ? clipboardView
-                : root.mode === "emoji" ? emojiView
-                : root.mode === "calendar" ? calendarView
-                : root.mode === "power" ? powerView
+                : root.mode === "clipboard" ? clipboardPage.item
+                : root.mode === "emoji" ? emojiPage.item
+                : root.mode === "calendar" ? calendarPage.item
+                : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastView
                 : root.mode === "wifi" ? wifiPage.item
                 : root.mode === "bluetooth" ? bluetoothPage.item : null
@@ -478,54 +482,66 @@ Scope {
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
                     onDismissed: root.show("idle")
                 }
-                ClipboardView {
-                    id: clipboardView
+                // These are built when opened and freed after, to save memory.
+                Loader {
+                    id: clipboardPage
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: theme.spacing.lg
                     width: 512 - theme.spacing.lg * 2
-                    clipboard: clipboard
-                    now: root.now
                     visible: opacity > 0
                     enabled: root.mode === "clipboard"
                     opacity: enabled ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onDismissed: root.show("idle")
+                    active: root.mode === "clipboard" || opacity > 0
+                    sourceComponent: ClipboardView {
+                        clipboard: root.clipboardService
+                        now: root.now
+                        onDismissed: root.show("idle")
+                    }
                 }
-                EmojiView {
-                    id: emojiView
+                Loader {
+                    id: emojiPage
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: theme.spacing.lg
                     width: 440 - theme.spacing.lg * 2
-                    prefs: prefs
                     visible: opacity > 0
                     enabled: root.mode === "emoji"
                     opacity: enabled ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onDismissed: root.show("idle")
+                    active: root.mode === "emoji" || opacity > 0
+                    sourceComponent: EmojiView {
+                        prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
                 }
-                CalendarView {
-                    id: calendarView
+                Loader {
+                    id: calendarPage
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: theme.spacing.lg
                     width: 336 - theme.spacing.lg * 2
-                    now: root.now
                     visible: opacity > 0
                     enabled: root.mode === "calendar"
                     opacity: enabled ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                    active: root.mode === "calendar" || opacity > 0
+                    sourceComponent: CalendarView {
+                        now: root.now
+                    }
                 }
-                PowerView {
-                    id: powerView
-                    updates: updates
+                Loader {
+                    id: powerPage
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: theme.spacing.lg
                     width: 404 - theme.spacing.lg * 2
-                    height: implicitHeight
                     visible: opacity > 0
                     enabled: root.mode === "power"
                     opacity: enabled ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onDismissed: root.show("idle")
+                    active: root.mode === "power" || opacity > 0
+                    sourceComponent: PowerView {
+                        updates: root.updatesService
+                        onDismissed: root.show("idle")
+                    }
                 }
                 // Loaded only while open, so scanning stops when they close.
                 Loader {
