@@ -1,0 +1,81 @@
+import QtQuick
+
+QtObject {
+    readonly property QtObject colors: QtObject {
+        readonly property color background: "#090B0C"
+        readonly property color surface: "#66111416"
+        readonly property color elevatedSurface: "#661A1D1F"
+        readonly property color surfaceContainer: "#6616191B"
+        readonly property color surfaceContainerHigh: "#66222629"
+        readonly property color primaryContainer: "#6625292B"
+        readonly property color primaryContainerText: "#F1F3F4"
+        readonly property color secondaryContainer: "#66202426"
+        readonly property color secondaryContainerText: "#E2E5E7"
+        readonly property color border: "#25292C"
+        readonly property color outlineVariant: "#3A3F42"
+        readonly property color primaryText: "#F2F3F4"
+        readonly property color secondaryText: "#9AA0A4"
+        readonly property color accent: "#D8DADC"
+        readonly property color success: "#C8CBCB"
+        readonly property color warning: "#D2D2D2"
+        readonly property color error: "#B9B9B9"
+        readonly property color info: "#C7C7C7"
+    }
+
+    readonly property QtObject radius: QtObject {
+        readonly property int xs: 8
+        readonly property int sm: 12
+        readonly property int md: 16
+        readonly property int lg: 20
+        readonly property int xl: 28
+        readonly property int xxl: 36
+        readonly property int pill: 9999
+    }
+
+    readonly property QtObject spacing: QtObject {
+        readonly property int xs: 4
+        readonly property int sm: 8
+        readonly property int md: 12
+        readonly property int lg: 16
+        readonly property int xl: 24
+        readonly property int xxl: 32
+    }
+
+    readonly property QtObject typography: QtObject {
+        readonly property int display: 32
+        readonly property int heading1: 24
+        readonly property int heading2: 18
+        readonly property int bodyLarge: 16
+        readonly property int body: 14
+        readonly property int caption: 12
+        readonly property int label: 11
+        readonly property int status: 13
+    }
+
+    readonly property QtObject animation: QtObject {
+        readonly property int fast: 120
+        readonly property int normal: 180
+        readonly property int slow: 300
+        readonly property int spring: 260
+        readonly property real springDamping: 0.82
+        readonly property real springVelocity: 0.8
+        readonly property int selection: 180
+        readonly property int emphasized: 320
+        readonly property real expressiveSpring: 3.2
+        readonly property real expressiveDamping: 0.34
+    }
+
+    readonly property QtObject elevation: QtObject {
+        readonly property color e1: "#40000000"
+        readonly property color e2: "#59000000"
+        readonly property color e3: "#73000000"
+        readonly property int e1Offset: 2
+        readonly property int e1Spread: 8
+        readonly property int e2Offset: 8
+        readonly property int e2Spread: 24
+        readonly property int e3Offset: 16
+        readonly property int e3Spread: 40
+    }
+
+    readonly property color accentGlow: "#40000000"
+}
