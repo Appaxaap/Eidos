@@ -32,7 +32,8 @@ Scope {
         stdout: StdioCollector { onStreamFinished: if (text) root.current = JSON.parse(text).data }
     }
     Process {
-        command: ["stdbuf", "-oL", "gdbus", "monitor", "--session", "--dest", root.target[0], "--object-path", root.target[1]]
+        // setpriv ends it together with Eidos, even if it is killed.
+        command: ["setpriv", "--pdeathsig", "TERM", "stdbuf", "-oL", "gdbus", "monitor", "--session", "--dest", root.target[0], "--object-path", root.target[1]]
         running: true
         stdout: SplitParser {
             onRead: line => {

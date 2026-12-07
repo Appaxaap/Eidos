@@ -12,8 +12,7 @@ cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds} "$target"/
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 
-# KillMode=process: apps opened from Eidos stay open when the shell restarts.
-# The clipboard watcher stays too, so stop it before starting a new one.
+# KillMode=process: anything Eidos started stays open when the shell restarts.
 cat > "$units/eidos.service" <<UNIT
 [Unit]
 Description=Eidos shell
@@ -21,7 +20,6 @@ PartOf=graphical-session.target
 After=plasma-core.target plasma-plasmashell.service
 
 [Service]
-ExecStartPre=-/usr/bin/pkill -f "^wl-paste --watch python3 $target/"
 ExecStart=/usr/bin/qs -n -p "$target"
 Restart=on-failure
 RestartSec=1
