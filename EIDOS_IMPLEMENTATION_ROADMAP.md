@@ -1,4 +1,4 @@
-# Aither — Full Implementation Roadmap
+# Eidos — Full Implementation Roadmap
 
 ## 1. 🌐 Fluid Status Bar & Control Center
 
@@ -25,7 +25,7 @@ The core floating island.
 
 ## 2. 🚀 Physics-Based App Launcher
 
-Aither's main application launcher.
+Eidos's main application launcher.
 
 - Application search
 - Native `.desktop` application discovery
@@ -45,7 +45,7 @@ Aither's main application launcher.
 
 ## 3. 🔔 Custom Notification Daemon & Notification Center
 
-Aither's notification system.
+Eidos's notification system.
 
 - Native notification daemon
 - Floating notification presentation
@@ -64,7 +64,7 @@ Aither's notification system.
 
 ## 4. 🎛️ Hardware On-Screen Displays
 
-Temporary contextual feedback inside the existing Aither island.
+Temporary contextual feedback inside the existing Eidos island.
 
 - Volume Up
 - Volume Down
@@ -104,11 +104,11 @@ Temporary contextual feedback inside the existing Aither island.
 
 **Status:** 🟢 Started  
 **Already built:** Volume + Brightness behavior  
-**Current task:** Visual correction to match Aither design system
+**Current task:** Visual correction to match Eidos design system
 
 ## 5. 🔒 Bespoke Lock Screen
 
-Aither's complete lock experience.
+Eidos's complete lock experience.
 
 - Full-screen lock surface
 - PAM authentication
@@ -139,7 +139,7 @@ A floating power-management interface.
 - Confirmations where appropriate
 - Keyboard navigation
 - Fluid animation
-- Same Aither floating design
+- Same Eidos floating design
 - Power state feedback
 
 **Status:** ⚪ Not started
@@ -161,13 +161,13 @@ A custom overview system.
 - Fluid transitions
 - Full-screen overview
 
-This is where Aither starts becoming a real shell experience, rather than just a collection of widgets.
+This is where Eidos starts becoming a real shell experience, rather than just a collection of widgets.
 
 **Status:** ⚪ Not started
 
 ## 8. 🔐 Custom Polkit Agent
 
-Aither's authentication UI for privileged operations.
+Eidos's authentication UI for privileged operations.
 
 - Custom Polkit agent
 - Floating authentication dialog
@@ -178,7 +178,7 @@ Aither's authentication UI for privileged operations.
 - Error states
 - PAM/Polkit integration
 - Secure process handling
-- Aither visual language
+- Eidos visual language
 
 ### Example
 
@@ -203,7 +203,7 @@ Aither's authentication UI for privileged operations.
 
 ## 9. 🖼️ Dynamic Wallpaper Switcher
 
-Aither's wallpaper system.
+Eidos's wallpaper system.
 
 - Wallpaper browser
 - Wallpaper switching
@@ -213,7 +213,7 @@ Aither's wallpaper system.
 - Random wallpaper option
 - Keyboard/mouse control
 - Smooth wallpaper transition
-- Integration with Aither theme generation
+- Integration with Eidos theme generation
 
 **Status:** ⚪ Not started
 
@@ -228,7 +228,7 @@ Wallpaper
     ↓
 matugen
     ↓
-Aither palette
+Eidos palette
     ↓
 Status
 Launcher
@@ -252,11 +252,11 @@ It should dynamically update:
 - Glow/elevation
 - Icons where applicable
 
-The goal is that changing wallpaper changes the entire Aither environment.
+The goal is that changing wallpaper changes the entire Eidos environment.
 
 **Status:** ⚪ Not started
 
-## Current Aither Progress
+## Current Eidos Progress
 
 | # | System | Status |
 |---:|---|---|
@@ -271,12 +271,12 @@ The goal is that changing wallpaper changes the entire Aither environment.
 | 9 | Wallpaper Switcher | ⚪ |
 | 10 | Global Theme / Matugen | ⚪ |
 
-## Aither Foundation
+## Eidos Foundation
 
-Underneath all ten systems is the Aither foundation:
+Underneath all ten systems is the Eidos foundation:
 
 ```text
-                 AITHER
+                 EIDOS
                     │
              ┌──────┴──────┐
              │ Design      │
@@ -289,7 +289,7 @@ Underneath all ten systems is the Aither foundation:
           │ State Management  │
           └─────────┬─────────┘
                     │
-             Aither Island
+             Eidos Island
                     │
       ┌─────────────┼─────────────┐
       │             │             │
@@ -300,4 +300,4 @@ Underneath all ten systems is the Aither foundation:
                 cliphist
 ```
 
-The important principle is that Aither is one coherent floating environment, not ten unrelated widgets. Each feature should feel like it belongs to Aither and should reuse the same surface, typography, spacing, color, and motion system.
+The important principle is that Eidos is one coherent floating environment, not ten unrelated widgets. Each feature should feel like it belongs to Eidos and should reuse the same surface, typography, spacing, color, and motion system.
