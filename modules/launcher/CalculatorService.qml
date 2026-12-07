@@ -3,38 +3,28 @@ import Quickshell.Io
 
 Item {
     id: root
-    width: 0
-    height: 0
-    visible: false
     property string expression: ""
-    property string result: ""
-    property bool calculating: false
-    property int requestId: 0
-    signal completed(string value)
+    property string running: ""
+    signal completed(string expression, string value)
 
     function calculate(value) {
-        requestId++
-        const id = requestId
         expression = String(value)
-        result = ""
-        calculating = expression.trim().length > 0
-        if (!calculating) return
-        process.command = ["qalc", "-t", expression]
+        start()
+    }
+    // One qalc at a time; a newer expression runs when the current one exits.
+    function start() {
+        if (process.running || !expression.trim()) return
+        running = expression
+        process.command = ["qalc", "-t", running]
         process.running = true
-        process.requestId = id
     }
 
     Process {
         id: process
-        property int requestId: 0
-        command: ["qalc", "-t"]
         stdout: StdioCollector { id: output }
-        onExited: (exitCode, exitStatus) => {
-            if (requestId !== root.requestId) return
-            const value = String(output.text || "").trim()
-            root.calculating = false
-            root.result = exitCode === 0 ? value : ""
-            root.completed(root.result)
+        onExited: exitCode => {
+            if (root.running !== root.expression) { Qt.callLater(root.start); return }
+            if (exitCode === 0) root.completed(root.running, output.text.trim())
         }
     }
 }

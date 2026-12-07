@@ -1,0 +1,58 @@
+import QtQuick
+import ".."
+
+// One network or Bluetooth device. Forgetting needs a second click.
+Rectangle {
+    id: root
+    required property int code
+    required property string title
+    property string subtitle: ""
+    property bool connected: false
+    property bool forgettable: false
+    property bool confirming: false
+    signal activated()
+    signal forgetRequested()
+    Theme { id: theme }
+    implicitHeight: 46
+    radius: theme.radius.sm
+    color: hover.hovered ? theme.colors.notchHover : connected ? theme.colors.notchRaised : "transparent"
+
+    HoverHandler { id: hover; onHoveredChanged: if (!hovered) root.confirming = false }
+    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.activated() }
+
+    Glyph {
+        id: icon
+        anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
+        anchors.verticalCenter: parent.verticalCenter
+        width: 20
+        code: root.code
+        size: 18
+    }
+    Column {
+        anchors.left: icon.right; anchors.leftMargin: theme.spacing.md
+        anchors.right: forget.left; anchors.rightMargin: theme.spacing.sm
+        anchors.verticalCenter: parent.verticalCenter
+        Text { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: root.connected ? Font.DemiBold : Font.Normal }
+        Text { width: parent.width; elide: Text.ElideRight; text: root.subtitle; visible: text.length > 0; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
+    }
+    Rectangle {
+        id: forget
+        anchors.right: parent.right; anchors.rightMargin: theme.spacing.sm
+        anchors.verticalCenter: parent.verticalCenter
+        visible: root.forgettable && hover.hovered
+        width: visible ? (root.confirming ? 64 : 28) : 0
+        height: 28
+        radius: 14
+        color: theme.colors.notchRaised
+        Glyph { anchors.centerIn: parent; visible: !root.confirming; code: 0xF01B4; size: 14 }
+        Text { anchors.centerIn: parent; visible: root.confirming; text: "Forget?"; color: theme.colors.primaryText; font.pixelSize: theme.typography.label }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                if (root.confirming) root.forgetRequested()
+                root.confirming = !root.confirming
+            }
+        }
+    }
+}

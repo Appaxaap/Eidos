@@ -35,6 +35,9 @@ Item {
                     || keywordMatch)
                 matches.push(app)
         }
+        // Names that start with the query come first, then alphabetical.
+        const rank = app => String(app.name || "").toLowerCase().startsWith(needle) ? 0 : 1
+        matches.sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
         filteredApplications = matches
     }
     onQueryChanged: refresh()

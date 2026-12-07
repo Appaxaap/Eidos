@@ -1,6 +1,6 @@
 import Quickshell
-import "modules/launcher"
+import "modules/notch"
 
 ShellRoot {
-    Launcher { id: launcher }
+    Notch {}
 }

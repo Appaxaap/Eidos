@@ -3,6 +3,9 @@ import QtQuick
 QtObject {
     readonly property QtObject colors: QtObject {
         readonly property color background: "#090B0C"
+        readonly property color notch: "#090B0C"
+        readonly property color notchRaised: "#1D2124"
+        readonly property color notchHover: "#2C3236"
         readonly property color surface: "#66111416"
         readonly property color elevatedSurface: "#661A1D1F"
         readonly property color surfaceContainer: "#6616191B"
@@ -78,4 +81,12 @@ QtObject {
     }
 
     readonly property color accentGlow: "#40000000"
+    readonly property string iconFont: "CaskaydiaCove Nerd Font"
+
+    readonly property QtObject notch: QtObject {
+        readonly property int idleWidth: 240
+        readonly property int idleHeight: 34
+        readonly property int flare: 12
+        readonly property bool reserveSpace: true
+    }
 }

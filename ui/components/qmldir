@@ -1,2 +1,9 @@
 module Aither.Ui.Components
 FloatingSurface 1.0 FloatingSurface.qml
+Glyph 1.0 Glyph.qml
+IconButton 1.0 IconButton.qml
+LevelBar 1.0 LevelBar.qml
+Toggle 1.0 Toggle.qml
+ToggleTile 1.0 ToggleTile.qml
+DeviceRow 1.0 DeviceRow.qml
+PageHeader 1.0 PageHeader.qml
