@@ -12,6 +12,19 @@ cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds} "$target"/
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 
+# Memory: hand unused memory back to the system sooner. On laptops where the
+# screen runs on Intel or AMD, also don't load NVIDIA's driver, which a bar
+# does not need.
+settings='Environment=MALLOC_CONF=narenas:2,dirty_decay_ms:1000,muzzy_decay_ms:0,background_thread:true'
+vendors=/usr/share/glvnd/egl_vendor.d
+if [ -e "$vendors/10_nvidia.json" ] && [ -e "$vendors/50_mesa.json" ]; then
+    for card in /sys/class/drm/card?; do
+        if [ "$(cat "$card/device/boot_vga" 2>/dev/null)" = 1 ] && [ "$(basename "$(readlink "$card/device/driver")")" != nvidia ]; then
+            settings+=$'\n'"Environment=__EGL_VENDOR_LIBRARY_FILENAMES=$vendors/50_mesa.json"
+        fi
+    done
+fi
+
 # KillMode=process: anything Eidos started stays open when the shell restarts.
 cat > "$units/eidos.service" <<UNIT
 [Unit]
@@ -20,6 +33,7 @@ PartOf=graphical-session.target
 After=plasma-core.target plasma-plasmashell.service
 
 [Service]
+$settings
 ExecStart=/usr/bin/qs -n -p "$target"
 Restart=on-failure
 RestartSec=1

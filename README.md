@@ -119,6 +119,7 @@ Read this before running it.
 
 - Copies the shell to `~/.config/quickshell/eidos`
 - Starts Eidos at login, and restarts it if it is ever killed (`~/.config/systemd/user/eidos.service`)
+- Gives the shell memory-saving settings; on laptops that draw the screen with Intel or AMD, it also keeps NVIDIA's driver out of the shell (apps you open are not affected)
 - Takes over **Windows key**, **Windows + V** and **Windows + .** from Plasma
 - Sends notifications from sandboxed apps (Flatpak) to Eidos, through `~/.config/xdg-desktop-portal/kde-portals.conf`, only if you don't already have that file
 - If *Apple Color Emoji* is already installed, makes it your emoji font
