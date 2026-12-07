@@ -1,0 +1,41 @@
+# Eidos terminal (Ghostty)
+font-family = JetBrains Mono
+font-size = 12
+
+window-theme = dark
+background = #0b0b0e
+foreground = #ececef
+background-opacity = 0.88
+background-blur = true
+window-padding-x = 16
+window-padding-y = 12
+window-padding-balance = true
+
+cursor-style = bar
+cursor-style-blink = true
+shell-integration-features = no-cursor
+mouse-hide-while-typing = true
+
+palette = 0=#1c1c22
+palette = 1=#ff7b82
+palette = 2=#8bd5a0
+palette = 3=#f2cc8f
+palette = 4=#8ab4f8
+palette = 5=#c6a0f6
+palette = 6=#7fd1d6
+palette = 7=#d5d5da
+palette = 8=#6c6c78
+palette = 9=#ff9ca1
+palette = 10=#a6e3b8
+palette = 11=#f8dcaa
+palette = 12=#a8c8fb
+palette = 13=#d7bbfa
+palette = 14=#9fe0e4
+palette = 15=#f5f5f7
+
+# Gliding cursor with a ripple as you type
+custom-shader = shaders/eidos-cursor.glsl
+custom-shader-animation = true
+
+# The wallpaper colour, written by Eidos
+config-file = ?eidos-colors
