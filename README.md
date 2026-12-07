@@ -31,7 +31,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Media player** with a hover card and seek bar
 - **Home and calendar** cards
 - **Clipboard history** and **emoji picker**
-- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording
+- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording. Settings can switch back to Spectacle
 - **PC usage meters:** processor, memory, disk
 - **Power menu** with an update counter (Arch-based systems)
 - **Alt+Tab switchers:** *Cards* and *Drop down*

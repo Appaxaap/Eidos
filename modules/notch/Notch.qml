@@ -174,12 +174,19 @@ Scope {
     Screenshot { id: screenshot }
     // An open panel closes first, so it is not in the picture.
     function takeScreenshot() {
+        // Settings can hand the keys back to Spectacle.
+        const kde = prefs.values.screenshotTool === "kde"
         const open = mode !== "idle"
         show("idle")
         screenshotDelay.interval = open ? theme.animation.normal + 150 : 1
+        screenshotDelay.kde = kde
         screenshotDelay.restart()
     }
-    Timer { id: screenshotDelay; onTriggered: screenshot.toggle(root.screen) }
+    Timer {
+        id: screenshotDelay
+        property bool kde: false
+        onTriggered: kde ? Launch.run(["spectacle"]) : screenshot.toggle(root.screen)
+    }
 
     IpcHandler {
         target: "notch"

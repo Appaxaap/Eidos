@@ -51,6 +51,7 @@ FloatingWindow {
             { key: "monitorLauncher", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
+        { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", options: [] },
         { title: "Sounds", icon: "notifications", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
@@ -64,7 +65,7 @@ FloatingWindow {
     readonly property var shortcuts: [
         ["Windows key", "App menu"], ["Windows + N", "Quick settings"], ["Windows + Shift + N", "These settings"],
         ["Windows + V", "Things you copied"], ["Windows + .", "Emoji"], ["Windows + X", "Shut down, restart, sleep"],
-        ["Windows + Alt + 1 to 4", "Open a favourite app"]
+        ["Windows + Alt + 1 to 4", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
     ]
     readonly property var current: pages[page]
 
@@ -309,6 +310,77 @@ FloatingWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
                                 text: switcher.modelData[2]
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // Which screenshot tool the keys open.
+                Row {
+                    id: tools
+                    visible: window.current.title === "Screenshots"
+                    width: parent.width
+                    spacing: theme.spacing.md
+                    Repeater {
+                        model: [["eidos", "Eidos", "Drag, then copy, save or edit"], ["kde", "KDE's own", "Spectacle, the one KDE came with"]]
+                        Column {
+                            id: tool
+                            required property var modelData
+                            readonly property bool chosen: window.prefs.values.screenshotTool === modelData[0]
+                            width: (tools.width - tools.spacing) / 2
+                            spacing: 6
+                            Rectangle {
+                                width: parent.width
+                                height: 100
+                                radius: theme.radius.sm
+                                color: toolMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                border.width: 2
+                                border.color: tool.chosen ? theme.colors.accent : "transparent"
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    radius: 4
+                                    color: "#3a3a44"
+                                    // Eidos: a selection with its buttons under it.
+                                    Item {
+                                        visible: tool.modelData[0] === "eidos"
+                                        anchors.fill: parent
+                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 14; width: parent.width * 0.5; height: 42; color: "#55555f"; border.width: 2; border.color: theme.colors.accent }
+                                        Rectangle { x: parent.width * 0.75 - width; y: 61; width: 54; height: 12; radius: 6; color: "black" }
+                                    }
+                                    // Spectacle: its own window, buttons down the side.
+                                    Rectangle {
+                                        visible: tool.modelData[0] === "kde"
+                                        anchors.centerIn: parent
+                                        width: parent.width * 0.7
+                                        height: parent.height - 18
+                                        radius: 3
+                                        color: "black"
+                                        Rectangle { x: 5; y: 5; width: parent.width * 0.6; height: parent.height - 10; color: "#55555f" }
+                                        Column {
+                                            anchors.right: parent.right; anchors.rightMargin: 5
+                                            y: 7
+                                            spacing: 5
+                                            Repeater { model: 4; Rectangle { width: 30; height: 7; radius: 3; color: "#83838C" } }
+                                        }
+                                    }
+                                }
+                                MouseArea { id: toolMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.prefs.values.screenshotTool = tool.modelData[0] }
+                            }
+                            StyledText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: tool.modelData[1]
+                                color: tool.chosen ? theme.colors.accent : theme.colors.primaryText
+                                font.pixelSize: theme.typography.status
+                                font.weight: Font.DemiBold
+                            }
+                            StyledText {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: tool.modelData[2]
                                 color: theme.colors.secondaryText
                                 font.pixelSize: theme.typography.caption
                             }

@@ -42,6 +42,7 @@ Scope {
             property bool hoverOpen: true
             property bool reserveSpace: true
             property string altTab: "cards"       // "cards", "drop" or "kde"
+            property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property string recentEmoji: ""
             property int skinTone: 0
             property bool pinsAtSide: false
