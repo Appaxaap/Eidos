@@ -1,11 +1,12 @@
 import QtQuick
+import "."
 
 QtObject {
     readonly property QtObject colors: QtObject {
         readonly property color background: "#090B0C"
-        readonly property color notch: "#090B0C"
-        readonly property color notchRaised: "#1D2124"
-        readonly property color notchHover: "#2C3236"
+        readonly property color notch: "#000000"
+        readonly property color notchRaised: "#17171B"
+        readonly property color notchHover: "#25252B"
         readonly property color surface: "#66111416"
         readonly property color elevatedSurface: "#661A1D1F"
         readonly property color surfaceContainer: "#6616191B"
@@ -14,11 +15,12 @@ QtObject {
         readonly property color primaryContainerText: "#F1F3F4"
         readonly property color secondaryContainer: "#66202426"
         readonly property color secondaryContainerText: "#E2E5E7"
-        readonly property color border: "#25292C"
+        readonly property color card: "#0E0E11"
+        readonly property color border: "#1E1E23"
         readonly property color outlineVariant: "#3A3F42"
-        readonly property color primaryText: "#F2F3F4"
-        readonly property color secondaryText: "#9AA0A4"
-        readonly property color accent: "#D8DADC"
+        readonly property color primaryText: "#ECECEF"
+        readonly property color secondaryText: "#83838C"
+        readonly property color accent: Accent.color
         readonly property color success: "#C8CBCB"
         readonly property color warning: "#D2D2D2"
         readonly property color error: "#B9B9B9"
@@ -82,12 +84,11 @@ QtObject {
     }
 
     readonly property color accentGlow: "#40000000"
-    readonly property string iconFont: "CaskaydiaCove Nerd Font"
 
     readonly property QtObject notch: QtObject {
-        readonly property int idleWidth: 240
-        readonly property int idleHeight: 34
+        readonly property int idleWidth: 88
+        readonly property int idleHeight: 32
         readonly property int gap: 6
-        readonly property bool reserveSpace: true
+        readonly property int flare: 12  // notch corners into the screen edge
     }
 }
