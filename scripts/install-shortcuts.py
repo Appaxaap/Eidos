@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Registers Eidos's global shortcuts with KDE Plasma. Pass --remove to undo."""
+import pathlib, subprocess, sys
+from gi.repository import Gio, GLib
+
+META, SHIFT, ALT = 0x10000000, 0x02000000, 0x08000000
+META_TAP, ALT_F1 = 0x01000022, 0x08000000 | 0x01000030  # the Windows key on its own; KDE's other menu key
+KDE_MENU = ["plasmashell", "activate application launcher", "plasmashell", "Activate Application Launcher"]
+KDE_CLIPBOARD = ["plasmashell", "show-on-mouse-pos", "plasmashell", "Show Clipboard Items at Mouse Position"]
+KDE_EMOJI = ["org.kde.plasma.emojier.desktop", "_launch", "Emoji Selector", "Emoji Selector"]
+SET_PRESENT, NO_AUTOLOADING = 2, 4  # without "present", KDE stores a key but never listens for it
+SHORTCUTS = [  # function, name, shortcuts, Qt key codes
+    ("launcher", "Eidos launcher", "Meta\tMeta+Space", [META_TAP, META | 0x20]),
+    ("controls", "Eidos control center", "Meta+N", [META | 0x4E]),
+    ("settings", "Eidos settings", "Meta+Shift+N", [META | SHIFT | 0x4E]),
+    ("power", "Eidos power menu", "Meta+X", [META | 0x58]),
+    ("clipboard", "Eidos clipboard", "Meta+V", [META | 0x56]),
+    ("emoji", "Eidos emoji picker", "Meta+.", [META | 0x2E]),
+] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 5)]
+script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
+apps = pathlib.Path.home() / ".local/share/applications"
+remove = "--remove" in sys.argv
+bus = Gio.bus_get_sync(Gio.BusType.SESSION)
+
+def accel(method, signature, *args):
+    return bus.call_sync("org.kde.kglobalaccel", "/kglobalaccel", "org.kde.KGlobalAccel",
+                         method, GLib.Variant(signature, args), None, 0, -1, None)
+
+# Removing and re-adding shortcuts on a running desktop can crash KWin, so
+# nothing is changed unless it differs from what is wanted.
+def keys_of(action):
+    return set(accel("shortcut", "(as)", action).unpack()[0]) - {0}
+
+def set_foreign(action, keys):
+    if keys_of(action) != set(keys):
+        accel("setForeignShortcut", "(asai)", action, keys)
+
+def listening(component, action, keys):
+    path = "/component/" + component.replace("-", "_").replace(".", "_")
+    try:
+        active = bus.call_sync("org.kde.kglobalaccel", path, "org.kde.kglobalaccel.Component",
+                               "isActive", None, None, 0, -1, None).unpack()[0]
+    except GLib.Error:
+        return False  # not registered yet
+    return active and set(keys) <= keys_of(action)  # KDE may reorder them
+
+def set_keys(action, keys):
+    accel("setShortcut", "(asaiu)", action, keys, SET_PRESENT | NO_AUTOLOADING)
+
+# The shell used to be called Aither. Only its own entries are removed: a
+# separate app is also named Aither.
+for function, *_ in SHORTCUTS:
+    for old in (f"aither-key-{function}.desktop", f"aither-notch-{function}.desktop"):
+        if (apps / old).exists():
+            accel("unregister", "(ss)", old, "_launch")
+            (apps / old).unlink()
+
+if remove:
+    for function, *_ in SHORTCUTS:
+        component = f"eidos-key-{function}.desktop"
+        accel("unregister", "(ss)", component, "_launch")
+        (apps / component).unlink(missing_ok=True)
+    accel("setForeignShortcut", "(asai)", KDE_MENU, [META_TAP, ALT_F1])
+    accel("setForeignShortcut", "(asai)", KDE_CLIPBOARD, [META | 0x56])
+    accel("setForeignShortcut", "(asai)", KDE_EMOJI, [META | 0x2E])
+    sys.exit()
+
+changed = set()
+for function, name, shortcut, keys in SHORTCUTS:
+    entry = apps / f"eidos-key-{function}.desktop"
+    text = (f'[Desktop Entry]\nType=Application\nName={name}\nExec=bash "{script}" {function}\n'
+            f"NoDisplay=true\nStartupNotify=false\nX-KDE-Shortcuts={shortcut.replace(chr(9), ',')}\n")
+    if not entry.exists() or entry.read_text() != text:
+        entry.write_text(text)
+        changed.add(function)
+if changed:
+    subprocess.run(["kbuildsycoca6"], check=True, capture_output=True)
+
+# The Windows key opens Eidos's launcher, so take it from KDE's menu first.
+set_foreign(KDE_MENU, [ALT_F1])
+set_foreign(KDE_CLIPBOARD, [])  # Win+V is Eidos's now
+set_foreign(KDE_EMOJI, [])      # and so is Win+.
+for function, name, shortcut, keys in SHORTCUTS:
+    component = f"eidos-key-{function}.desktop"
+    action = [component, "_launch", name, name]
+    if function in changed or not listening(component, action, keys):
+        accel("unregister", "(ss)", component, "_launch")  # drop any launch command KDE has cached
+        accel("doRegister", "(as)", action)
+        set_keys(action, keys)
+    ok = listening(component, action, keys)
+    print(f"{shortcut.replace(chr(9), ', '):18} {name}: {'ok' if ok else 'FAILED'}")
