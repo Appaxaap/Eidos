@@ -14,7 +14,14 @@ Scope {
     function applySwitcher() {
         Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), adapter.altTab, style])
     }
-    function followStyle() { if (adapter.altTab !== "kde") applySwitcher() }
+    // The top left corner overview is a KWin script too, set up the same way.
+    function applyOverview() {
+        Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), adapter.overview, style])
+    }
+    function followStyle() {
+        if (adapter.altTab !== "kde") applySwitcher()
+        if (adapter.overview !== "kde") applyOverview()
+    }
     onStyleChanged: followStyle()
     Component.onCompleted: followStyle()
 
@@ -42,6 +49,7 @@ Scope {
             property bool hoverOpen: true
             property bool reserveSpace: true
             property string altTab: "cards"       // "cards", "drop" or "kde"
+            property string overview: "eidos"     // "eidos" or "kde"
             property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property bool screenshotSound: true
             property string shutterSound: "shutter"   // "shutter" or "camera"

@@ -34,6 +34,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording, with a choice of shutter sounds, including lo-fi ones. Settings can switch back to Spectacle
 - **PC usage meters:** processor, memory, disk
 - **Power menu** with an update counter (Arch-based systems)
+- **Overview:** push the mouse into the top-left corner to see your virtual desktops and open windows drop from the top. Click a window to open it, close it, drag it to another desktop, or type to find it. Settings can switch back to KDE's Overview
 - **Alt+Tab switchers:** *Cards* and *Drop down*
 - **Lock screen**
 - **Accent colour from your wallpaper**
@@ -129,7 +130,7 @@ Read this before running it.
 - Sends notifications from sandboxed apps (Flatpak) to Eidos, through `~/.config/xdg-desktop-portal/kde-portals.conf`, only if you don't already have that file
 - If *Apple Color Emoji* is already installed, makes it your emoji font
 
-When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher. Choose **KDE's own** in Settings to give it back.
+When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher, and gives the top-left screen corner to its own overview instead of KDE's. Choose **KDE's own** in Settings to give either one back.
 
 Only one program can show notifications. If Plasma's own notification widget is running, disable it so Eidos can receive them.
 
@@ -257,6 +258,7 @@ Icon names are the keys in [`ui/Icons.js`](ui/Icons.js). To add one, add a line 
 | Part | Where | Notes |
 |---|---|---|
 | Alt+Tab switchers | `scripts/switcher/`, `scripts/switcher.sh` | plain KWin window switchers; work without the rest of Eidos |
+| Overview | `scripts/overview/`, `scripts/overview.sh` | a plain KWin script; works without the rest of Eidos |
 | Lock screen | `lockscreen/` | a Plasma lock screen package |
 | Terminal setup | `terminal/` | fish, Starship and Ghostty settings |
 
@@ -272,7 +274,7 @@ modules/
 services/          state and system access: preferences, audio, notifications, clipboard
 ui/                design tokens, font, icons and shared components
 lockscreen/        Plasma lock screen
-scripts/           installers, helpers and the Alt+Tab switchers
+scripts/           installers, helpers, the Alt+Tab switchers and the overview
 sounds/            notification and shutter sounds
 terminal/          optional terminal setup
 docs/screenshots/  pictures used in this README
@@ -292,7 +294,7 @@ Commit rules are in [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md). Planned work is in [`E
 
 ## Uninstall
 
-First choose **KDE's own** under Settings → Alt + Tab. Then, from the cloned folder:
+First choose **KDE's own** under Settings → Alt + Tab and Settings → Overview. Then, from the cloned folder:
 
 ```bash
 python3 ~/.config/quickshell/eidos/scripts/install-shortcuts.py --remove

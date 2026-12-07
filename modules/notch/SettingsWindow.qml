@@ -59,6 +59,7 @@ FloatingWindow {
             { key: "monitorLauncher", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
+        { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen.", options: [] },
         { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
             { key: "screenshotSound", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
@@ -319,6 +320,82 @@ FloatingWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
                                 text: switcher.modelData[2]
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // What the top left corner opens.
+                Row {
+                    id: overviews
+                    visible: window.current.title === "Overview"
+                    width: parent.width
+                    spacing: theme.spacing.md
+                    Repeater {
+                        model: [["eidos", "Eidos", "Your desktops and windows drop down from the top"], ["kde", "KDE's own", "The one KDE came with"]]
+                        Column {
+                            id: overview
+                            required property var modelData
+                            readonly property bool eidos: modelData[0] === "eidos"
+                            readonly property bool chosen: window.prefs.values.overview === modelData[0]
+                            width: (overviews.width - overviews.spacing) / 2
+                            spacing: 6
+                            Rectangle {
+                                width: parent.width
+                                height: 100
+                                radius: theme.radius.sm
+                                color: overviewMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                border.width: 2
+                                border.color: overview.chosen ? theme.colors.accent : "transparent"
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    radius: 4
+                                    color: "#3a3a44"
+                                    // Eidos: one panel from the top. KDE: spread over the whole screen.
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: overview.eidos ? parent.width * 0.75 : parent.width
+                                        height: overview.eidos ? parent.height - 12 : parent.height
+                                        radius: overview.eidos ? 0 : 4
+                                        bottomLeftRadius: 8; bottomRightRadius: 8
+                                        color: overview.eidos ? "black" : "#26262c"
+                                        Row {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 7
+                                            spacing: 4
+                                            Repeater { model: 4; Rectangle { required property int index; width: 20; height: 12; radius: 2; color: index === 0 ? theme.colors.accent : "#55555f" } }
+                                        }
+                                        Row {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 28
+                                            spacing: overview.eidos ? 5 : 9
+                                            Repeater { model: 3; Rectangle { required property int index; width: overview.eidos ? 28 : 40; height: overview.eidos || index !== 1 ? 22 : 30; radius: 2; color: "#83838C" } }
+                                        }
+                                    }
+                                }
+                                MouseArea {
+                                    id: overviewMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { window.prefs.values.overview = overview.modelData[0]; window.prefs.applyOverview() }
+                                }
+                            }
+                            StyledText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: overview.modelData[1]
+                                color: overview.chosen ? theme.colors.accent : theme.colors.primaryText
+                                font.pixelSize: theme.typography.status
+                                font.weight: Font.DemiBold
+                            }
+                            StyledText {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: overview.modelData[2]
                                 color: theme.colors.secondaryText
                                 font.pixelSize: theme.typography.caption
                             }
