@@ -34,6 +34,7 @@ Column {
         root.dismissed()
     }
     function refresh() { nightState.running = true }
+    onEnabledChanged: if (!enabled) tray.close()
     function toggleNightLight() {
         if (!nightEnabled) { settings("kcm_nightlight"); return }
         Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "invokeShortcut", "Toggle Night Color"])
@@ -147,15 +148,21 @@ Column {
         onOpened: root.settings("kcm_pulseaudio")
     }
 
+    TrayCard {
+        id: tray
+        width: parent.width
+        onUsed: root.dismissed()
+    }
+
     SystemCard {
-        visible: root.prefs.values.monitor && root.prefs.values.monitorControls && !root.prefs.monitorOnBar
+        visible: !tray.menuOpen && root.prefs.values.monitor && root.prefs.values.monitorControls && !root.prefs.monitorOnBar
         width: parent.width
         stats: root.stats
         onOpened: root.dismissed()
     }
 
     NotificationList {
-        visible: root.prefs.values.notifications
+        visible: root.prefs.values.notifications && !tray.menuOpen
         width: parent.width
         service: root.notifications
         onReplyRequested: n => root.replyRequested(n)
