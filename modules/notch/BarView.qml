@@ -1,0 +1,200 @@
+import QtQuick
+import QtQuick.Shapes
+import Quickshell.Networking
+import Quickshell.Bluetooth
+import Quickshell.Services.UPower
+import "../../ui"
+import "../../ui/components"
+
+// The full-width bar style. Spread out: workspaces left, music and clock in the
+// middle, status right. Otherwise the notch's own contents sit in the middle.
+Item {
+    id: root
+    required property var prefs
+    required property var workspaces
+    required property var microphone
+    required property var audio
+    required property var stats
+    property var player: null
+    property int pending: 0
+    property date now: new Date()
+    readonly property bool spread: prefs.values.barSpread
+    // The pointer rests on the clock: the home card may open.
+    readonly property bool overClock: spread ? clockHover.hovered : middleHover.hovered && !middle.overControls
+    // The pointer rests on the player: its card may open, under mediaX().
+    readonly property IdleView playerArea: spread ? music : middle
+    readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
+    function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
+    readonly property var adapter: Bluetooth.defaultAdapter
+    readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var battery: UPower.displayDevice
+    // Which panel is open, to light up its icon.
+    property string openView: "idle"
+    // x is where the panel should hang.
+    signal pageRequested(string page, real x)
+    function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
+    Theme { id: theme }
+
+    Rectangle { anchors.fill: parent; color: theme.colors.notch }
+
+    // Left click: controls. Right click: app menu. Scroll: workspaces.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: event => root.pageRequested(event.button === Qt.RightButton ? "launcher" : "controls", event.x)
+        onWheel: event => root.workspaces.step(event.angleDelta.y > 0 ? -1 : 1)
+    }
+
+    IdleView {
+        id: middle
+        visible: !root.spread
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: implicitWidth
+        height: parent.height
+        prefs: root.prefs
+        workspaces: root.workspaces
+        microphone: root.microphone
+        player: root.player
+        pending: root.pending
+        now: root.now
+        HoverHandler { id: middleHover }
+    }
+
+    // After the workspaces when spread out, otherwise just left of the middle.
+    BarMeters {
+        visible: root.prefs.values.monitor && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.spread ? leftSide.x + leftSide.width + theme.spacing.md : middle.x - width - theme.spacing.md
+        stats: root.stats
+    }
+
+    Row {
+        id: leftSide
+        visible: root.spread
+        x: theme.spacing.md
+        height: parent.height
+        spacing: theme.spacing.md
+        IconButton {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 28; implicitHeight: 28
+            code: "apps"
+            iconSize: 14
+            active: root.openView === "launcher"
+            color: active ? theme.colors.accent : hovered ? theme.colors.notchHover : "transparent"
+            onClicked: root.open("launcher", this)
+        }
+        WorkspaceDots {
+            visible: root.prefs.values.workspaces && root.workspaces.desktops.length > 1
+            anchors.verticalCenter: parent.verticalCenter
+            workspaces: root.workspaces
+        }
+    }
+
+    Row {
+        visible: root.spread
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: parent.height
+        spacing: theme.spacing.md
+
+        IdleView {
+            id: music
+            part: "media"
+            visible: showMedia
+            width: implicitWidth
+            height: parent.height
+            prefs: root.prefs
+            workspaces: root.workspaces
+            microphone: root.microphone
+            player: root.player
+        }
+        Rectangle {
+            visible: music.showMedia && clock.visible
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1; height: 14
+            color: theme.colors.notchHover
+        }
+        StyledText {
+            id: clock
+            visible: root.prefs.values.clock
+            anchors.verticalCenter: parent.verticalCenter
+            text: Qt.formatDateTime(root.now, "ddd d MMM    HH:mm")
+            color: theme.colors.primaryText
+            font.pixelSize: theme.typography.body
+            font.weight: Font.DemiBold
+            HoverHandler { id: clockHover; margin: 8 }
+            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
+        }
+    }
+
+    Row {
+        visible: root.spread
+        anchors.right: parent.right; anchors.rightMargin: theme.spacing.md
+        height: parent.height
+        spacing: theme.spacing.xs
+
+        // Microphone in use and waiting notifications.
+        IdleView {
+            part: "status"
+            width: implicitWidth
+            height: parent.height
+            prefs: root.prefs
+            workspaces: root.workspaces
+            microphone: root.microphone
+            player: root.player
+            pending: root.pending
+        }
+
+        component Status: IconButton {
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 28; implicitHeight: 28
+            iconSize: 15
+            property string page
+            active: root.openView === page
+            color: active ? theme.colors.accent : hovered ? theme.colors.notchHover : "transparent"
+            onClicked: root.open(page, this)
+        }
+        Status {
+            code: Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
+            page: "wifi"
+        }
+        Status {
+            code: root.adapter && root.adapter.enabled ? "bluetooth" : "bluetooth_disabled"
+            page: "bluetooth"
+        }
+        Status {
+            code: root.audio.muted ? "volume_off" : "volume_up"
+            page: "controls"
+        }
+        StyledText {
+            visible: !!(root.battery && root.battery.isLaptopBattery)
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: theme.spacing.xs
+            text: visible ? Math.round(root.battery.percentage * 100) + "%" : ""
+            color: theme.colors.primaryText
+            font.pixelSize: theme.typography.caption
+            font.weight: Font.DemiBold
+        }
+    }
+
+    // Rounded screen corners, tucked under the bar.
+    Repeater {
+        model: root.prefs.values.corners ? 2 : 0
+        Shape {
+            id: corner
+            required property int index
+            x: index ? root.width - width : 0
+            y: root.height
+            width: 18; height: 18
+            preferredRendererType: Shape.CurveRenderer
+            transform: Scale { origin.x: 9; xScale: corner.index ? -1 : 1 }
+            ShapePath {
+                strokeWidth: -1
+                fillColor: "black"
+                startX: 0; startY: 0
+                PathLine { x: 18; y: 0 }
+                PathArc { x: 0; y: 18; radiusX: 18; radiusY: 18; direction: PathArc.Counterclockwise }
+                PathLine { x: 0; y: 0 }
+            }
+        }
+    }
+}

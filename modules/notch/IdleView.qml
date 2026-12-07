@@ -1,23 +1,38 @@
 import QtQuick
-import Quickshell.Services.UPower
+import Quickshell.Widgets
 import "../../ui"
 import "../../ui/components"
 
-// Resting notch. Media controls join it only while there is a player.
+// The pill: current media (when there is a player), the clock and workspaces.
 Item {
     id: root
     property var player: null
+    property int pending: 0
     property date now: new Date()
-    readonly property var battery: UPower.displayDevice
-    implicitWidth: row.implicitWidth + theme.spacing.lg * 2
+    required property var workspaces
+    required property var prefs
+    required property var microphone
+    // The spread-out bar uses this in pieces: "media" in the middle, "status"
+    // (microphone and notifications) on the right. Empty means everything.
+    property string part: ""
+    readonly property bool showMedia: part !== "status" && prefs.values.media && player !== null
+    readonly property bool showClock: part === "" && prefs.values.clock
+    readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
+    // Hovering a control must not expand the island, or it would move away.
+    readonly property bool overControls: micHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    // For the player's hover card: the whole player, or only artwork and title.
+    readonly property bool overMedia: mediaHover.hovered
+    readonly property bool overTrack: artHover.hovered || titleHover.hovered
+    readonly property Item mediaItem: mediaRow
+    implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
     Theme { id: theme }
 
     component MediaButton: IconButton {
-        implicitWidth: 26
-        implicitHeight: 26
+        implicitWidth: 24
+        implicitHeight: 24
         iconSize: 15
-        anchors.verticalCenter: parent.verticalCenter
         color: hovered ? theme.colors.notchHover : "transparent"
+        anchors.verticalCenter: parent.verticalCenter
     }
 
     Row {
@@ -26,62 +41,124 @@ Item {
         height: parent.height
         spacing: theme.spacing.md
 
-        Row {
-            visible: root.player !== null
-            height: parent.height
-            spacing: 2
-
-            // Clicking the title brings the player's window forward.
-            Text {
-                width: Math.min(implicitWidth, 150)
+        // An app is using the microphone: click the name to go to it.
+        Rectangle {
+            visible: root.part !== "media" && root.microphone.indicate
+            anchors.verticalCenter: parent.verticalCenter
+            width: micRow.width + 4
+            height: 26
+            radius: 13
+            color: "#3a2810"
+            HoverHandler { id: micHover }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
+            Row {
+                id: micRow
                 anchors.verticalCenter: parent.verticalCenter
-                rightPadding: theme.spacing.sm
+                x: 2
+                height: 22
+                spacing: 6
+                leftPadding: 8
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : "#ff9f0a" }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 22; implicitHeight: 22
+                    iconSize: 13
+                    code: root.microphone.muted ? "mic_off" : "mic"
+                    color: root.microphone.muted ? "#e5484d" : hovered ? theme.colors.notchHover : "transparent"
+                    onClicked: root.microphone.toggleMute()
+                }
+                IconButton {
+                    anchors.verticalCenter: parent.verticalCenter
+                    implicitWidth: 22; implicitHeight: 22
+                    iconSize: 12
+                    code: "close"
+                    color: hovered ? theme.colors.notchHover : "transparent"
+                    onClicked: root.microphone.hide()
+                }
+            }
+        }
+
+        Row {
+            id: mediaRow
+            visible: root.showMedia
+            height: parent.height
+            spacing: theme.spacing.xs
+
+            HoverHandler { id: mediaHover }
+
+            ClippingRectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 22; height: 22
+                radius: 6
+                color: theme.colors.notchRaised
+                HoverHandler { id: artHover }
+                Glyph { anchors.centerIn: parent; code: "music_note"; size: 13 }
+                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+            }
+            StyledText {
+                visible: root.prefs.values.mediaTitle
+                anchors.verticalCenter: parent.verticalCenter
+                leftPadding: theme.spacing.xs
+                rightPadding: theme.spacing.xs
+                width: Math.min(implicitWidth, 150)
                 elide: Text.ElideRight
                 textFormat: Text.PlainText
                 text: root.player ? root.player.trackTitle || root.player.identity : ""
-                color: theme.colors.secondaryText
+                color: theme.colors.primaryText
                 font.pixelSize: theme.typography.caption
+                HoverHandler { id: titleHover }
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: if (root.player && root.player.canRaise) root.player.raise()
                 }
             }
-            MediaButton {
-                code: 0xF04AE
-                opacity: root.player && root.player.canGoPrevious ? 1 : 0.3
-                onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
-            }
-            MediaButton {
-                code: root.player && root.player.isPlaying ? 0xF03E4 : 0xF040A
-                onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
-            }
-            MediaButton {
-                code: 0xF04AD
-                opacity: root.player && root.player.canGoNext ? 1 : 0.3
-                onClicked: if (root.player && root.player.canGoNext) root.player.next()
-            }
+            MediaButton { visible: root.prefs.values.mediaButtons; code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
+            MediaButton { visible: root.prefs.values.mediaButtons; code: root.player && root.player.isPlaying ? "pause" : "play_arrow"; onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying() }
+            MediaButton { visible: root.prefs.values.mediaButtons; code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
         }
+
         Rectangle {
-            visible: root.player !== null
-            width: 1
-            height: 14
+            visible: root.showMedia && (root.showClock || root.showWorkspaces)
             anchors.verticalCenter: parent.verticalCenter
-            color: theme.colors.outlineVariant
+            width: 1; height: 14
+            color: theme.colors.notchHover
         }
-        Text {
+
+        StyledText {
+            visible: root.showClock
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatTime(root.now, "h:mm AP")
+            text: Qt.formatTime(root.now, "HH:mm")
             color: theme.colors.primaryText
-            font.pixelSize: theme.typography.status
+            font.pixelSize: theme.typography.body
             font.weight: Font.DemiBold
         }
-        Text {
+
+        Rectangle {
+            visible: root.showClock && root.showWorkspaces
             anchors.verticalCenter: parent.verticalCenter
-            visible: !!(root.battery && root.battery.isLaptopBattery)
-            text: visible ? Math.round(root.battery.percentage * 100) + "%" : ""
-            color: theme.colors.secondaryText
-            font.pixelSize: theme.typography.caption
+            width: 1; height: 14
+            color: theme.colors.notchHover
+        }
+
+        // Something is waiting in the notification list.
+        Row {
+            visible: root.part !== "media" && root.pending > 0 && root.prefs.values.notifications
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 3
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.pending; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption }
+        }
+
+        Item {
+            id: dots
+            visible: root.showWorkspaces
+            width: workspaceDots.width
+            height: parent.height
+            HoverHandler { id: workspaceHover }
+            WorkspaceDots { id: workspaceDots; anchors.verticalCenter: parent.verticalCenter; workspaces: root.workspaces }
         }
     }
 }
