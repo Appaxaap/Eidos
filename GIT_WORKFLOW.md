@@ -183,3 +183,16 @@ Every commit answers: **"What single logical change does this commit represent?"
 ```text
 clean history = one purpose per commit, in an order that tells the project's story
 ```
+
+From now on:
+
+- Commit completed logical changes.
+- Keep independent changes in separate commits.
+- Never mix unrelated work.
+- Use meaningful commit messages.
+- Review diffs before committing.
+- Protect existing uncommitted work.
+- Avoid destructive Git operations.
+- Push completed commits to the configured remote.
+- Keep the Git history clean and understandable.
+- No Claude co-author tags or mentions.
