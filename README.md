@@ -1,6 +1,4 @@
-# Eidos
-
-**Your desktop, given form.**
+![Eidos: your desktop, given form](docs/banner.png)
 
 Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org). It brings status, apps and system controls into one floating interface at the top of the screen.
 
