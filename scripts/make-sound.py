@@ -79,6 +79,28 @@ def shutter():
     return samples
 
 
+def tape(length, score, dust=0.0, warmth=0.22, seed=3):
+    """Lo-fi: soft wobbly keys behind a muffled filter, with a little crackle.
+    score: (start, pitch, loudness, fade speed)."""
+    random.seed(seed)
+    samples, low = [], 0.0
+    for i in range(int(RATE * length)):
+        t = i / RATE
+        value = 0.0
+        for start, pitch, gain, decay in score:
+            age = t - start
+            if age >= 0:
+                phase = TAU * pitch * age + 0.8 * math.sin(TAU * 5.0 * age)  # tape wobble
+                value += gain * min(1.0, age / 0.008) * math.exp(-age * decay) * (
+                    math.sin(phase) + 0.25 * math.sin(2 * phase) + 0.3 * math.sin(phase / 2))
+        value += random.uniform(-1, 1) * dust * math.exp(-t * 4)
+        if dust and random.random() < 0.0012:  # a speck on the record
+            value += random.choice((-1, 1)) * dust * 14 * math.exp(-t * 4)
+        low += warmth * (value - low)
+        samples.append(low)
+    return samples
+
+
 glass = partials([(1, 1.0, 5.0), (2.76, 0.35, 9.0), (5.4, 0.12, 16.0)])
 wood = partials([(1, 1.0, 11.0), (3.99, 0.28, 30.0), (9.2, 0.05, 60.0)])
 bell = partials([(1, 1.0, 3.2), (2.0, 0.30, 4.5), (3.0, 0.10, 7.0), (1.003, 0.5, 3.2)])
@@ -86,6 +108,11 @@ bell = partials([(1, 1.0, 3.2), (2.0, 0.30, 4.5), (3.0, 0.10, 7.0), (1.003, 0.5,
 save("notification.wav", lofi(), fade=0)   # fades out by itself
 save("glass.wav", notes(1.1, [(0.00, 1318.5, 0.9), (0.11, 1760.0, 1.0)], glass), 0.30)
 save("shutter.wav", shutter(), 0.40, 0.03)
+# Lo-fi sounds for screenshots.
+save("lofi-tape.wav", tape(0.45, [(0.00, 180.0, 1.0, 45.0), (0.07, 659.25, 0.7, 11.0)], 0.05), 0.40, 0.05)
+save("lofi-keys.wav", tape(0.8, [(0.00, 349.23, 0.8, 5.0), (0.02, 440.0, 0.7, 5.0), (0.04, 659.25, 0.6, 5.0)], 0.012), 0.34, 0.15)
+save("lofi-vinyl.wav", tape(0.6, [(0.00, 130.8, 1.0, 14.0), (0.09, 392.0, 0.5, 9.0)], 0.09, 0.14, 21), 0.42, 0.1)
+save("lofi-drop.wav", tape(0.55, [(0.00, 783.99, 0.8, 12.0), (0.09, 523.25, 1.0, 8.0)], 0.008, 0.3), 0.34, 0.08)
 save("pop.wav", notes(0.35, [(0.00, 330.0, 1.0)], pop), 0.40)
 save("marimba.wav", notes(0.8, [(0.00, 587.3, 1.0), (0.10, 739.99, 0.9), (0.20, 880.0, 1.0)], wood), 0.40)
 save("chime.wav", notes(1.6, [(0.00, 659.25, 1.0), (0.14, 830.6, 0.8), (0.28, 987.8, 0.9)], bell, 0.012), 0.32)

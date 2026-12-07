@@ -30,7 +30,11 @@ FloatingWindow {
     ]
     readonly property var shutters: [
         { file: "shutter", label: "Soft click" },
-        { file: "camera", label: "Camera" }
+        { file: "camera", label: "Camera" },
+        { file: "lofi-tape", label: "Lo-fi tape" },
+        { file: "lofi-keys", label: "Lo-fi keys" },
+        { file: "lofi-vinyl", label: "Lo-fi vinyl" },
+        { file: "lofi-drop", label: "Lo-fi drop" }
     ]
 
     // needs: switches that must be on. style: only shown for that style.
