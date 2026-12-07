@@ -7,7 +7,6 @@ target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/eidos"
 autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 
 mkdir -p "$target" "$autostart"
-fc-list ':family=Material Symbols Rounded' | grep -q . || echo "Icons need the ttf-material-symbols-variable package."
 cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds} "$target"/
 # Left over from the old name, Aither.
 rm -f "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
