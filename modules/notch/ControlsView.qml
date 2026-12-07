@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Bluetooth
+import Quickshell.Services.UPower
 import "../../ui"
 import "../../ui/components"
 
@@ -9,85 +11,152 @@ Column {
     id: root
     required property var audio
     required property var brightness
+    required property var prefs
+    required property var notifications
+    required property var stats
     property date now: new Date()
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var network: wifi ? wifi.networks.values.find(n => n.connected) ?? null : null
     readonly property var connectedDevice: adapter ? adapter.devices.values.find(d => d.connected) ?? null : null
-    signal searchRequested()
+    readonly property var battery: UPower.displayDevice
+    property bool nightEnabled: false
+    property bool nightInhibited: false
     signal pageRequested(string page)
     signal dismissed()
-    spacing: theme.spacing.md
+    signal replyRequested(var notification)
+    spacing: theme.spacing.sm
     Theme { id: theme }
 
-    function run(command) {
-        Quickshell.execDetached(command)
+    function settings(module) {
+        Quickshell.execDetached(["kcmshell6", module])
         root.dismissed()
     }
+    function refresh() { nightState.running = true }
+    function toggleNightLight() {
+        if (!nightEnabled) { settings("kcm_nightlight"); return }
+        Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "invokeShortcut", "Toggle Night Color"])
+        nightRefresh.restart()
+    }
+
+    Process {
+        id: nightState
+        command: ["qdbus6", "org.kde.KWin", "/org/kde/KWin/NightLight", "org.freedesktop.DBus.Properties.GetAll", "org.kde.KWin.NightLight"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.nightEnabled = /^enabled: true$/m.test(text)
+                root.nightInhibited = /^inhibited: true$/m.test(text)
+            }
+        }
+    }
+    Timer { id: nightRefresh; interval: 300; onTriggered: root.refresh() }
 
     Item {
         width: parent.width
-        height: 36
-        Column {
+        height: 26
+        IconButton {
+            id: powerButton
+            anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            Text { text: Qt.formatTime(root.now, "h:mm AP"); color: theme.colors.primaryText; font.pixelSize: theme.typography.heading2; font.weight: Font.DemiBold }
-            Text { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+            implicitWidth: 26; implicitHeight: 26
+            iconSize: 14
+            code: "power_settings_new"
+            onClicked: root.pageRequested("power")
         }
         IconButton {
-            anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
-            code: 0xF0349
-            onClicked: root.searchRequested()
+            id: settingsButton
+            anchors.right: powerButton.left; anchors.rightMargin: theme.spacing.xs
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 26; implicitHeight: 26
+            iconSize: 14
+            code: "settings"
+            onClicked: root.pageRequested("settings")
+        }
+        StyledText { x: theme.spacing.sm; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.Bold }
+        Row {
+            anchors.right: settingsButton.left; anchors.rightMargin: theme.spacing.md
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: theme.spacing.sm
+            visible: !!(root.battery && root.battery.isLaptopBattery)
+            StyledText { text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+            StyledText { text: visible ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
         }
     }
 
-    LevelBar {
+    Grid {
         width: parent.width
-        code: root.audio.muted ? 0xF075F : 0xF057E
-        value: root.audio.volume
-        onMoved: value => root.audio.setVolume(value)
-        onIconClicked: root.audio.toggleMute()
-    }
-    LevelBar {
-        width: parent.width
-        visible: root.brightness.available
-        code: 0xF00DF
-        value: root.brightness.value
-        onMoved: value => root.brightness.setBrightness(value)
-    }
-
-    Row {
-        width: parent.width
+        columns: 2
         spacing: theme.spacing.sm
+        readonly property real cell: (width - spacing) / 2
         ToggleTile {
-            width: (parent.width - parent.spacing) / 2
+            width: parent.cell
             active: Networking.wifiEnabled
-            code: Networking.wifiEnabled ? 0xF05A9 : 0xF05AA
+            code: Networking.wifiEnabled ? "wifi" : "wifi_off"
             title: "Wi-Fi"
             subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
             onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
             onOpened: root.pageRequested("wifi")
         }
         ToggleTile {
-            width: (parent.width - parent.spacing) / 2
+            width: parent.cell
+            active: root.prefs.values.focus
+            code: "do_not_disturb_on"
+            title: "Focus"
+            subtitle: active ? "Popups silenced" : "Off"
+            onToggled: root.prefs.values.focus = !root.prefs.values.focus
+            onOpened: root.prefs.values.focus = !root.prefs.values.focus
+        }
+        ToggleTile {
+            width: parent.cell
             active: !!(root.adapter && root.adapter.enabled)
-            code: active ? 0xF00AF : 0xF00B2
+            code: active ? "bluetooth" : "bluetooth_disabled"
             title: "Bluetooth"
-            subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "Not connected"
+            subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
             onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
             onOpened: root.pageRequested("bluetooth")
         }
+        ToggleTile {
+            width: parent.cell
+            active: root.nightEnabled && !root.nightInhibited
+            code: "bedtime"
+            title: "Night Light"
+            subtitle: !root.nightEnabled ? "Set up" : root.nightInhibited ? "Paused" : "On"
+            onToggled: root.toggleNightLight()
+            onOpened: root.settings("kcm_nightlight")
+        }
     }
 
-    Item {
+    SliderCard {
         width: parent.width
-        height: 36
-        Row {
-            anchors.right: parent.right
-            spacing: theme.spacing.sm
-            IconButton { implicitWidth: 36; implicitHeight: 36; code: 0xF033E; onClicked: root.run(["loginctl", "lock-session"]) }
-            IconButton { implicitWidth: 36; implicitHeight: 36; code: 0xF0904; onClicked: root.run(["systemctl", "suspend"]) }
-            // Opens Plasma's own prompt, which asks before doing anything.
-            IconButton { implicitWidth: 36; implicitHeight: 36; code: 0xF0425; onClicked: root.run(["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "promptAll"]) }
-        }
+        visible: root.brightness.available
+        title: "Display"
+        code: "brightness_6"
+        value: root.brightness.value
+        onMoved: value => root.brightness.setBrightness(value)
+        onOpened: root.settings("kcm_kscreen")
+    }
+    SliderCard {
+        width: parent.width
+        title: "Sound"
+        code: root.audio.muted ? "volume_off" : "volume_up"
+        value: root.audio.volume
+        onMoved: value => root.audio.setVolume(value)
+        onIconClicked: root.audio.toggleMute()
+        onOpened: root.settings("kcm_pulseaudio")
+    }
+
+    SystemCard {
+        visible: root.prefs.values.monitor && root.prefs.values.monitorControls && !root.prefs.monitorOnBar
+        width: parent.width
+        stats: root.stats
+        onOpened: root.dismissed()
+    }
+
+    NotificationList {
+        visible: root.prefs.values.notifications
+        width: parent.width
+        service: root.notifications
+        onReplyRequested: n => root.replyRequested(n)
     }
 }

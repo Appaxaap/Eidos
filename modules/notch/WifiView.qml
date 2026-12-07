@@ -85,6 +85,8 @@ Column {
         color: theme.colors.notchRaised
         visible: root.typing
         TextInput {
+            font.family: Fonts.text
+            font.letterSpacing: -0.3
             id: password
             anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
             anchors.right: join.left; anchors.rightMargin: theme.spacing.sm
@@ -95,7 +97,7 @@ Column {
             font.pixelSize: theme.typography.body
             clip: true
             onAccepted: root.submit()
-            Text {
+            StyledText {
                 anchors.fill: parent
                 verticalAlignment: Text.AlignVCenter
                 visible: password.text.length === 0
@@ -106,9 +108,9 @@ Column {
                 font: password.font
             }
         }
-        IconButton { id: join; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; code: 0xF0142; onClicked: root.submit() }
+        IconButton { id: join; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; code: "chevron_right"; onClicked: root.submit() }
     }
-    Text { width: parent.width; visible: text.length > 0; text: root.error; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+    StyledText { width: parent.width; visible: text.length > 0; text: root.error; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
 
     ListView {
         id: list
@@ -121,7 +123,7 @@ Column {
         delegate: DeviceRow {
             required property var modelData
             width: list.width
-            code: [0xF092F, 0xF091F, 0xF0922, 0xF0925, 0xF0928][root.bucket(modelData)]
+            code: ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][root.bucket(modelData)]
             title: modelData.name
             connected: modelData.connected
             forgettable: modelData.known
@@ -133,7 +135,7 @@ Column {
             onActivated: root.choose(modelData)
             onForgetRequested: modelData.forget()
         }
-        Text {
+        StyledText {
             anchors.centerIn: parent
             visible: list.count === 0
             text: !root.device ? "No Wi-Fi adapter" : Networking.wifiEnabled ? "Searching…" : "Wi-Fi is off"

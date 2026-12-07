@@ -26,13 +26,13 @@ Column {
     }
     function glyph(icon) {
         const name = String(icon || "")
-        if (name.includes("headset") || name.includes("headphone")) return 0xF02CB
-        if (name.includes("audio")) return 0xF04C3
-        if (name.includes("mouse")) return 0xF037D
-        if (name.includes("keyboard")) return 0xF030C
-        if (name.includes("phone")) return 0xF011C
-        if (name.includes("gaming")) return 0xF0297
-        return 0xF00AF
+        if (name.includes("headset") || name.includes("headphone")) return "headphones"
+        if (name.includes("audio")) return "speaker"
+        if (name.includes("mouse")) return "mouse"
+        if (name.includes("keyboard")) return "keyboard"
+        if (name.includes("phone")) return "smartphone"
+        if (name.includes("gaming")) return "sports_esports"
+        return "bluetooth"
     }
 
     PageHeader {
@@ -82,7 +82,7 @@ Column {
                 }
             }
         }
-        Text {
+        StyledText {
             anchors.centerIn: parent
             visible: list.count === 0
             text: !root.adapter ? "No Bluetooth adapter" : root.powered ? "Searching…" : "Bluetooth is off"
