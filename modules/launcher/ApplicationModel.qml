@@ -1,6 +1,6 @@
 import QtQuick
 import Quickshell
-
+import Quickshell.Io
 
 Item {
     id: root
@@ -10,33 +10,48 @@ Item {
     property string query: ""
     readonly property var applications: DesktopEntries.applications
     property var filteredApplications: []
+    // KDE settings pages, shaped like application entries.
+    property var settingsPages: []
+
+    // "wifi" should find "Wi-Fi".
+    function normalize(value) { return String(value || "").toLowerCase().replace(/-/g, "") }
+
+    Process {
+        running: true
+        command: ["python3", Quickshell.shellPath("scripts/list-settings.py")]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.settingsPages = JSON.parse(text || "[]").map(page => ({
+                    name: page.name,
+                    genericName: "",
+                    comment: "System setting",
+                    icon: page.icon,
+                    keywords: page.keywords,
+                    noDisplay: false,
+                    isSetting: true,
+                    execute: () => Quickshell.execDetached(page.command)
+                }))
+                root.refresh()
+            }
+        }
+    }
 
     function refresh() {
-        const needle = String(query).trim().toLowerCase()
+        const needle = normalize(query).trim()
+        const apps = applications ? applications.values : []
+        // Settings only appear while searching, so the default list stays apps.
+        const entries = needle ? [...apps, ...settingsPages] : apps
         const matches = []
-        const entries = applications ? applications.values : []
         for (let i = 0; i < entries.length; ++i) {
             const app = entries[i]
             if (app.noDisplay) continue
-            const name = String(app.name || "")
-            const genericName = String(app.genericName || "")
-            const comment = String(app.comment || "")
-            let keywordMatch = false
-            const keywords = app.keywords || []
-            for (let k = 0; k < keywords.length; ++k) {
-                if (String(keywords[k]).toLowerCase().includes(needle)) {
-                    keywordMatch = true
-                    break
-                }
-            }
-            if (!needle || name.toLowerCase().includes(needle)
-                    || genericName.toLowerCase().includes(needle)
-                    || comment.toLowerCase().includes(needle)
-                    || keywordMatch)
+            // A settings page's comment is a label, not something to search.
+            const fields = [app.name, app.genericName, app.isSetting ? "" : app.comment, ...(app.keywords || [])]
+            if (!needle || fields.some(field => normalize(field).includes(needle)))
                 matches.push(app)
         }
         // Names that start with the query come first, then alphabetical.
-        const rank = app => String(app.name || "").toLowerCase().startsWith(needle) ? 0 : 1
+        const rank = app => normalize(app.name).startsWith(needle) ? 0 : 1
         matches.sort((a, b) => rank(a) - rank(b) || String(a.name).localeCompare(String(b.name)))
         filteredApplications = matches
     }
