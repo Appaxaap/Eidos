@@ -389,15 +389,15 @@ Item {
                     code: "restart_alt"; label: "Restart"
                     visible: sessionManagement.canReboot
                     highlighted: lockScreenRoot.armed === label
-                    // 1 = ConfirmationMode.Skip: Plasma's own prompt would be hidden behind the lock screen.
-                    onClicked: lockScreenRoot.power(label, () => sessionManagement.requestReboot(1))
+                    // Skip: Plasma's own prompt would be hidden behind the lock screen.
+                    onClicked: lockScreenRoot.power(label, () => sessionManagement.requestReboot(SessionManagement.ConfirmationMode.Skip))
                 }
                 CircleButton {
                     size: 44
                     code: "power_settings_new"; label: "Shut down"
                     visible: sessionManagement.canShutdown
                     highlighted: lockScreenRoot.armed === label
-                    onClicked: lockScreenRoot.power(label, () => sessionManagement.requestShutdown(1))
+                    onClicked: lockScreenRoot.power(label, () => sessionManagement.requestShutdown(SessionManagement.ConfirmationMode.Skip))
                 }
             }
         }
