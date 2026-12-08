@@ -31,7 +31,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Media player** with a hover card and seek bar
 - **Home and calendar** cards
 - **Clipboard history** and **emoji picker**
-- **Screenshots:** drag an area, then copy, save or edit it; window, whole screen, 5-second timer and screen recording, with a choice of shutter sounds, including lo-fi ones. Settings can switch back to Spectacle
+- **Screenshots:** drag an area, then copy, save or edit it, or copy the text in it (needs `tesseract`); window, whole screen, 5-second timer and screen recording, with a choice of shutter sounds, including lo-fi ones. Settings can switch back to Spectacle
 - **PC usage meters:** processor, memory, disk
 - **Power menu** with an update counter (Arch-based systems)
 - **Overview:** push the mouse into the top-left corner to see your virtual desktops and open windows drop from the top. Click a window to open it, close it, drag it to another desktop, or type to find it. Settings can switch back to KDE's Overview
@@ -99,6 +99,7 @@ KDE Plasma 6 on Wayland.
 | `brightnessctl` | brightness, if PowerDevil is not available |
 | `pacman-contrib`, `paru`, `flatpak` | counting updates |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
+| `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
 | `ghostty`, `arch-update` | installing updates from the power menu |
 
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.

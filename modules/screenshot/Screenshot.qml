@@ -72,7 +72,7 @@ Scope {
     function say(title, text, image) {
         Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-h", "boolean:suppress-sound:true", "-i", image, title, text])
     }
-    // what: "copy", "save" or "edit".
+    // what: "copy", "text" (the words in it), "save" or "edit".
     function keep(what) {
         if (step !== "picking" || !picked) return
         overlay.item.render(path => {
@@ -80,6 +80,10 @@ Scope {
             if (what === "copy") {
                 Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path])
                 root.say("Screenshot copied", "Paste it anywhere", path)
+            } else if (what === "text") {
+                reader.picture = path
+                reader.command = [Quickshell.shellPath("scripts/read-text.sh"), path]
+                reader.running = true
             } else {
                 saver.target = root.pictures + "/" + root.fileName()
                 saver.edit = what === "edit"
@@ -110,6 +114,18 @@ Scope {
             if (root.taking === "window") { root.windowShot = grab.path; root.mode = "window" }
             else root.screenShot = grab.path
             root.step = "picking"
+        }
+    }
+    Process {
+        id: reader
+        property string picture: ""
+        stdout: StdioCollector { id: words }
+        onExited: code => {
+            // Popups drop anything shaped like <a tag>, so the preview uses a look-alike.
+            const start = words.text.replace(/\s+/g, " ").replace(/</g, "‹").slice(0, 100)
+            if (code === 0) root.say("Text copied", start, reader.picture)
+            else if (code === 2) root.say("Can't read text yet", "Install tesseract and tesseract-data-eng", "dialog-error")
+            else root.say("No text found", "Try a bigger or sharper area", reader.picture)
         }
     }
     Process {
@@ -368,6 +384,7 @@ Scope {
                     anchors.centerIn: parent
                     spacing: 6
                     Action { code: "copy"; label: "Copy"; primary: true; onClicked: root.keep("copy") }
+                    Action { code: "notes"; label: "Text"; onClicked: root.keep("text") }
                     Action { code: "save"; label: "Save"; onClicked: root.keep("save") }
                     Action { code: "edit"; label: "Edit"; onClicked: root.keep("edit") }
                     IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
@@ -381,6 +398,7 @@ Scope {
                     if (event.key === Qt.Key_Escape) root.close()
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
                     else if (control && event.key === Qt.Key_S) root.keep("save")
+                    else if (control && event.key === Qt.Key_T) root.keep("text")
                     else return
                     event.accepted = true
                 }
