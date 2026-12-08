@@ -307,7 +307,8 @@ Scope {
         screen: root.screen
         visible: root.screen !== null
         anchors { top: true; left: root.barred; right: root.barred }
-        implicitWidth: 680
+        // Room for the widest panel, its flared corners and the opening bounce.
+        implicitWidth: Math.max(680, root.controlsWidth + 68)
         implicitHeight: 720
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
