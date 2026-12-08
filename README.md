@@ -1,88 +1,127 @@
-![Eidos: your desktop, given form](docs/banner.png)
+<div align="center">
 
-Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org). It brings status, apps and system controls into one floating interface at the top of the screen.
+<img src="docs/banner.png" alt="Eidos: your desktop, given form">
+
+<p>
+  <img src="https://img.shields.io/badge/KDE%20Plasma-6-1d99f3?style=for-the-badge&labelColor=0e0e11&logo=kdeplasma&logoColor=white" alt="KDE Plasma: 6">
+  <img src="https://img.shields.io/badge/Wayland-only-dc93aa?style=for-the-badge&labelColor=0e0e11&logo=wayland&logoColor=white" alt="Wayland: only">
+  <img src="https://img.shields.io/badge/Arch-tested-1793d1?style=for-the-badge&labelColor=0e0e11&logo=archlinux&logoColor=white" alt="Arch: tested">
+  <a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-0.3-41cd52?style=for-the-badge&labelColor=0e0e11&logo=qt&logoColor=white" alt="Quickshell: 0.3"></a>
+</p>
+<p>
+  <img src="https://img.shields.io/badge/version-0.1.0-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="version: 0.1.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="license: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/status-early-c06b84?style=for-the-badge&labelColor=0e0e11" alt="status: early">
+</p>
+
+**A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
+Status, apps and system controls in one clean surface at the top of your screen.
+
+[Features](#features) · [Screenshots](#screenshots) · [Install](#install) · [Shortcuts](#shortcuts) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
+
+</div>
+
+> [!IMPORTANT]
+> **Eidos only works on KDE Plasma 6 running on Wayland.** It will not work on GNOME, Hyprland, Sway, other desktops, or X11.
+> It is developed and tested on one machine: CachyOS (Arch), Plasma 6.8, Quickshell 0.3.2, Qt 6.12, one 1920×1080 laptop screen. Other Arch-based systems should work; other distributions are untested.
+
+<div align="center">
+<img src="docs/screenshots/desktop.png" alt="Eidos quick settings with notifications, opened from the top bar">
+</div>
 
 *Eidos* (Greek εἶδος, roughly "AY-doss") means form, shape or appearance.
 
-> **Version 0.1.0.** Early and still changing. Developed on one machine: CachyOS (Arch), Plasma 6.8 on Wayland, Quickshell 0.3.2, Qt 6.12, one 1920×1080 laptop screen. Other setups are untested.
-
-## Contents
-
-- [Features](#features)
-- [Gallery](#gallery)
-- [Requirements](#requirements)
-- [Install](#install)
-- [Using Eidos](#using-eidos)
-- [Configuration](#configuration)
-- [Use the design in your own project](#use-the-design-in-your-own-project)
-- [Project layout](#project-layout)
-- [Development](#development)
-- [Uninstall](#uninstall)
-- [Credits](#credits)
-- [License](#license)
-
 ## Features
 
-- **Three styles:** a notch stuck to the top, a floating island, or a full-width bar, whose app menu button shows the icon of the app in front (hover it to see that app's windows, open a new one or close one)
+### The top of your screen
+- **Three styles:** a notch stuck to the top, a floating island, or a full-width bar
+- **One click, one thing:** on the bar, the Wi-Fi, Bluetooth, speaker and battery icons each open only their own small panel
+- **App in front:** the bar's menu button shows its icon; hover to see its windows, open a new one or close one
+- **Accent colour from your wallpaper**
+
+### Quick settings and system
+- **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, brightness and volume, with notifications in their own column
+- **Wi-Fi:** type a network's password right under its name
+- **Bluetooth:** pair new devices in the panel, by confirming a code or typing a PIN
+- **Sound:** volume and a choice of where it plays
+- **Battery:** time left, health, and Eco, Balanced and Turbo power modes
+- **System tray** with app menus, and **PC usage meters** for processor, memory and disk
+
+### Everyday tools
 - **App menu** with search, calculator, KDE settings search and four pinned apps
-- **Wi-Fi and Bluetooth:** enter a network password or pair a new device (code or PIN) without leaving the panel
-- **Quick settings:** Wi-Fi, Bluetooth, brightness, volume, Night Light, Focus (do not disturb)
-- **Battery:** click the percentage for time left, health and the Eco, Balanced and Turbo power modes
-- **System tray:** apps running in the background, with their menus, inside quick settings
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
-- **Home and calendar** cards
 - **Clipboard history** and **emoji picker**
-- **Screenshots:** drag an area, then copy, save or edit it, or copy the text in it (needs `tesseract`); window, whole screen, 5-second timer and screen recording, with a choice of shutter sounds, including lo-fi ones. Settings can switch back to Spectacle
-- **PC usage meters:** processor, memory, disk
-- **Power menu** with an update counter (Arch-based systems)
-- **Overview:** push the mouse into the top-left corner to see your virtual desktops and open windows drop from the top. Click a window to open it, close it, drag it to another desktop, or type to find it. Settings can switch back to KDE's Overview
+- **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
+- **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
+
+### Windows and locking
+- **Overview:** push the mouse into the top-left corner to see desktops and windows; click, close, drag or type to find
 - **Alt+Tab switchers:** *Cards* and *Drop down*
-- **Lock screen**
-- **Accent colour from your wallpaper**
-- **Settings window** in plain language
+- **Two lock screens:** *Classic* and *Island*
+- **Settings window** written in plain language
 
-## Gallery
+## Screenshots
 
-| Notch | Island |
-|---|---|
-| ![Notch style](docs/screenshots/notch.png) | ![Island style](docs/screenshots/island.png) |
+### Styles
 
-![Bar style](docs/screenshots/bar.png)
+<table>
+<tr><th>Notch</th><th>Island</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/notch.png" alt="Notch"></td><td align="center" valign="top"><img src="docs/screenshots/island.png" alt="Island"></td></tr>
+</table>
 
-| App menu | Quick settings |
-|---|---|
-| ![App menu](docs/screenshots/app-menu.png) | ![Quick settings](docs/screenshots/quick-settings.png) |
+<img src="docs/screenshots/bar.png" alt="Bar style">
 
-| Calendar | Emoji picker |
-|---|---|
-| ![Calendar](docs/screenshots/calendar.png) | ![Emoji picker](docs/screenshots/emoji.png) |
+### Panels from the bar
 
-| Home | Power menu |
-|---|---|
-| ![Home card](docs/screenshots/home.png) | ![Power menu](docs/screenshots/power.png) |
+<table>
+<tr><th>Wi-Fi: new network</th><th>Bluetooth: pairing</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/panel-wifi.png" alt="Wi-Fi: new network"></td><td align="center" valign="top"><img src="docs/screenshots/panel-bluetooth.png" alt="Bluetooth: pairing"></td></tr>
+</table>
 
-| Music player | Notification pop-up |
-|---|---|
-| ![Music player card](docs/screenshots/player.png) | ![Notification pop-up](docs/screenshots/notification-popup.png) |
+<table>
+<tr><th>Battery</th><th>Sound</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/panel-battery.png" alt="Battery"></td><td align="center" valign="top"><img src="docs/screenshots/panel-sound.png" alt="Sound"></td></tr>
+</table>
 
-| Notification history | Clipboard history |
-|---|---|
-| ![Notifications in quick settings](docs/screenshots/notifications.png) | ![Clipboard history](docs/screenshots/clipboard.png) |
+### Menus
 
-| Lock screen | Lock screen: password |
-|---|---|
-| ![Lock screen clock](docs/screenshots/lock.png) | ![Lock screen password field](docs/screenshots/lock-password.png) |
+<table>
+<tr><th>App menu</th><th>Quick settings</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/app-menu.png" alt="App menu"></td><td align="center" valign="top"><img src="docs/screenshots/quick-settings.png" alt="Quick settings"></td></tr>
+<tr><th>Clipboard history</th><th>Emoji picker</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/clipboard.png" alt="Clipboard history"></td><td align="center" valign="top"><img src="docs/screenshots/emoji.png" alt="Emoji picker"></td></tr>
+</table>
 
-| Alt+Tab: Cards | Alt+Tab: Drop down |
-|---|---|
-| ![Cards switcher](docs/screenshots/alt-tab-cards.png) | ![Drop down switcher](docs/screenshots/alt-tab-drop.png) |
+### Lock screens
 
-| Settings | About |
-|---|---|
-| ![Settings window](docs/screenshots/settings.png) | ![About page](docs/screenshots/about.png) |
+<table>
+<tr><th>Classic</th><th>Island</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/lock.png" alt="Classic"></td><td align="center" valign="top"><img src="docs/screenshots/lock-island.png" alt="Island"></td></tr>
+</table>
 
-## Requirements
+<details>
+<summary><b>More screenshots</b>: calendar, home, player, notifications, power menu, Alt+Tab, settings</summary>
+<br>
+
+<table>
+<tr><th>Calendar</th><th>Home</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/calendar.png" alt="Calendar"></td><td align="center" valign="top"><img src="docs/screenshots/home.png" alt="Home"></td></tr>
+<tr><th>Music player</th><th>Notification pop-up</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/player.png" alt="Music player"></td><td align="center" valign="top"><img src="docs/screenshots/notification-popup.png" alt="Notification pop-up"></td></tr>
+<tr><th>Power menu</th><th>Lock screen: password</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/power.png" alt="Power menu"></td><td align="center" valign="top"><img src="docs/screenshots/lock-password.png" alt="Lock screen: password"></td></tr>
+<tr><th>Alt+Tab: Cards</th><th>Alt+Tab: Drop down</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/alt-tab-cards.png" alt="Alt+Tab: Cards"></td><td align="center" valign="top"><img src="docs/screenshots/alt-tab-drop.png" alt="Alt+Tab: Drop down"></td></tr>
+<tr><th>Settings</th><th>About</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/settings.png" alt="Settings"></td><td align="center" valign="top"><img src="docs/screenshots/about.png" alt="About"></td></tr>
+</table>
+
+</details>
+
+## Install
+
+### Requirements
 
 KDE Plasma 6 on Wayland.
 
@@ -113,7 +152,7 @@ On Arch-based systems:
 sudo pacman -S quickshell python python-gobject wl-clipboard qt6-tools spectacle libnotify
 ```
 
-## Install
+### Quick start
 
 The installer first checks that everything needed is there, and changes nothing if something is missing.
 
@@ -151,7 +190,7 @@ bash scripts/install-lockscreen.sh island      # or pick one: classic, island (a
 bash scripts/install-lockscreen.sh --remove
 ```
 
-## Using Eidos
+## Shortcuts
 
 | Keys | Opens |
 |---|---|
@@ -250,7 +289,8 @@ ShellRoot {
 | `LevelBar` | icon, track and percentage | `code`, `value`, `moved(value)` |
 | `SliderCard` | titled card with a thick slider | `title`, `code`, `value`, `moved(value)` |
 | `DeviceRow` | network or device row | `code`, `title`, `subtitle`, `connected`, `activated()` |
-| `PageHeader` | back button, title, switch | `title`, `checked`, `back()`, `toggled()` |
+| `PageHeader` | back button, title, switch | `title`, `checked`, `backable`, `switchable`, `back()`, `toggled()` |
+| `PromptCard` | question with a code or text box | `message`, `code`, `input`, `secret`, `accept`, `accepted()`, `cancelled()` |
 | `WorkspaceDots` | virtual desktop dots | `workspaces` (see `services/Workspaces.qml`) |
 | `NotificationIcon` | notification picture or app icon | `notification` |
 | `FloatingSurface` | raised panel with shadow | `surfaceColor`, `cornerRadius` |
