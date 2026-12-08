@@ -70,6 +70,7 @@ if remove:
     sys.exit()
 
 changed = set()
+apps.mkdir(parents=True, exist_ok=True)  # a new account may not have it yet
 for function, name, shortcut, keys in SHORTCUTS:
     entry = apps / f"eidos-key-{function}.desktop"
     text = (f'[Desktop Entry]\nType=Application\nName={name}\nExec=bash "{script}" {function}\n'
