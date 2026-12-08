@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Effects
 
-// Experiment: the wallpaper, a big soft clock, and an island that does the rest.
+// The island design: the wallpaper, a big soft clock, and an island that does the rest.
 // The island shows the lock, takes the password and opens it; pointed at, it
 // holds the power buttons and battery.
 // Offers the interface LockScreenUi expects from Plasma's MainBlock.

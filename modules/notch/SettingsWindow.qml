@@ -15,7 +15,7 @@ FloatingWindow {
     title: "Eidos Settings"
     implicitWidth: 760
     implicitHeight: 520
-    minimumSize: Qt.size(680, 440)
+    minimumSize: Qt.size(680, 480)
     color: theme.colors.notch
     onVisibleChanged: if (!visible) dismissed()
 
@@ -60,6 +60,7 @@ FloatingWindow {
             { key: "monitorAtBottom", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen.", options: [] },
+        { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
         { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
             { key: "screenshotSound", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
@@ -396,6 +397,91 @@ FloatingWindow {
                                 horizontalAlignment: Text.AlignHCenter
                                 wrapMode: Text.Wrap
                                 text: overview.modelData[2]
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // The two lock screen designs.
+                Row {
+                    id: locks
+                    visible: window.current.title === "Lock screen"
+                    width: parent.width
+                    spacing: theme.spacing.md
+                    Repeater {
+                        model: [["island", "Island", "A big clock. Your password types into the island"], ["classic", "Classic", "Your picture between the hours and minutes"]]
+                        Column {
+                            id: lock
+                            required property var modelData
+                            readonly property bool island: modelData[0] === "island"
+                            readonly property bool chosen: window.prefs.values.lockScreen === modelData[0]
+                            width: (locks.width - locks.spacing) / 2
+                            spacing: 6
+                            Rectangle {
+                                width: parent.width
+                                height: 124
+                                radius: theme.radius.sm
+                                color: lockMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                border.width: 2
+                                border.color: lock.chosen ? theme.colors.accent : "transparent"
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    radius: 4
+                                    color: "#3a3a44"
+                                    // Island: the pill at the top, the time large under it.
+                                    Item {
+                                        visible: lock.island
+                                        anchors.fill: parent
+                                        Rectangle {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 7; width: 46; height: 14; radius: 7
+                                            color: "black"
+                                            Row {
+                                                anchors.centerIn: parent
+                                                spacing: 3
+                                                Repeater { model: 4; Rectangle { width: 5; height: 5; radius: 3; color: "white" } }
+                                            }
+                                        }
+                                        StyledText { anchors.horizontalCenter: parent.horizontalCenter; y: 28; text: "09:41"; color: "white"; font.pixelSize: 44; font.weight: Font.Black }
+                                    }
+                                    // Classic: hours, picture, minutes, then the password.
+                                    Item {
+                                        visible: !lock.island
+                                        anchors.fill: parent
+                                        Row {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            y: 12
+                                            spacing: 8
+                                            StyledText { text: "09"; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
+                                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 17; color: theme.colors.accent }
+                                            StyledText { text: "41"; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
+                                        }
+                                        Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 76; width: 80; height: 13; radius: 7; color: "black" }
+                                    }
+                                }
+                                MouseArea {
+                                    id: lockMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: { window.prefs.values.lockScreen = lock.modelData[0]; window.prefs.applyLockScreen() }
+                                }
+                            }
+                            StyledText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: lock.modelData[1]
+                                color: lock.chosen ? theme.colors.accent : theme.colors.primaryText
+                                font.pixelSize: theme.typography.status
+                                font.weight: Font.DemiBold
+                            }
+                            StyledText {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: lock.modelData[2]
                                 color: theme.colors.secondaryText
                                 font.pixelSize: theme.typography.caption
                             }

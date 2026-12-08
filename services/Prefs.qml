@@ -18,6 +18,10 @@ Scope {
     function applyOverview() {
         Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), adapter.overview, style])
     }
+    // KDE draws the lock screen from its own copy of ours; a script changes it.
+    function applyLockScreen() {
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), adapter.lockScreen])
+    }
     function followStyle() {
         if (adapter.altTab !== "kde") applySwitcher()
         if (adapter.overview !== "kde") applyOverview()
@@ -50,6 +54,7 @@ Scope {
             property bool reserveSpace: true
             property string altTab: "cards"       // "cards", "drop" or "kde"
             property string overview: "eidos"     // "eidos" or "kde"
+            property string lockScreen: "classic"   // "classic" or "island"
             property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property bool screenshotSound: true
             property string shutterSound: "shutter"   // "shutter" or "camera"

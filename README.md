@@ -141,8 +141,9 @@ Only one program can show notifications. If Plasma's own notification widget is 
 
 ```bash
 bash scripts/lockscreen-preview.sh      # try it without locking
-bash scripts/lockscreen-preview.sh --island   # an experimental second design
+bash scripts/lockscreen-preview.sh --island   # the second design
 bash scripts/install-lockscreen.sh      # use it
+bash scripts/install-lockscreen.sh island      # or pick one: classic, island (also in Settings)
 bash scripts/install-lockscreen.sh --remove
 ```
 

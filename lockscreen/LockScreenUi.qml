@@ -269,7 +269,7 @@ Item {
             }
         }
 
-        LockPanel {
+        Panel {
             id: mainBlock
             anchors.fill: parent
             showClock: config.alwaysShowClock && !(config.hideClockWhenIdle && !lockScreenRoot.uiVisible)

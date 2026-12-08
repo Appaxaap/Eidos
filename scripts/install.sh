@@ -8,7 +8,7 @@ autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
 mkdir -p "$target" "$units"
-cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds} "$target"/
+cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 
