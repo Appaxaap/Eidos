@@ -168,12 +168,11 @@ Item {
                     size: panel.opened ? 24 : 19
                     code: panel.opened || panel.noPasswordUnlock ? "lock_open"
                         : !panel.passwordInputVisible ? "fingerprint" : "lock"
-                    color: panel.wrong ? "#F7768E" : "#FFFFFF"
+                    color: "#FFFFFF"    // a wrong password only shakes: red looked like a fault
                     opacity: island.dots || island.menu ? 0 : 1
                     scale: island.dots || island.menu ? 0.4 : 1
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                     Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
-                    Behavior on color { ColorAnimation { duration: 180 } }
                 }
 
                 // Only the number of characters is copied here, never the characters.
@@ -386,6 +385,6 @@ Item {
             field.text = "";
             field.text = Qt.binding(() => PasswordSync.password);
         }
-        function onNotificationRepeated() { panel.shake(); }
+        function onNotificationRepeated() { shakeAnimation.restart(); }
     }
 }
