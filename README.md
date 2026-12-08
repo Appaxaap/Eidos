@@ -298,8 +298,6 @@ qs -p .
 
 Quickshell reloads when files change and prints QML errors to the terminal. To update the installed copy, run `bash scripts/install.sh` again, then `systemctl --user restart eidos.service`.
 
-Commit rules are in [`GIT_WORKFLOW.md`](GIT_WORKFLOW.md). Planned work is in [`EIDOS_IMPLEMENTATION_ROADMAP.md`](EIDOS_IMPLEMENTATION_ROADMAP.md).
-
 ## Uninstall
 
 First choose **KDE's own** under Settings → Alt + Tab and Settings → Overview. Then, from the cloned folder:
