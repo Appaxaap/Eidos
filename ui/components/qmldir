@@ -11,3 +11,4 @@ SliderCard 1.0 SliderCard.qml
 WorkspaceDots 1.0 WorkspaceDots.qml
 NotificationIcon 1.0 NotificationIcon.qml
 StyledText 1.0 StyledText.qml
+PromptCard 1.0 PromptCard.qml

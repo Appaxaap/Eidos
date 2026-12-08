@@ -12,7 +12,10 @@ Column {
     property var target: null
     property var passwordFor: null
     property string error: ""
+    property string entered: ""   // kept here, so scrolling does not lose it
     readonly property bool typing: passwordFor !== null
+    readonly property var entries: sorted()
+    onEntriesChanged: if (passwordFor && !entries.includes(passwordFor)) passwordFor = null
     property int listHeight: 280
     property bool backable: true   // off when opened on its own from the bar
     signal back()
@@ -48,16 +51,16 @@ Column {
         }
     }
     function askPassword(network) {
+        entered = ""
         passwordFor = network
-        password.text = ""
-        Qt.callLater(password.forceActiveFocus)
     }
     function submit() {
-        if (!passwordFor || password.text.length < 8) { error = "Password needs at least 8 characters"; return }
+        if (!passwordFor) return
+        if (entered.length < 8) { error = "A Wi-Fi password has at least 8 characters."; return }
         error = ""
         target = passwordFor
-        passwordFor.connectWithPsk(password.text)
-        password.text = ""
+        passwordFor.connectWithPsk(entered)
+        entered = ""
         passwordFor = null
     }
 
@@ -82,39 +85,8 @@ Column {
         onBack: root.back()
     }
 
-    Rectangle {
-        width: parent.width
-        height: 40
-        radius: theme.radius.sm
-        color: theme.colors.notchRaised
-        visible: root.typing
-        TextInput {
-            font.family: Fonts.text
-            font.letterSpacing: -0.3
-            id: password
-            anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
-            anchors.right: join.left; anchors.rightMargin: theme.spacing.sm
-            height: parent.height
-            verticalAlignment: TextInput.AlignVCenter
-            echoMode: TextInput.Password
-            color: theme.colors.primaryText
-            font.pixelSize: theme.typography.body
-            clip: true
-            onAccepted: root.submit()
-            StyledText {
-                anchors.fill: parent
-                verticalAlignment: Text.AlignVCenter
-                visible: password.text.length === 0
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                text: root.passwordFor ? "Password for " + root.passwordFor.name : ""
-                color: theme.colors.secondaryText
-                font: password.font
-            }
-        }
-        IconButton { id: join; anchors.right: parent.right; anchors.rightMargin: 4; anchors.verticalCenter: parent.verticalCenter; code: "chevron_right"; onClicked: root.submit() }
-    }
-    StyledText { width: parent.width; visible: text.length > 0; text: root.error; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+    // Problems that are not about the password being typed.
+    StyledText { width: parent.width; visible: !root.typing && text.length > 0; text: root.error; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
 
     ListView {
         id: list
@@ -123,21 +95,57 @@ Column {
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds
-        model: ScriptModel { values: root.sorted() }
-        delegate: DeviceRow {
+        model: ScriptModel { values: root.entries }
+        delegate: Column {
+            id: entry
             required property var modelData
+            required property int index
+            readonly property bool asking: root.passwordFor === modelData
+            function group(network) { return network && (network.known || network.connected) ? "Your networks" : "Other networks" }
             width: list.width
-            code: ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][root.bucket(modelData)]
-            title: modelData.name
-            connected: modelData.connected
-            forgettable: modelData.known
-            subtitle: modelData.state === ConnectionState.Connecting ? "Connecting…"
-                : modelData.state === ConnectionState.Disconnecting ? "Disconnecting…"
-                : modelData.connected ? "Connected · click to disconnect"
-                : modelData.known ? "Saved"
-                : root.isOpen(modelData) ? "Open" : "Secured"
-            onActivated: root.choose(modelData)
-            onForgetRequested: modelData.forget()
+            spacing: 4
+            // Keep the question in view.
+            onAskingChanged: if (asking) Qt.callLater(() => list.positionViewAtIndex(index, ListView.Contain))
+
+            StyledText {
+                visible: entry.index === 0 || entry.group(root.entries[entry.index - 1]) !== text
+                leftPadding: theme.spacing.md
+                topPadding: entry.index === 0 ? 0 : theme.spacing.sm
+                text: entry.group(entry.modelData)
+                color: theme.colors.secondaryText
+                font.pixelSize: theme.typography.label
+                font.weight: Font.Bold
+            }
+            DeviceRow {
+                width: parent.width
+                code: ["signal_wifi_0_bar", "network_wifi_1_bar", "network_wifi_2_bar", "network_wifi_3_bar", "signal_wifi_4_bar"][root.bucket(entry.modelData)]
+                title: entry.modelData.name
+                connected: entry.modelData.connected
+                forgettable: entry.modelData.known
+                subtitle: entry.modelData.state === ConnectionState.Connecting ? "Connecting…"
+                    : entry.modelData.state === ConnectionState.Disconnecting ? "Disconnecting…"
+                    : entry.modelData.connected ? "Connected · click to disconnect"
+                    : entry.modelData.known ? "Saved"
+                    : root.isOpen(entry.modelData) ? "Open · click to connect" : "Needs a password"
+                onActivated: root.choose(entry.modelData)
+                onForgetRequested: entry.modelData.forget()
+            }
+            Loader {
+                width: parent.width
+                active: entry.asking
+                visible: active
+                sourceComponent: PromptCard {
+                    message: root.error || "Enter the password for this network."
+                    input: true
+                    secret: true
+                    placeholder: "Password"
+                    accept: "Connect"
+                    text: root.entered
+                    onTextChanged: root.entered = text
+                    onAccepted: root.submit()
+                    onCancelled: { root.passwordFor = null; root.error = "" }
+                }
+            }
         }
         StyledText {
             anchors.centerIn: parent
