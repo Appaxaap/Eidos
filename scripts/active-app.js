@@ -12,4 +12,12 @@ function report(window) {
              app, shown);
 }
 workspace.windowActivated.connect(report);
+// After a close KWin does not always say what is in front now: take the topmost.
+workspace.windowRemoved.connect(gone => {
+    if (String(gone.internalId) !== shown) return;
+    const left = workspace.stackingOrder.filter(w => w !== gone && w.normalWindow && !w.minimized
+        && String(w.resourceClass).indexOf("quickshell") < 0
+        && (w.onAllDesktops || w.desktops.indexOf(workspace.currentDesktop) >= 0));
+    report(left.length ? left[left.length - 1] : null);
+});
 report(workspace.activeWindow);
