@@ -1,34 +1,29 @@
-# Eidos prompt: where you are, then where you type.
+# Eidos prompt: where you are in rounded pills, then where you type.
 add_newline = true
 format = "$directory$git_branch$git_status$nodejs$python$rust$cmd_duration$line_break$character"
 
 [directory]
-style = "bold blue"
+format = "[](fg:#2a2b33)[$path](fg:blue bg:#2a2b33)[](fg:#2a2b33) "
 truncation_length = 3
 
 [git_branch]
-format = "[$branch]($style) "
-style = "purple"
+format = "[](fg:#2a2b33)[ $branch](fg:purple bg:#2a2b33)[](fg:#2a2b33) "
 
+# Shown only when there is something to commit or push.
 [git_status]
-format = "([$all_status$ahead_behind]($style) )"
-style = "yellow"
+format = "([](fg:#2a2b33)[$all_status$ahead_behind](fg:yellow bg:#2a2b33)[](fg:#2a2b33) )"
 
 [nodejs]
-format = "[node $version]($style) "
-style = "green"
+format = "[](fg:#2a2b33)[node $version](fg:green bg:#2a2b33)[](fg:#2a2b33) "
 
 [python]
-format = "[python $version]($style) "
-style = "green"
+format = "[](fg:#2a2b33)[python $version](fg:green bg:#2a2b33)[](fg:#2a2b33) "
 
 [rust]
-format = "[rust $version]($style) "
-style = "green"
+format = "[](fg:#2a2b33)[rust $version](fg:green bg:#2a2b33)[](fg:#2a2b33) "
 
 [cmd_duration]
-format = "[$duration]($style)"
-style = "bright-black"
+format = "[$duration](bright-black)"
 
 [character]
 success_symbol = "[❯](bold blue)"
