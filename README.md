@@ -98,6 +98,7 @@ KDE Plasma 6 on Wayland.
 |---|---|
 | `brightnessctl` | brightness, if PowerDevil is not available |
 | `pacman-contrib`, `paru`, `flatpak` | counting updates |
+| `libqalculate` (`qalc`) | calculator in the app menu |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
 | `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
 | `ghostty`, `arch-update` | installing updates from the power menu |
