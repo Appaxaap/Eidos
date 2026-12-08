@@ -33,11 +33,20 @@ if [ "${1:-}" = log ]; then
 fi
 
 row=()
-[ -n "$web" ] && row+=("$(pill "$(link "$web" "$(colour 36 "$(clean "${web#https://github.com/}") ↗")")")")
+[ -n "$web" ] && row+=("$(pill "$(link "$web" "$(colour 36 "$(clean "${web##*/}") ↗")")")")
 if [ -n "$branch" ]; then
     row+=("$(pill "$(link "$web/tree/$(encode "$branch")" "$(colour 35 $''" $(clean "$branch")")")")")
 else
     row+=("$(pill "$(colour 31 'no branch')")")
+fi
+
+# The last commit: its message and changes are one click away.
+read -r full short <<<"$(git log -1 --format='%H %h')"
+if [ -n "$full" ]; then
+    age="$(short_age "$(git log -1 --format=%cr)")"; age="${age% ago}"
+    if on_github "$full"; then last="$(link "$web/commit/$full" "$(colour 34 "$short ↗")")"
+    else last="$(colour 33 "$short")"; fi
+    row+=("$(pill "$last$(colour 90 " $age")")")
 fi
 
 # What is not committed yet.
@@ -66,18 +75,21 @@ main="$(git symbolic-ref --short -q "refs/remotes/${remote:-origin}/HEAD")"; mai
 if [ -n "$web" ] && [ -n "$main" ] && [ -n "$branch" ] && [ "$branch" != "$main" ] && on_github HEAD; then
     row+=("$(pill "$(link "$web/compare/$(encode "$main")...$(encode "$branch")" "$(colour 34 "diff with $(clean "$main") ↗")")")")
 fi
-printf '%s ' "${row[@]}"
 
-# The last commit.
-IFS=$'\t' read -r full short when subject <<<"$(git log -1 --format='%H%x09%h%x09%cr%x09%s')"
-if [ -n "$full" ]; then
-    subject="$(clean "$subject")"
-    [ "${#subject}" -gt 48 ] && subject="${subject:0:47}…"
-    if on_github "$full"; then
-        last="$(link "$web/commit/$full" "$(colour 34 "$short ↗")$(colour 39 "  $subject")")"
-    else
-        last="$(colour 33 "$short")$(colour 39 "  $subject")"
-    fi
-    # No pill behind it: two filled rows would touch each other.
-    printf '\n %s\e[0m' "$last$(colour 90 "  $(short_age "$when")")"
-fi
+# Fit the window: fish would cut the start off a line that is too long.
+columns="$({ stty size </dev/tty | cut -d' ' -f2; } 2>/dev/null)"
+columns="${columns:-100}"
+width() { local plain; plain="$(sed -E 's/\x1b\]8;;[^\x1b]*\x1b\\//g; s/\x1b\[[0-9;]*m//g' <<<"$1")"; echo $((${#plain} + 1)); }
+# The folder pill that comes first on the line.
+folder="$(basename "$(git rev-parse --show-toplevel)")/$(git rev-parse --show-prefix)"
+used=$((${#folder} + 2))
+total=$used
+for item in "${row[@]}"; do total=$((total + $(width "$item"))); done
+# Too long: the repository pill goes first, the folder pill already names it.
+[ "$total" -ge "$columns" ] && [ -n "$web" ] && row=("${row[@]:1}")
+for item in "${row[@]}"; do
+    size="$(width "$item")"
+    if [ $((used + size)) -ge "$columns" ]; then printf '\n'; used=0; fi
+    printf '%s ' "$item"
+    used=$((used + size))
+done
