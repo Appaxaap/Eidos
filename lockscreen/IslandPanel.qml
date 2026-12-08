@@ -245,7 +245,7 @@ Item {
                                 SequentialAnimation {
                                     running: panel.checking
                                     onRunningChanged: if (!running) character.lift = 0
-                                    PauseAnimation { duration: (character.index % 12) * 60 }
+                                    PauseAnimation { duration: Math.max(0, character.index % 12) * 60 }   // -1 once removed
                                     SequentialAnimation {
                                         loops: Animation.Infinite
                                         NumberAnimation { target: character; property: "lift"; to: -6; duration: 220; easing.type: Easing.OutSine }
