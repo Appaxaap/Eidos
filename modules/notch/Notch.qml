@@ -30,9 +30,11 @@ Scope {
     readonly property int topGap: notched ? 0 : theme.notch.gap
     // With the full bar, nothing hangs below it until something opens.
     readonly property bool tucked: barred && mode === "idle"
-    readonly property bool typing: view === "wifi" && !!wifiPage.item && wifiPage.item.typing
+    readonly property bool typing: view === "wifi" && !!controlsPage.item && controlsPage.item.typing
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
+    // The Wi-Fi and Bluetooth lists open inside quick settings.
+    readonly property bool inControls: mode === "controls" || mode === "wifi" || mode === "bluetooth"
     // Follow whatever is playing, and stay on it after pausing so that the
     // next click resumes the same player.
     readonly property var playingPlayer: Mpris.players.values.find(p => p.isPlaying) ?? null
@@ -377,18 +379,16 @@ Scope {
 
             readonly property var page: root.mode === "home" ? homePage.item
                 : root.mode === "media" ? mediaPage.item
-                : root.mode === "controls" ? controlsPage.item
+                : root.inControls ? controlsPage.item
                 : root.mode === "launcher" ? launcherPage.item
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastPage.item
-                : root.mode === "wifi" ? wifiPage.item
-                : root.mode === "bluetooth" ? bluetoothPage.item
                 : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
-                calendar: 336, power: 404, wifi: 440, bluetooth: 440, app: 264 })[root.mode]
+                calendar: 336, power: 404, wifi: root.controlsWidth, bluetooth: root.controlsWidth, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -495,8 +495,9 @@ Scope {
                 LazyPage {
                     id: controlsPage
                     width: root.controlsWidth - theme.spacing.lg * 2
-                    open: root.mode === "controls"
+                    open: root.inControls
                     sourceComponent: ControlsView {
+                        detail: root.view === "wifi" || root.view === "bluetooth" ? root.view : ""
                         stats: root.statsService
                         audio: root.audioService
                         brightness: root.brightnessService
@@ -587,23 +588,6 @@ Scope {
                         updates: root.updatesService
                         onDismissed: root.show("idle")
                     }
-                }
-                // Loaded only while open, so scanning stops when they close.
-                Loader {
-                    id: wifiPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
-                    width: 440 - theme.spacing.lg * 2
-                    active: root.view === "wifi"
-                    sourceComponent: WifiView { onBack: root.show("controls") }
-                }
-                Loader {
-                    id: bluetoothPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
-                    width: 440 - theme.spacing.lg * 2
-                    active: root.view === "bluetooth"
-                    sourceComponent: BluetoothView { onBack: root.show("controls") }
                 }
             }
         }

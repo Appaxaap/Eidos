@@ -13,6 +13,7 @@ Column {
     property var passwordFor: null
     property string error: ""
     readonly property bool typing: passwordFor !== null
+    property int listHeight: 280
     signal back()
     spacing: theme.spacing.md
     Theme { id: theme }
@@ -116,7 +117,7 @@ Column {
     ListView {
         id: list
         width: parent.width
-        height: 280
+        height: root.listHeight
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds

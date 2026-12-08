@@ -28,7 +28,12 @@ Item {
     signal replyRequested(var notification)
     // Notifications get a column on the right, or sit under the buttons.
     readonly property bool aside: prefs.values.notifications && prefs.values.notificationsAside
-    implicitHeight: main.implicitHeight
+    // "wifi" or "bluetooth" shows that list where the buttons are, so the panel
+    // stays under the pointer.
+    property string detail: ""
+    readonly property bool typing: !!details.item && !!details.item.typing
+    implicitHeight: details.item ? Math.max(main.implicitHeight, details.item.implicitHeight) : main.implicitHeight
+    onDetailChanged: if (detail) tray.close()
     Theme { id: theme }
     readonly property bool usageShown: prefs.values.monitor && prefs.values.monitorControls && !prefs.monitorOnBar
 
@@ -57,36 +62,34 @@ Item {
     }
     Timer { id: nightRefresh; interval: 300; onTriggered: root.refresh() }
 
-    // A row inside the network block. The round button switches, the rest opens.
-    component Link: Item {
+    // A row inside the network block. Clicking it shows the list to choose from.
+    component Link: Rectangle {
         id: link
         property string code
         property string title
         property string subtitle
         property bool active: false
-        signal toggled()
         signal opened()
         height: 42
-        Rectangle { anchors.fill: parent; radius: height / 2; color: linkMouse.containsMouse ? theme.colors.notchHover : "transparent" }
-        MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.opened() }
-        IconButton {
+        radius: height / 2
+        color: linkMouse.containsMouse ? theme.colors.notchHover : "transparent"
+        Rectangle {
             id: knob
             x: 1
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 40; implicitHeight: 40
-            iconSize: 18
-            idle: theme.colors.notchHover; over: "#33333B"
-            code: link.code
-            active: link.active
-            onClicked: link.toggled()
+            width: 40; height: 40; radius: 20
+            color: link.active ? theme.colors.accent : theme.colors.notchHover
+            Glyph { anchors.centerIn: parent; code: link.code; size: 18; color: link.active ? theme.colors.background : theme.colors.primaryText }
         }
         Column {
             anchors.left: knob.right; anchors.leftMargin: theme.spacing.sm
-            anchors.right: parent.right; anchors.rightMargin: theme.spacing.sm
+            anchors.right: arrow.left; anchors.rightMargin: theme.spacing.xs
             anchors.verticalCenter: parent.verticalCenter
             StyledText { width: parent.width; elide: Text.ElideRight; text: link.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.DemiBold }
-            StyledText { width: parent.width; elide: Text.ElideRight; text: link.subtitle; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
+            StyledText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: link.subtitle; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
         }
+        Glyph { id: arrow; anchors.right: parent.right; anchors.rightMargin: theme.spacing.sm; anchors.verticalCenter: parent.verticalCenter; code: "chevron_right"; size: 12; color: theme.colors.secondaryText }
+        MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.opened() }
     }
 
     // A small switch: the whole pill flips it.
@@ -174,6 +177,9 @@ Item {
         id: main
         width: root.aside ? 408 : root.width
         spacing: theme.spacing.sm
+        // Hidden, not removed: the panel keeps this height while a list is open.
+        opacity: root.detail ? 0 : 1
+        enabled: !root.detail
 
         // Switches on the left, brightness and volume upright beside them.
         Row {
@@ -200,8 +206,7 @@ Item {
                             code: Networking.wifiEnabled ? "wifi" : "wifi_off"
                             title: "Wi-Fi"
                             subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
-                            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
-                            onOpened: root.pageRequested("wifi")
+                                onOpened: root.pageRequested("wifi")
                         }
                         Link {
                             width: parent.width
@@ -209,8 +214,7 @@ Item {
                             code: active ? "bluetooth" : "bluetooth_disabled"
                             title: "Bluetooth"
                             subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
-                            onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
-                            onOpened: root.pageRequested("bluetooth")
+                                onOpened: root.pageRequested("bluetooth")
                         }
                     }
                 }
@@ -326,6 +330,24 @@ Item {
                 }
             }
         }
+    }
+
+    // Loaded only while open, so scanning stops when it closes.
+    Loader {
+        id: details
+        width: main.width
+        active: root.detail !== ""
+        sourceComponent: root.detail === "wifi" ? wifiList : bluetoothList
+    }
+    // The space left under the list's title.
+    readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
+    Component {
+        id: wifiList
+        WifiView { listHeight: root.listHeight; onBack: root.pageRequested("controls") }
+    }
+    Component {
+        id: bluetoothList
+        BluetoothView { listHeight: root.listHeight; onBack: root.pageRequested("controls") }
     }
 
     Rectangle {

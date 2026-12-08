@@ -8,6 +8,7 @@ Column {
     id: root
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool powered: !!(adapter && adapter.enabled)
+    property int listHeight: 280
     signal back()
     spacing: theme.spacing.md
     Theme { id: theme }
@@ -46,7 +47,7 @@ Column {
     ListView {
         id: list
         width: parent.width
-        height: 280
+        height: root.listHeight
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds
