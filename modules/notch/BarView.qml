@@ -84,6 +84,14 @@ Item {
             active: root.openView === "launcher"
             color: active ? theme.colors.accent : hovered ? theme.colors.notchHover : "transparent"
             onClicked: root.open("launcher", this)
+            // Right click: new window and the like, for the app shown here.
+            MouseArea {
+                anchors.fill: parent
+                enabled: root.appIcon !== ""
+                acceptedButtons: Qt.RightButton
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.open("app", parent)
+            }
             Image {
                 visible: root.appIcon !== ""
                 anchors.centerIn: parent

@@ -68,11 +68,13 @@ Scope {
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
+        if (next === "app") activeApp.hold()
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
     readonly property var clipboardService: clipboard
     readonly property var prefsService: prefs
     readonly property var updatesService: updates
+    readonly property var activeAppService: activeApp
     readonly property var workspacesService: workspaces
     readonly property var statsService: systemStats
     readonly property var audioService: audio
@@ -216,6 +218,7 @@ Scope {
         function app2(): void { root.openPinned(1) }
         function app3(): void { root.openPinned(2) }
         function app4(): void { root.openPinned(3) }
+        function appmenu(): void { if (activeApp.app) root.toggle("app") }
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }
         function search(query: string): void {
@@ -365,9 +368,10 @@ Scope {
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "wifi" ? wifiPage.item
-                : root.mode === "bluetooth" ? bluetoothPage.item : null
+                : root.mode === "bluetooth" ? bluetoothPage.item
+                : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: 440,
-                calendar: 336, power: 404, wifi: 440, bluetooth: 440 })[root.mode]
+                calendar: 336, power: 404, wifi: 440, bluetooth: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -494,6 +498,15 @@ Scope {
                     sourceComponent: LauncherView {
                         stats: root.statsService
                         prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: appPage
+                    width: 264 - theme.spacing.lg * 2
+                    open: root.mode === "app"
+                    sourceComponent: AppMenuView {
+                        apps: root.activeAppService
                         onDismissed: root.show("idle")
                     }
                 }
