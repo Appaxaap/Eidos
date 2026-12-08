@@ -1,7 +1,7 @@
 # Eidos prompt: where you are in rounded pills, then where you type.
 add_newline = true
 command_timeout = 1500
-format = "$directory${custom.git}$nodejs$python$rust$cmd_duration$line_break$character"
+format = "$directory${custom.git}$nodejs$python$rust$cmd_duration$line_break$line_break$character"
 
 [directory]
 format = "[](fg:#2a2b33)[$path](fg:blue bg:#2a2b33)[](fg:#2a2b33) "

@@ -78,5 +78,5 @@ if [ -n "$full" ]; then
     else
         last="$(colour 33 "$short")$(colour 39 "  $subject")"
     fi
-    printf '\n%s' "$(pill "$last$(colour 90 "  $(short_age "$when")")")"
+    printf '\n\n%s' "$(pill "$last$(colour 90 "  $(short_age "$when")")")"
 fi
