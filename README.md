@@ -262,7 +262,7 @@ Icon names are the keys in [`ui/Icons.js`](ui/Icons.js). To add one, add a line 
 | Alt+Tab switchers | `scripts/switcher/`, `scripts/switcher.sh` | plain KWin window switchers; work without the rest of Eidos |
 | Overview | `scripts/overview/`, `scripts/overview.sh` | a plain KWin script; works without the rest of Eidos |
 | Lock screen | `lockscreen/` | a Plasma lock screen package |
-| Terminal setup | `terminal/` | fish, Starship and Ghostty settings |
+| Terminal setup | `terminal/` | fish, Starship and Ghostty settings; the prompt and the `commits` command link to GitHub (Ctrl+click) |
 
 ## Project layout
 

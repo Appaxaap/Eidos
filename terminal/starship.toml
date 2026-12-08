@@ -1,17 +1,18 @@
 # Eidos prompt: where you are in rounded pills, then where you type.
 add_newline = true
-format = "$directory$git_branch$git_status$nodejs$python$rust$cmd_duration$line_break$character"
+command_timeout = 1500
+format = "$directory${custom.git}$nodejs$python$rust$cmd_duration$line_break$character"
 
 [directory]
 format = "[](fg:#2a2b33)[$path](fg:blue bg:#2a2b33)[](fg:#2a2b33) "
 truncation_length = 3
 
-[git_branch]
-format = "[](fg:#2a2b33)[ $branch](fg:purple bg:#2a2b33)[](fg:#2a2b33) "
-
-# Shown only when there is something to commit or push.
-[git_status]
-format = "([](fg:#2a2b33)[$all_status$ahead_behind](fg:yellow bg:#2a2b33)[](fg:#2a2b33) )"
+# Branch, changes and last commit, linked to GitHub.
+[custom.git]
+command = "bash ~/.config/fish/eidos-git.sh"
+when = true
+shell = ["sh"]
+format = "($output )"
 
 [nodejs]
 format = "[](fg:#2a2b33)[node $version](fg:green bg:#2a2b33)[](fg:#2a2b33) "
