@@ -7,19 +7,17 @@ Rectangle {
     id: root
     required property var service
     signal replyRequested(var notification)
-    implicitHeight: service.count === 0 ? 100 : header.height + view.height + theme.spacing.sm * 2
+    implicitHeight: service.count === 0 ? 56 : header.height + view.height + theme.spacing.sm * 2
     radius: theme.radius.lg
-    color: theme.colors.card
-    border.width: 1
-    border.color: theme.colors.border
+    color: theme.colors.notchRaised
     Theme { id: theme }
 
-    Column {
+    Row {
         anchors.centerIn: parent
         visible: root.service.count === 0
         spacing: theme.spacing.sm
-        Glyph { anchors.horizontalCenter: parent.horizontalCenter; code: "notifications"; size: 22; color: theme.colors.secondaryText }
-        StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: "All caught up"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        Glyph { anchors.verticalCenter: parent.verticalCenter; code: "notifications"; size: 16; color: theme.colors.secondaryText }
+        StyledText { anchors.verticalCenter: parent.verticalCenter; text: "All caught up"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
     }
 
     Item {
@@ -56,7 +54,7 @@ Rectangle {
             width: view.width
             height: 56
             radius: theme.radius.sm
-            color: hover.hovered ? theme.colors.notchRaised : "transparent"
+            color: hover.hovered ? theme.colors.notchHover : "transparent"
             HoverHandler { id: hover }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: row.modelData.hasInlineReply ? root.replyRequested(row.modelData) : root.service.open(row.modelData) }
 
@@ -65,6 +63,7 @@ Rectangle {
                 x: theme.spacing.sm
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 36; implicitHeight: 36
+                color: theme.colors.notchHover
                 notification: row.modelData
             }
             Column {

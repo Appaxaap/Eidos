@@ -28,6 +28,7 @@ Column {
     signal replyRequested(var notification)
     spacing: theme.spacing.sm
     Theme { id: theme }
+    readonly property bool usageShown: prefs.values.monitor && prefs.values.monitorControls && !prefs.monitorOnBar
 
     function settings(module) {
         Launch.run(["kcmshell6", module])
@@ -54,107 +55,226 @@ Column {
     }
     Timer { id: nightRefresh; interval: 300; onTriggered: root.refresh() }
 
-    Item {
-        width: parent.width
-        height: 26
+    // A row inside the network block. The round button switches, the rest opens.
+    component Link: Item {
+        id: link
+        property string code
+        property string title
+        property string subtitle
+        property bool active: false
+        signal toggled()
+        signal opened()
+        height: 42
+        Rectangle { anchors.fill: parent; radius: height / 2; color: linkMouse.containsMouse ? theme.colors.notchHover : "transparent" }
+        MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.opened() }
         IconButton {
-            id: powerButton
-            anchors.right: parent.right
+            id: knob
+            x: 1
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 26; implicitHeight: 26
-            iconSize: 14
-            code: "power_settings_new"
-            onClicked: root.pageRequested("power")
+            implicitWidth: 40; implicitHeight: 40
+            iconSize: 18
+            idle: theme.colors.notchHover; over: "#33333B"
+            code: link.code
+            active: link.active
+            onClicked: link.toggled()
         }
-        IconButton {
-            id: settingsButton
-            anchors.right: powerButton.left; anchors.rightMargin: theme.spacing.xs
+        Column {
+            anchors.left: knob.right; anchors.leftMargin: theme.spacing.sm
+            anchors.right: parent.right; anchors.rightMargin: theme.spacing.sm
             anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 26; implicitHeight: 26
-            iconSize: 14
-            code: "settings"
-            onClicked: root.pageRequested("settings")
-        }
-        IconButton {
-            id: screenshotButton
-            anchors.right: settingsButton.left; anchors.rightMargin: theme.spacing.xs
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: 26; implicitHeight: 26
-            iconSize: 14
-            code: "crop"
-            onClicked: root.pageRequested("screenshot")
-        }
-        StyledText { x: theme.spacing.sm; anchors.verticalCenter: parent.verticalCenter; text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.Bold }
-        Row {
-            anchors.right: screenshotButton.left; anchors.rightMargin: theme.spacing.md
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: theme.spacing.sm
-            visible: !!(root.battery && root.battery.isLaptopBattery)
-            StyledText { text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
-            StyledText { text: visible ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+            StyledText { width: parent.width; elide: Text.ElideRight; text: link.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.DemiBold }
+            StyledText { width: parent.width; elide: Text.ElideRight; text: link.subtitle; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
         }
     }
 
-    Grid {
+    // A small switch: the whole pill flips it.
+    component Chip: Rectangle {
+        id: chip
+        property string code
+        property string title
+        property bool active: false
+        signal toggled()
+        height: 48
+        radius: height / 2
+        color: chipMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+        Rectangle {
+            x: 5
+            anchors.verticalCenter: parent.verticalCenter
+            width: 38; height: 38; radius: 19
+            color: chip.active ? theme.colors.accent : theme.colors.notchHover
+            Glyph { anchors.centerIn: parent; code: chip.code; size: 15; color: chip.active ? theme.colors.background : theme.colors.primaryText }
+        }
+        StyledText { x: 51; width: parent.width - x - theme.spacing.sm; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: chip.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+        MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.toggled() }
+    }
+
+    // An upright slider that fills from the bottom. The arrow opens KDE's settings.
+    component Tall: Rectangle {
+        id: tall
+        property string code
+        property real value: 0
+        property bool dimmed: false
+        property bool iconClicks: false
+        signal moved(real value)
+        signal iconClicked()
+        signal opened()
+        // The fill never gets shorter than this, so the icon always sits on it.
+        readonly property int foot: 56
+        readonly property real filled: foot + (height - foot) * Math.max(0, Math.min(1, value))
+        width: 62
+        radius: 22
+        color: theme.colors.notchRaised
+
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: tall.filled
+            radius: tall.radius
+            color: tall.dimmed ? theme.colors.secondaryText : theme.colors.primaryText
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+            function update(y) { tall.moved(Math.max(0, Math.min(1, (height - y - tall.foot / 2) / (height - tall.foot)))) }
+            onPressed: event => update(event.y)
+            onPositionChanged: event => update(event.y)
+            onWheel: event => tall.moved(Math.max(0, Math.min(1, tall.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))))
+        }
+        Glyph {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+            code: tall.code
+            size: 19
+            color: theme.colors.background
+            MouseArea { anchors.fill: parent; anchors.margins: -10; enabled: tall.iconClicks; cursorShape: Qt.PointingHandCursor; onClicked: tall.iconClicked() }
+        }
+        Glyph {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: 8
+            code: "chevron_right"
+            size: 12
+            // Dark once the fill reaches up here.
+            color: tall.filled > tall.height - 20 ? theme.colors.background : theme.colors.secondaryText
+            MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; onClicked: tall.opened() }
+        }
+    }
+
+    // Switches on the left, brightness and volume upright beside them.
+    Row {
+        id: top
         width: parent.width
-        columns: 2
         spacing: theme.spacing.sm
-        readonly property real cell: (width - spacing) / 2
-        ToggleTile {
-            width: parent.cell
-            active: Networking.wifiEnabled
-            code: Networking.wifiEnabled ? "wifi" : "wifi_off"
-            title: "Wi-Fi"
-            subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
-            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
-            onOpened: root.pageRequested("wifi")
+
+        Column {
+            id: switches
+            width: top.width - sound.width - top.spacing - (display.visible ? display.width + top.spacing : 0)
+            spacing: theme.spacing.sm
+            Rectangle {
+                width: parent.width
+                height: 108
+                radius: theme.radius.lg
+                color: theme.colors.notchRaised
+                Column {
+                    x: theme.spacing.sm; y: theme.spacing.sm
+                    width: parent.width - x * 2
+                    spacing: theme.spacing.sm
+                    Link {
+                        width: parent.width
+                        active: Networking.wifiEnabled
+                        code: Networking.wifiEnabled ? "wifi" : "wifi_off"
+                        title: "Wi-Fi"
+                        subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
+                        onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
+                        onOpened: root.pageRequested("wifi")
+                    }
+                    Link {
+                        width: parent.width
+                        active: !!(root.adapter && root.adapter.enabled)
+                        code: active ? "bluetooth" : "bluetooth_disabled"
+                        title: "Bluetooth"
+                        subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
+                        onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+                        onOpened: root.pageRequested("bluetooth")
+                    }
+                }
+            }
+            Row {
+                width: parent.width
+                spacing: theme.spacing.sm
+                Chip {
+                    width: (switches.width - parent.spacing) / 2
+                    code: "do_not_disturb_on"
+                    title: "Focus"
+                    active: root.prefs.values.focus
+                    onToggled: root.prefs.values.focus = !root.prefs.values.focus
+                }
+                Chip {
+                    width: (switches.width - parent.spacing) / 2
+                    code: "bedtime"
+                    title: "Night"
+                    active: root.nightEnabled && !root.nightInhibited
+                    onToggled: root.toggleNightLight()   // opens its setup the first time
+                }
+            }
         }
-        ToggleTile {
-            width: parent.cell
-            active: root.prefs.values.focus
-            code: "do_not_disturb_on"
-            title: "Focus"
-            subtitle: active ? "Popups silenced" : "Off"
-            onToggled: root.prefs.values.focus = !root.prefs.values.focus
-            onOpened: root.prefs.values.focus = !root.prefs.values.focus
+        Tall {
+            id: display
+            visible: root.brightness.available
+            height: switches.height
+            code: "brightness_6"
+            value: root.brightness.value
+            onMoved: value => root.brightness.setBrightness(value)
+            onOpened: root.settings("kcm_kscreen")
         }
-        ToggleTile {
-            width: parent.cell
-            active: !!(root.adapter && root.adapter.enabled)
-            code: active ? "bluetooth" : "bluetooth_disabled"
-            title: "Bluetooth"
-            subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
-            onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
-            onOpened: root.pageRequested("bluetooth")
-        }
-        ToggleTile {
-            width: parent.cell
-            active: root.nightEnabled && !root.nightInhibited
-            code: "bedtime"
-            title: "Night Light"
-            subtitle: !root.nightEnabled ? "Set up" : root.nightInhibited ? "Paused" : "On"
-            onToggled: root.toggleNightLight()
-            onOpened: root.settings("kcm_nightlight")
+        Tall {
+            id: sound
+            height: switches.height
+            code: root.audio.muted ? "volume_off" : "volume_up"
+            value: root.audio.volume
+            dimmed: root.audio.muted
+            iconClicks: true
+            onIconClicked: root.audio.toggleMute()
+            onMoved: value => root.audio.setVolume(value)
+            onOpened: root.settings("kcm_pulseaudio")
         }
     }
 
-    SliderCard {
+    // The time (opens the calendar) and, if wanted, how busy the PC is.
+    Row {
+        id: middle
+        visible: !tray.menuOpen
         width: parent.width
-        visible: root.brightness.available
-        title: "Display"
-        code: "brightness_6"
-        value: root.brightness.value
-        onMoved: value => root.brightness.setBrightness(value)
-        onOpened: root.settings("kcm_kscreen")
+        spacing: theme.spacing.sm
+        readonly property real half: (width - spacing) / 2
+        Rectangle {
+            width: root.usageShown ? middle.half : middle.width
+            height: 92
+            radius: theme.radius.lg
+            color: clockMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+            Column {
+                x: theme.spacing.lg
+                anchors.verticalCenter: parent.verticalCenter
+                StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
+                StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+            }
+            MouseArea { id: clockMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("calendar") }
+        }
+        SystemCard {
+            visible: root.usageShown
+            width: middle.half
+            height: 92
+            compact: true
+            stats: root.stats
+            onOpened: root.dismissed()
+        }
     }
-    SliderCard {
+
+    NotificationList {
+        visible: root.prefs.values.notifications && !tray.menuOpen
         width: parent.width
-        title: "Sound"
-        code: root.audio.muted ? "volume_off" : "volume_up"
-        value: root.audio.volume
-        onMoved: value => root.audio.setVolume(value)
-        onIconClicked: root.audio.toggleMute()
-        onOpened: root.settings("kcm_pulseaudio")
+        service: root.notifications
+        onReplyRequested: n => root.replyRequested(n)
     }
 
     TrayCard {
@@ -163,17 +283,32 @@ Column {
         onUsed: root.dismissed()
     }
 
-    SystemCard {
-        visible: !tray.menuOpen && root.prefs.values.monitor && root.prefs.values.monitorControls && !root.prefs.monitorOnBar
+    // Battery on the left, screenshot, settings and power on the right.
+    Item {
         width: parent.width
-        stats: root.stats
-        onOpened: root.dismissed()
-    }
-
-    NotificationList {
-        visible: root.prefs.values.notifications && !tray.menuOpen
-        width: parent.width
-        service: root.notifications
-        onReplyRequested: n => root.replyRequested(n)
+        height: 34
+        Row {
+            x: theme.spacing.sm
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: theme.spacing.sm
+            visible: !!(root.battery && root.battery.isLaptopBattery)
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: UPower.onBattery ? "battery_full" : "battery_charging"; size: 14; color: theme.colors.primaryText }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        }
+        Row {
+            anchors.right: parent.right
+            spacing: theme.spacing.sm
+            Repeater {
+                model: [["crop", "screenshot"], ["settings", "settings"], ["power_settings_new", "power"]]
+                IconButton {
+                    required property var modelData
+                    implicitWidth: 34; implicitHeight: 34
+                    iconSize: 15
+                    code: modelData[0]
+                    onClicked: root.pageRequested(modelData[1])
+                }
+            }
+        }
     }
 }

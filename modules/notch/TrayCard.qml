@@ -18,8 +18,8 @@ Rectangle {
     Theme { id: theme }
     visible: items.length > 0
     implicitHeight: column.implicitHeight + theme.spacing.xs * 2
-    radius: theme.radius.sm
-    color: theme.colors.card
+    radius: theme.radius.lg
+    color: theme.colors.notchRaised
 
     function close() { selected = null; path = [] }
     function openMenu(item) {
@@ -56,7 +56,8 @@ Rectangle {
             StyledText {
                 x: theme.spacing.sm
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.menuOpen ? root.selected.title || root.selected.id : "Running"
+                visible: root.menuOpen
+                text: root.menuOpen ? root.selected.title || root.selected.id : ""
                 width: Math.min(implicitWidth, 130)
                 elide: Text.ElideRight
                 color: theme.colors.secondaryText
@@ -64,8 +65,9 @@ Rectangle {
             }
             Flow {
                 id: icons
-                anchors.right: parent.right
-                width: Math.min(root.items.length * 36, parent.width - 140)
+                // Centred, moving right to make room for the name while a menu is open.
+                x: root.menuOpen ? parent.width - width : (parent.width - width) / 2
+                width: Math.min(root.items.length * 36 - spacing, parent.width - 140)
                 spacing: 4
                 Repeater {
                     model: root.items

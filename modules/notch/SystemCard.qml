@@ -9,11 +9,13 @@ Rectangle {
     id: root
     required property var stats
     property bool vertical: false
+    property bool compact: false   // short rows, for a half-width block
     signal opened()
     Theme { id: theme }
     implicitHeight: 58
-    radius: theme.radius.sm
-    color: mouse.containsMouse ? theme.colors.notchRaised : theme.colors.card
+    radius: compact ? theme.radius.lg : theme.radius.sm
+    color: compact ? (mouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised)
+        : mouse.containsMouse ? theme.colors.notchRaised : theme.colors.card
 
     function size(bytes) {
         const gb = bytes / 1073741824
@@ -41,7 +43,7 @@ Rectangle {
     Row {
         id: row
         anchors.fill: parent
-        visible: !root.vertical
+        visible: !root.vertical && !root.compact
         anchors.margins: theme.spacing.md
         spacing: theme.spacing.lg
         Repeater {
@@ -77,6 +79,49 @@ Rectangle {
                         color: meter.entry.warn ? "#ff6b6b" : theme.colors.accent
                         Behavior on width { NumberAnimation { duration: theme.animation.normal } }
                     }
+                }
+            }
+        }
+    }
+
+    Column {
+        visible: root.compact
+        anchors.left: parent.left; anchors.right: parent.right
+        anchors.margins: theme.spacing.md
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 8
+        Repeater {
+            model: root.compact ? 3 : 0
+            Item {
+                id: line
+                required property int index
+                readonly property var entry: root.meters[index]
+                width: parent.width
+                height: 15
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: line.entry.label; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
+                Rectangle {
+                    x: 34
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - x - 46
+                    height: 6
+                    radius: 3
+                    color: theme.colors.notchHover
+                    Rectangle {
+                        width: parent.width * Math.max(0, Math.min(1, line.entry.level))
+                        height: parent.height
+                        radius: 3
+                        color: line.entry.warn ? "#ff6b6b" : theme.colors.accent
+                        Behavior on width { NumberAnimation { duration: theme.animation.normal } }
+                    }
+                }
+                StyledText {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    // Disk reads as space left; the others as how busy they are.
+                    text: line.index === 2 ? line.entry.detail : Math.round(line.entry.level * 100) + "%"
+                    color: line.entry.warn ? "#ff6b6b" : theme.colors.primaryText
+                    font.pixelSize: theme.typography.label
+                    font.weight: Font.DemiBold
                 }
             }
         }

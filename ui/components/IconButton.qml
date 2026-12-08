@@ -7,12 +7,15 @@ Rectangle {
     property bool active: false
     property int iconSize: 16
     readonly property alias hovered: mouse.containsMouse
+    // Change these when the button sits on a block of its own default colour.
+    property color idle: theme.colors.notchRaised
+    property color over: theme.colors.notchHover
     signal clicked()
     Theme { id: theme }
     implicitWidth: 32
     implicitHeight: 32
     radius: height / 2
-    color: active ? theme.colors.accent : mouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+    color: active ? theme.colors.accent : mouse.containsMouse ? over : idle
     Behavior on color { ColorAnimation { duration: theme.animation.fast } }
     Glyph {
         anchors.centerIn: parent
