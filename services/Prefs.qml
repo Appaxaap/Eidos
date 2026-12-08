@@ -47,6 +47,7 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property bool notificationsAside: true  // quick settings: own column, or underneath
             property bool focus: false
             property bool wallpaperAccent: true
             property bool corners: true

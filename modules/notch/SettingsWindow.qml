@@ -51,7 +51,8 @@ FloatingWindow {
             { key: "mediaButtons", label: "Previous, play and next buttons", needs: ["media"] },
             { key: "clock", label: "Clock" },
             { key: "workspaces", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
-            { key: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" } ] },
+            { key: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
+            { key: "notificationsAside", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },
         { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are.", options: [
             { key: "monitor", label: "Show PC usage", hint: "Off hides it everywhere" },
             { key: "monitorBar", label: "On the top bar", hint: "Always in view, so the menus leave it out", needs: ["monitor"], style: "bar" },

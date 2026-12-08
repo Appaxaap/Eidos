@@ -8,7 +8,7 @@ import "../../ui"
 import "../../ui/components"
 import "../../services"
 
-Column {
+Item {
     id: root
     required property var audio
     required property var brightness
@@ -26,7 +26,9 @@ Column {
     signal pageRequested(string page)
     signal dismissed()
     signal replyRequested(var notification)
-    spacing: theme.spacing.sm
+    // Notifications get a column on the right, or sit under the buttons.
+    readonly property bool aside: prefs.values.notifications && prefs.values.notificationsAside
+    implicitHeight: main.implicitHeight
     Theme { id: theme }
     readonly property bool usageShown: prefs.values.monitor && prefs.values.monitorControls && !prefs.monitorOnBar
 
@@ -160,155 +162,181 @@ Column {
         }
     }
 
-    // Switches on the left, brightness and volume upright beside them.
-    Row {
-        id: top
-        width: parent.width
+    Column {
+        id: main
+        width: root.aside ? 408 : root.width
         spacing: theme.spacing.sm
 
-        Column {
-            id: switches
-            width: top.width - sound.width - top.spacing - (display.visible ? display.width + top.spacing : 0)
+        // Switches on the left, brightness and volume upright beside them.
+        Row {
+            id: top
+            width: parent.width
             spacing: theme.spacing.sm
-            Rectangle {
-                width: parent.width
-                height: 108
-                radius: theme.radius.lg
-                color: theme.colors.notchRaised
-                Column {
-                    x: theme.spacing.sm; y: theme.spacing.sm
-                    width: parent.width - x * 2
-                    spacing: theme.spacing.sm
-                    Link {
-                        width: parent.width
-                        active: Networking.wifiEnabled
-                        code: Networking.wifiEnabled ? "wifi" : "wifi_off"
-                        title: "Wi-Fi"
-                        subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
-                        onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
-                        onOpened: root.pageRequested("wifi")
-                    }
-                    Link {
-                        width: parent.width
-                        active: !!(root.adapter && root.adapter.enabled)
-                        code: active ? "bluetooth" : "bluetooth_disabled"
-                        title: "Bluetooth"
-                        subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
-                        onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
-                        onOpened: root.pageRequested("bluetooth")
+
+            Column {
+                id: switches
+                width: top.width - sound.width - top.spacing - (display.visible ? display.width + top.spacing : 0)
+                spacing: theme.spacing.sm
+                Rectangle {
+                    width: parent.width
+                    height: 108
+                    radius: theme.radius.lg
+                    color: theme.colors.notchRaised
+                    Column {
+                        x: theme.spacing.sm; y: theme.spacing.sm
+                        width: parent.width - x * 2
+                        spacing: theme.spacing.sm
+                        Link {
+                            width: parent.width
+                            active: Networking.wifiEnabled
+                            code: Networking.wifiEnabled ? "wifi" : "wifi_off"
+                            title: "Wi-Fi"
+                            subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
+                            onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
+                            onOpened: root.pageRequested("wifi")
+                        }
+                        Link {
+                            width: parent.width
+                            active: !!(root.adapter && root.adapter.enabled)
+                            code: active ? "bluetooth" : "bluetooth_disabled"
+                            title: "Bluetooth"
+                            subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
+                            onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+                            onOpened: root.pageRequested("bluetooth")
+                        }
                     }
                 }
+                Row {
+                    width: parent.width
+                    spacing: theme.spacing.sm
+                    Chip {
+                        width: (switches.width - parent.spacing) / 2
+                        code: "do_not_disturb_on"
+                        title: "Focus"
+                        active: root.prefs.values.focus
+                        onToggled: root.prefs.values.focus = !root.prefs.values.focus
+                    }
+                    Chip {
+                        width: (switches.width - parent.spacing) / 2
+                        code: "bedtime"
+                        title: "Night"
+                        active: root.nightEnabled && !root.nightInhibited
+                        onToggled: root.toggleNightLight()   // opens its setup the first time
+                    }
+                }
+            }
+            Tall {
+                id: display
+                visible: root.brightness.available
+                height: switches.height
+                code: "brightness_6"
+                value: root.brightness.value
+                onMoved: value => root.brightness.setBrightness(value)
+                onOpened: root.settings("kcm_kscreen")
+            }
+            Tall {
+                id: sound
+                height: switches.height
+                code: root.audio.muted ? "volume_off" : "volume_up"
+                value: root.audio.volume
+                dimmed: root.audio.muted
+                iconClicks: true
+                onIconClicked: root.audio.toggleMute()
+                onMoved: value => root.audio.setVolume(value)
+                onOpened: root.settings("kcm_pulseaudio")
+            }
+        }
+
+        // The time (opens the calendar) and, if wanted, how busy the PC is.
+        Row {
+            id: middle
+            visible: !tray.menuOpen
+            width: parent.width
+            spacing: theme.spacing.sm
+            readonly property real half: (width - spacing) / 2
+            Rectangle {
+                width: root.usageShown ? middle.half : middle.width
+                height: 92
+                radius: theme.radius.lg
+                color: clockMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                Column {
+                    x: theme.spacing.lg
+                    anchors.verticalCenter: parent.verticalCenter
+                    StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
+                    StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+                }
+                MouseArea { id: clockMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("calendar") }
+            }
+            SystemCard {
+                visible: root.usageShown
+                width: middle.half
+                height: 92
+                compact: true
+                stats: root.stats
+                onOpened: root.dismissed()
+            }
+        }
+
+        NotificationList {
+            visible: root.prefs.values.notifications && !root.aside && !tray.menuOpen
+            width: parent.width
+            service: root.notifications
+            onReplyRequested: n => root.replyRequested(n)
+        }
+
+        TrayCard {
+            id: tray
+            width: parent.width
+            onUsed: root.dismissed()
+        }
+
+        // Battery on the left, screenshot, settings and power on the right.
+        Item {
+            width: parent.width
+            height: 34
+            Row {
+                x: theme.spacing.sm
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: theme.spacing.sm
+                visible: !!(root.battery && root.battery.isLaptopBattery)
+                Glyph { anchors.verticalCenter: parent.verticalCenter; code: UPower.onBattery ? "battery_full" : "battery_charging"; size: 14; color: theme.colors.primaryText }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
             }
             Row {
-                width: parent.width
+                anchors.right: parent.right
                 spacing: theme.spacing.sm
-                Chip {
-                    width: (switches.width - parent.spacing) / 2
-                    code: "do_not_disturb_on"
-                    title: "Focus"
-                    active: root.prefs.values.focus
-                    onToggled: root.prefs.values.focus = !root.prefs.values.focus
-                }
-                Chip {
-                    width: (switches.width - parent.spacing) / 2
-                    code: "bedtime"
-                    title: "Night"
-                    active: root.nightEnabled && !root.nightInhibited
-                    onToggled: root.toggleNightLight()   // opens its setup the first time
+                Repeater {
+                    model: [["crop", "screenshot"], ["settings", "settings"], ["power_settings_new", "power"]]
+                    IconButton {
+                        required property var modelData
+                        implicitWidth: 34; implicitHeight: 34
+                        iconSize: 15
+                        code: modelData[0]
+                        onClicked: root.pageRequested(modelData[1])
+                    }
                 }
             }
         }
-        Tall {
-            id: display
-            visible: root.brightness.available
-            height: switches.height
-            code: "brightness_6"
-            value: root.brightness.value
-            onMoved: value => root.brightness.setBrightness(value)
-            onOpened: root.settings("kcm_kscreen")
-        }
-        Tall {
-            id: sound
-            height: switches.height
-            code: root.audio.muted ? "volume_off" : "volume_up"
-            value: root.audio.volume
-            dimmed: root.audio.muted
-            iconClicks: true
-            onIconClicked: root.audio.toggleMute()
-            onMoved: value => root.audio.setVolume(value)
-            onOpened: root.settings("kcm_pulseaudio")
-        }
     }
 
-    // The time (opens the calendar) and, if wanted, how busy the PC is.
-    Row {
-        id: middle
-        visible: !tray.menuOpen
-        width: parent.width
-        spacing: theme.spacing.sm
-        readonly property real half: (width - spacing) / 2
-        Rectangle {
-            width: root.usageShown ? middle.half : middle.width
-            height: 92
-            radius: theme.radius.lg
-            color: clockMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
-            Column {
-                x: theme.spacing.lg
-                anchors.verticalCenter: parent.verticalCenter
-                StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
-                StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
-            }
-            MouseArea { id: clockMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("calendar") }
-        }
-        SystemCard {
-            visible: root.usageShown
-            width: middle.half
-            height: 92
-            compact: true
-            stats: root.stats
-            onOpened: root.dismissed()
-        }
+    Rectangle {
+        visible: root.aside
+        x: main.width + theme.spacing.md
+        width: 1
+        height: parent.height
+        color: theme.colors.border
     }
-
-    NotificationList {
-        visible: root.prefs.values.notifications && !tray.menuOpen
-        width: parent.width
-        service: root.notifications
-        onReplyRequested: n => root.replyRequested(n)
-    }
-
-    TrayCard {
-        id: tray
-        width: parent.width
-        onUsed: root.dismissed()
-    }
-
-    // Battery on the left, screenshot, settings and power on the right.
-    Item {
-        width: parent.width
-        height: 34
-        Row {
-            x: theme.spacing.sm
-            anchors.verticalCenter: parent.verticalCenter
-            spacing: theme.spacing.sm
-            visible: !!(root.battery && root.battery.isLaptopBattery)
-            Glyph { anchors.verticalCenter: parent.verticalCenter; code: UPower.onBattery ? "battery_full" : "battery_charging"; size: 14; color: theme.colors.primaryText }
-            StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
-            StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
-        }
-        Row {
-            anchors.right: parent.right
-            spacing: theme.spacing.sm
-            Repeater {
-                model: [["crop", "screenshot"], ["settings", "settings"], ["power_settings_new", "power"]]
-                IconButton {
-                    required property var modelData
-                    implicitWidth: 34; implicitHeight: 34
-                    iconSize: 15
-                    code: modelData[0]
-                    onClicked: root.pageRequested(modelData[1])
-                }
-            }
+    // Only built when shown, so there are never two lists.
+    Loader {
+        active: root.aside
+        x: main.width + theme.spacing.md * 2 + 1
+        width: parent.width - x
+        height: parent.height
+        sourceComponent: NotificationList {
+            fill: true
+            service: root.notifications
+            onReplyRequested: n => root.replyRequested(n)
         }
     }
 }

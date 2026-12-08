@@ -145,6 +145,8 @@ Scope {
     }
     Updates { id: updates }
     // The app menu is wider while the meters run down its side.
+    // Wider when notifications have their own column.
+    readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
     readonly property int launcherWidth: prefs.values.monitor && prefs.values.monitorLauncher
         && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
@@ -385,7 +387,7 @@ Scope {
                 : root.mode === "wifi" ? wifiPage.item
                 : root.mode === "bluetooth" ? bluetoothPage.item
                 : root.mode === "app" ? appPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: 440,
+            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
                 calendar: 336, power: 404, wifi: 440, bluetooth: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -492,7 +494,7 @@ Scope {
                 }
                 LazyPage {
                     id: controlsPage
-                    width: 440 - theme.spacing.lg * 2
+                    width: root.controlsWidth - theme.spacing.lg * 2
                     open: root.mode === "controls"
                     sourceComponent: ControlsView {
                         stats: root.statsService

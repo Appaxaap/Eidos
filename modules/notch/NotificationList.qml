@@ -2,30 +2,33 @@ import QtQuick
 import "../../ui"
 import "../../ui/components"
 
-// Pending notifications, newest first.
-Rectangle {
+// Pending notifications, newest first, each on its own card.
+Item {
     id: root
     required property var service
+    property bool fill: false   // a column of its own: use all the height given
     signal replyRequested(var notification)
-    implicitHeight: service.count === 0 ? 56 : header.height + view.height + theme.spacing.sm * 2
-    radius: theme.radius.lg
-    color: theme.colors.notchRaised
+    implicitHeight: service.count === 0 ? 56 : header.height + view.anchors.topMargin + view.height
     Theme { id: theme }
 
-    Row {
-        anchors.centerIn: parent
+    Rectangle {
+        anchors.fill: parent
         visible: root.service.count === 0
-        spacing: theme.spacing.sm
-        Glyph { anchors.verticalCenter: parent.verticalCenter; code: "notifications"; size: 16; color: theme.colors.secondaryText }
-        StyledText { anchors.verticalCenter: parent.verticalCenter; text: "All caught up"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        radius: theme.radius.lg
+        color: root.fill ? "transparent" : theme.colors.notchRaised
+        Row {
+            anchors.centerIn: parent
+            spacing: theme.spacing.sm
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: "notifications"; size: 16; color: theme.colors.secondaryText }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: "All caught up"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        }
     }
 
     Item {
         id: header
         visible: root.service.count > 0
-        x: theme.spacing.md
-        y: theme.spacing.sm
-        width: parent.width - theme.spacing.md * 2
+        x: theme.spacing.sm
+        width: parent.width - x * 2
         height: 24
         StyledText { anchors.verticalCenter: parent.verticalCenter; text: "Notifications · " + root.service.count; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.Bold }
         StyledText {
@@ -42,9 +45,11 @@ Rectangle {
         id: view
         visible: root.service.count > 0
         anchors.top: header.bottom
-        x: theme.spacing.xs
-        width: parent.width - theme.spacing.xs * 2
-        height: Math.min(contentHeight, 168)
+        anchors.topMargin: theme.spacing.sm
+        width: parent.width
+        // Under the buttons, three fit before it scrolls.
+        height: root.fill ? root.height - header.height - anchors.topMargin : Math.min(contentHeight, 196)
+        spacing: theme.spacing.sm
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         model: root.service.list
@@ -52,15 +57,15 @@ Rectangle {
             id: row
             required property var modelData
             width: view.width
-            height: 56
-            radius: theme.radius.sm
-            color: hover.hovered ? theme.colors.notchHover : "transparent"
+            height: 60
+            radius: theme.radius.md
+            color: hover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
             HoverHandler { id: hover }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: row.modelData.hasInlineReply ? root.replyRequested(row.modelData) : root.service.open(row.modelData) }
 
             NotificationIcon {
                 id: icon
-                x: theme.spacing.sm
+                x: theme.spacing.md
                 anchors.verticalCenter: parent.verticalCenter
                 implicitWidth: 36; implicitHeight: 36
                 color: theme.colors.notchHover
@@ -75,7 +80,7 @@ Rectangle {
             }
             Item {
                 id: side
-                anchors.right: parent.right; anchors.rightMargin: theme.spacing.sm
+                anchors.right: parent.right; anchors.rightMargin: theme.spacing.md
                 anchors.verticalCenter: parent.verticalCenter
                 width: 34; height: 24
                 StyledText { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; visible: !hover.hovered; text: root.service.time(row.modelData); color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
