@@ -33,7 +33,12 @@ Item {
     property string detail: ""
     readonly property bool typing: !!details.item && !!details.item.typing
     implicitHeight: details.item ? Math.max(main.implicitHeight, details.item.implicitHeight) : main.implicitHeight
-    onDetailChanged: if (detail) tray.close()
+    onDetailChanged: if (detail) { loaded = detail; tray.close() }
+    // 0 shows the buttons, 1 the list. The list stays loaded while it slides away.
+    property string loaded: ""
+    property real reveal: detail ? 1 : 0
+    Behavior on reveal { NumberAnimation { duration: theme.animation.slow; easing.type: Easing.OutCubic } }
+    Component.onCompleted: loaded = detail
     Theme { id: theme }
     readonly property bool usageShown: prefs.values.monitor && prefs.values.monitorControls && !prefs.monitorOnBar
 
@@ -178,7 +183,9 @@ Item {
         width: root.aside ? 408 : root.width
         spacing: theme.spacing.sm
         // Hidden, not removed: the panel keeps this height while a list is open.
-        opacity: root.detail ? 0 : 1
+        // The buttons leave in the first half, the list arrives in the second.
+        opacity: Math.max(0, 1 - root.reveal * 2)
+        x: -32 * root.reveal
         enabled: !root.detail
 
         // Switches on the left, brightness and volume upright beside them.
@@ -336,8 +343,11 @@ Item {
     Loader {
         id: details
         width: main.width
-        active: root.detail !== ""
-        sourceComponent: root.detail === "wifi" ? wifiList : bluetoothList
+        active: root.detail !== "" || root.reveal > 0
+        enabled: root.detail !== ""
+        opacity: Math.max(0, root.reveal * 2 - 1)
+        x: 32 * (1 - root.reveal)
+        sourceComponent: root.loaded === "wifi" ? wifiList : bluetoothList
     }
     // The space left under the list's title.
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
