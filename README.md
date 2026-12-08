@@ -26,6 +26,7 @@ Eidos is a customizable desktop shell for KDE Plasma, built with [Quickshell](ht
 - **Three styles:** a notch stuck to the top, a floating island, or a full-width bar, whose app menu button shows the icon of the app in front (hover it to see that app's windows, open a new one or close one)
 - **App menu** with search, calculator, KDE settings search and four pinned apps
 - **Quick settings:** Wi-Fi, Bluetooth, brightness, volume, Night Light, Focus (do not disturb)
+- **Battery:** click the percentage for time left, health and the Eco, Balanced and Turbo power modes
 - **System tray:** apps running in the background, with their menus, inside quick settings
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
@@ -173,7 +174,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 |---|---|
 | `launcher`, `controls`, `settings` | toggle app menu, quick settings, settings |
 | `home`, `calendar`, `power` | toggle those panels |
-| `clipboard`, `emoji`, `wifi`, `bluetooth` | toggle those panels |
+| `clipboard`, `emoji`, `wifi`, `bluetooth`, `battery` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `search <text>` | open the app menu with a search typed in |

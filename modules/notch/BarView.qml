@@ -200,14 +200,23 @@ Item {
             code: root.audio.muted ? "volume_off" : "volume_up"
             page: "controls"
         }
-        StyledText {
+        Rectangle {
+            id: charge
             visible: !!(root.battery && root.battery.isLaptopBattery)
             anchors.verticalCenter: parent.verticalCenter
-            leftPadding: theme.spacing.xs
-            text: visible ? Math.round(root.battery.percentage * 100) + "%" : ""
-            color: theme.colors.primaryText
-            font.pixelSize: theme.typography.caption
-            font.weight: Font.DemiBold
+            width: chargeText.width + theme.spacing.md
+            height: 28
+            radius: 14
+            color: root.openView === "battery" ? theme.colors.accent : chargeMouse.containsMouse ? theme.colors.notchHover : "transparent"
+            StyledText {
+                id: chargeText
+                anchors.centerIn: parent
+                text: charge.visible ? Math.round(root.battery.percentage * 100) + "%" : ""
+                color: root.openView === "battery" ? theme.colors.background : theme.colors.primaryText
+                font.pixelSize: theme.typography.caption
+                font.weight: Font.DemiBold
+            }
+            MouseArea { id: chargeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open("battery", charge) }
         }
     }
 

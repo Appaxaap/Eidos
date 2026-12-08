@@ -25,6 +25,7 @@ wifi=wi-fi wifi_off=wi-fi-off
 battery_full=battery-full battery_charging=battery-charge person=user lock_open=lock-unlocked
 crop=crop window=window-frame monitor=monitor record=videocamera-record copy=copy save=diskette edit=pen timer=stopwatch
 fingerprint=fingerprint switch_user=users-group-rounded snowflake=snowflake visibility=eye
+eco=leaf balanced=tuning-2 turbo=rocket
 """.split())
 
 def full(name):

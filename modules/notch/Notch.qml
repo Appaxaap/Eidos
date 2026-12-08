@@ -33,8 +33,8 @@ Scope {
     readonly property bool typing: view === "wifi" && !!controlsPage.item && controlsPage.item.typing
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
-    // The Wi-Fi and Bluetooth lists open inside quick settings.
-    readonly property bool inControls: mode === "controls" || mode === "wifi" || mode === "bluetooth"
+    // Wi-Fi, Bluetooth and battery open inside quick settings.
+    readonly property bool inControls: mode === "controls" || mode === "wifi" || mode === "bluetooth" || mode === "battery"
     // Follow whatever is playing, and stay on it after pausing so that the
     // next click resumes the same player.
     readonly property var playingPlayer: Mpris.players.values.find(p => p.isPlaying) ?? null
@@ -235,6 +235,7 @@ Scope {
         function appmenu(): void { if (activeApp.app) root.toggle("app") }
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }
+        function battery(): void { root.toggle("battery") }
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
@@ -389,7 +390,7 @@ Scope {
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
-                calendar: 336, power: 404, wifi: root.controlsWidth, bluetooth: root.controlsWidth, app: 264 })[root.mode]
+                calendar: 336, power: 404, wifi: root.controlsWidth, bluetooth: root.controlsWidth, battery: root.controlsWidth, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -498,7 +499,7 @@ Scope {
                     width: root.controlsWidth - theme.spacing.lg * 2
                     open: root.inControls
                     sourceComponent: ControlsView {
-                        detail: root.view === "wifi" || root.view === "bluetooth" ? root.view : ""
+                        detail: root.inControls && root.view !== "controls" ? root.view : ""
                         stats: root.statsService
                         audio: root.audioService
                         brightness: root.brightnessService

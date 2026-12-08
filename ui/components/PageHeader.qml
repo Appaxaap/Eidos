@@ -5,6 +5,7 @@ Item {
     id: root
     required property string title
     property bool checked: false
+    property bool switchable: true
     signal back()
     signal toggled()
     Theme { id: theme }
@@ -20,6 +21,7 @@ Item {
         font.weight: Font.DemiBold
     }
     Toggle {
+        visible: root.switchable
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
         checked: root.checked

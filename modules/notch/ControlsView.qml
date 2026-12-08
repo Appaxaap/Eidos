@@ -28,7 +28,7 @@ Item {
     signal replyRequested(var notification)
     // Notifications get a column on the right, or sit under the buttons.
     readonly property bool aside: prefs.values.notifications && prefs.values.notificationsAside
-    // "wifi" or "bluetooth" shows that list where the buttons are, so the panel
+    // "wifi", "bluetooth" or "battery" shows that list where the buttons are, so the panel
     // stays under the pointer.
     property string detail: ""
     readonly property bool typing: !!details.item && !!details.item.typing
@@ -313,14 +313,22 @@ Item {
         Item {
             width: parent.width
             height: 34
-            Row {
-                x: theme.spacing.sm
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: theme.spacing.sm
+            Rectangle {
                 visible: !!(root.battery && root.battery.isLaptopBattery)
-                Glyph { anchors.verticalCenter: parent.verticalCenter; code: UPower.onBattery ? "battery_full" : "battery_charging"; size: 14; color: theme.colors.primaryText }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+                width: batteryLine.width + theme.spacing.md * 2
+                height: parent.height
+                radius: height / 2
+                color: batteryMouse.containsMouse ? theme.colors.notchRaised : "transparent"
+                Row {
+                    id: batteryLine
+                    anchors.centerIn: parent
+                    spacing: theme.spacing.sm
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; code: UPower.onBattery ? "battery_full" : "battery_charging"; size: 14; color: theme.colors.primaryText }
+                    StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+                    StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+                    Glyph { anchors.verticalCenter: parent.verticalCenter; code: "chevron_right"; size: 11; color: theme.colors.secondaryText }
+                }
+                MouseArea { id: batteryMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("battery") }
             }
             Row {
                 anchors.right: parent.right
@@ -347,7 +355,8 @@ Item {
         enabled: root.detail !== ""
         opacity: Math.max(0, root.reveal * 2 - 1)
         x: 32 * (1 - root.reveal)
-        sourceComponent: root.loaded === "wifi" ? wifiList : bluetoothList
+        sourceComponent: root.loaded === "wifi" ? wifiList : root.loaded === "bluetooth" ? bluetoothList
+            : root.loaded === "battery" ? batteryInfo : null
     }
     // The space left under the list's title.
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
@@ -358,6 +367,11 @@ Item {
     Component {
         id: bluetoothList
         BluetoothView { listHeight: root.listHeight; onBack: root.pageRequested("controls") }
+    }
+
+    Component {
+        id: batteryInfo
+        BatteryView { onBack: root.pageRequested("controls") }
     }
 
     Rectangle {
