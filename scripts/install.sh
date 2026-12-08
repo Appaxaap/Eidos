@@ -7,6 +7,9 @@ target="${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/eidos"
 autostart="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 
+# Stops here, before changing anything, if something needed is missing.
+bash "$source/scripts/check-requirements.sh"
+
 mkdir -p "$target" "$units"
 cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
 # Left over from the old name, Aither, and from the old way of starting at login.

@@ -115,6 +115,8 @@ sudo pacman -S quickshell python python-gobject wl-clipboard qt6-tools spectacle
 
 ## Install
 
+The installer first checks that everything needed is there, and changes nothing if something is missing.
+
 ```bash
 git clone https://github.com/Appaxaap/eidos.git
 cd eidos

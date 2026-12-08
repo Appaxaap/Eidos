@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Says what is missing before anything is installed. Exits 1 if Eidos cannot run.
+# Package names are for Arch-based systems.
+missing=() optional=()
+
+need() { command -v "$1" >/dev/null || missing+=("$2"); }
+want() { command -v "$1" >/dev/null || optional+=("$2|$3"); }
+
+[ -x /usr/bin/qs ] || missing+=(quickshell)
+need plasmashell plasma-workspace
+need python3 python
+python3 -c 'from gi.repository import Gio' 2>/dev/null || missing+=(python-gobject)
+need wl-copy wl-clipboard
+need qdbus6 qt6-tools
+need kreadconfig6 kconfig
+need kbuildsycoca6 kservice
+need pw-play pipewire-audio
+need spectacle spectacle
+need notify-send libnotify
+need busctl systemd
+need gdbus glib2
+need dbus-monitor dbus
+need setpriv util-linux
+[ -r /usr/share/plasma/emoji/en.dict ] || missing+=(plasma-desktop)
+
+want brightnessctl brightnessctl "brightness, if KDE's own control is unavailable"
+want qalc libqalculate "calculator in the app menu"
+want tesseract "tesseract tesseract-data-eng" "copying text out of a screenshot"
+want magick imagemagick "better text reading from screenshots"
+want checkupdates pacman-contrib "counting updates"
+
+if [ "${#missing[@]}" -gt 0 ]; then
+    echo "Eidos needs these first: ${missing[*]}" >&2
+    echo "On Arch-based systems:  sudo pacman -S ${missing[*]}" >&2
+    exit 1
+fi
+if [ "${#optional[@]}" -gt 0 ]; then
+    echo "Optional, not installed (everything else works without them):"
+    for item in "${optional[@]}"; do printf '  %-32s %s\n' "${item%%|*}" "${item#*|}"; done
+fi
+if [[ "${XDG_CURRENT_DESKTOP:-}" != *KDE* ]] || [ "${XDG_SESSION_TYPE:-}" != wayland ]; then
+    echo "Warning: Eidos is made for KDE Plasma on Wayland, and this does not look like it." >&2
+fi
