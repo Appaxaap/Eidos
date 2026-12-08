@@ -48,6 +48,17 @@ systemctl --user enable --quiet eidos.service
 
 python3 "$target/scripts/install-shortcuts.py"
 
+# The box that asks to unlock your keyring gets Eidos's look. Only that program
+# uses this theme. Undo: delete the service file and the theme folder.
+data="${XDG_DATA_HOME:-$HOME/.local/share}"
+service="$data/dbus-1/services/org.gnome.keyring.SystemPrompter.service"
+if [ -x /usr/lib/gcr-prompter ] && { [ ! -e "$service" ] || grep -q 'GTK_THEME=Eidos-prompt' "$service"; }; then
+    mkdir -p "$data/themes/Eidos-prompt/gtk-3.0" "$(dirname "$service")"
+    cp "$source/scripts/password-box.css" "$data/themes/Eidos-prompt/gtk-3.0/gtk.css"
+    printf '[D-BUS Service]\nName=org.gnome.keyring.SystemPrompter\nExec=/usr/bin/env GTK_THEME=Eidos-prompt /usr/lib/gcr-prompter\n' > "$service"
+    busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus ReloadConfig >/dev/null || true
+fi
+
 # Sandboxed apps (Flatpak browsers) notify through a "portal", which KDE sends
 # to Plasma's own notification widget. Send them to Eidos instead.
 # Undo: delete this file and run `systemctl --user restart xdg-desktop-portal`.
