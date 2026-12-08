@@ -121,7 +121,7 @@ Item {
         signal iconClicked()
         signal opened()
         // The fill never gets shorter than this, so the icon always sits on it.
-        readonly property int foot: 56
+        readonly property int foot: 66
         readonly property real filled: foot + (height - foot) * Math.max(0, Math.min(1, value))
         width: 62
         radius: 22
@@ -145,11 +145,19 @@ Item {
         }
         Glyph {
             anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 16
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 12
             code: tall.code
             size: 19
             color: theme.colors.background
             MouseArea { anchors.fill: parent; anchors.margins: -10; enabled: tall.iconClicks; cursorShape: Qt.PointingHandCursor; onClicked: tall.iconClicked() }
+        }
+        StyledText {
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom; anchors.bottomMargin: 40
+            text: Math.round(tall.value * 100) + "%"
+            color: theme.colors.background
+            font.pixelSize: theme.typography.caption
+            font.weight: Font.Bold
         }
         Glyph {
             anchors.horizontalCenter: parent.horizontalCenter
