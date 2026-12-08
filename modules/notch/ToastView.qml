@@ -14,6 +14,8 @@ Item {
         if (current) shown = current
         input.text = ""
     }
+    // It may be built for a notification that is already waiting.
+    Component.onCompleted: if (current) shown = current
     readonly property bool canReply: !!shown && shown.hasInlineReply
     readonly property var buttons: {
         if (!shown) return []

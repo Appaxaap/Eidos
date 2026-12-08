@@ -62,17 +62,21 @@ Scope {
         osd = ""
         // Opening a page means the popup has been noticed.
         if (next !== "idle") notifications.hideToast()
-        if (next === "launcher") Qt.callLater(launcherView.reset)
+        if (next === "launcher") Qt.callLater(() => launcherPage.item?.reset())
         if (next === "clipboard") Qt.callLater(() => clipboardPage.item?.reset())
         if (next === "emoji") Qt.callLater(() => emojiPage.item?.reset())
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
-        if (next === "controls") controlsView.refresh()
+        if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
     readonly property var clipboardService: clipboard
     readonly property var prefsService: prefs
     readonly property var updatesService: updates
+    readonly property var workspacesService: workspaces
+    readonly property var statsService: systemStats
+    readonly property var audioService: audio
+    readonly property var brightnessService: brightness
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
     // while closing, so the panel leaves from where it was.
     property real anchorX: -1
@@ -91,7 +95,11 @@ Scope {
     }
     // A pinned app's shortcut. An empty place opens the menu to fill it.
     function openPinned(slot) {
-        if (!launcherView.launch(slot)) toggle("launcher")
+        const id = prefs.values.pinnedApps.split(",")[slot]
+        const app = id ? DesktopEntries.byId(id) : null
+        if (!app) { toggle("launcher"); return }
+        Launch.app(app)
+        show("idle")
     }
     function step(delta) {
         const index = pages.indexOf(view)
@@ -134,7 +142,8 @@ Scope {
     }
     Updates { id: updates }
     // The app menu is wider while the meters run down its side.
-    readonly property int launcherWidth: launcherView.metersAtSide ? 584 : 512
+    readonly property int launcherWidth: prefs.values.monitor && prefs.values.monitorLauncher
+        && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
         id: toastTimer
@@ -212,7 +221,7 @@ Scope {
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
-            Qt.callLater(() => launcherView.setQuery(query))
+            Qt.callLater(() => launcherPage.item?.setQuery(query))
         }
         function settings(): void { root.toggle("settings") }
         function close(): void { root.show("idle") }
@@ -293,7 +302,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-notch"
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
-            : root.mode === "toast" && toastView.canReply ? WlrKeyboardFocus.OnDemand
+            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         BarView {
@@ -346,15 +355,15 @@ Scope {
                 : Math.max(-side, Math.min(parent.width - width + side, root.anchorX - width / 2)))
             focus: true
 
-            readonly property var page: root.mode === "home" ? homeView
-                : root.mode === "media" ? mediaView
-                : root.mode === "controls" ? controlsView
-                : root.mode === "launcher" ? launcherView
+            readonly property var page: root.mode === "home" ? homePage.item
+                : root.mode === "media" ? mediaPage.item
+                : root.mode === "controls" ? controlsPage.item
+                : root.mode === "launcher" ? launcherPage.item
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
-                : root.mode === "toast" ? toastView
+                : root.mode === "toast" ? toastPage.item
                 : root.mode === "wifi" ? wifiPage.item
                 : root.mode === "bluetooth" ? bluetoothPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: 440,
@@ -438,74 +447,55 @@ Scope {
                     opacity: root.mode === "osd" ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
                 }
-                ToastView {
-                    id: toastView
-                    service: notifications
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
+                LazyPage {
+                    id: toastPage
                     width: 400 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "toast"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                    open: root.mode === "toast"
+                    sourceComponent: ToastView { service: root.notificationService }
                 }
-                HomeView {
-                    id: homeView
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
+                LazyPage {
+                    id: homePage
                     width: 612 - theme.spacing.lg * 2
-                    player: root.player
-                    now: root.now
-                    workspaces: workspaces
-                    prefs: prefs
-                    visible: opacity > 0
-                    enabled: root.mode === "home"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onPageRequested: page => root.show(page)
+                    open: root.mode === "home"
+                    sourceComponent: HomeView {
+                        player: root.player
+                        now: root.now
+                        workspaces: root.workspacesService
+                        prefs: root.prefsService
+                        onPageRequested: page => root.show(page)
+                    }
                 }
-                MediaView {
-                    id: mediaView
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
+                LazyPage {
+                    id: mediaPage
                     width: Math.max(400, idleView.implicitWidth) - theme.spacing.lg * 2
-                    player: root.player
-                    visible: opacity > 0
-                    enabled: root.mode === "media"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                    open: root.mode === "media"
+                    sourceComponent: MediaView { player: root.player }
                 }
-                ControlsView {
-                    id: controlsView
-                    stats: systemStats
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
+                LazyPage {
+                    id: controlsPage
                     width: 440 - theme.spacing.lg * 2
-                    audio: audio
-                    brightness: brightness
-                    notifications: notifications
-                    prefs: prefs
-                    now: root.now
-                    visible: opacity > 0
-                    enabled: root.mode === "controls"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onPageRequested: page => page === "screenshot" ? root.takeScreenshot() : root.show(page)
-                    onDismissed: root.show("idle")
-                    onReplyRequested: n => { root.show("idle"); notifications.reply(n) }
+                    open: root.mode === "controls"
+                    sourceComponent: ControlsView {
+                        stats: root.statsService
+                        audio: root.audioService
+                        brightness: root.brightnessService
+                        notifications: root.notificationService
+                        prefs: root.prefsService
+                        now: root.now
+                        onPageRequested: page => page === "screenshot" ? root.takeScreenshot() : root.show(page)
+                        onDismissed: root.show("idle")
+                        onReplyRequested: n => { root.show("idle"); root.notificationService.reply(n) }
+                    }
                 }
-                LauncherView {
-                    id: launcherView
-                    stats: systemStats
-                    prefs: prefs
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
+                LazyPage {
+                    id: launcherPage
                     width: root.launcherWidth - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "launcher"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    onDismissed: root.show("idle")
+                    open: root.mode === "launcher"
+                    sourceComponent: LauncherView {
+                        stats: root.statsService
+                        prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
                 }
                 // These are built when opened and freed after, to save memory.
                 Loader {
