@@ -41,9 +41,45 @@ Singleton {
             "sh", root.config + "/ghostty", root.color.toString()])
     }
 
+    // Reading a large wallpaper takes hundreds of MB, so a short-lived helper
+    // does it once and the shell only ever opens its small copy.
+    property url small: ""
+    onWallpaperChanged: shrink.start()
+    Process {
+        id: shrink
+        property url asked
+        function start() {
+            if (running) return
+            asked = root.wallpaper
+            if (asked.toString() === "") { root.small = ""; return }
+            command = ["python3", "-c", `
+import hashlib, os, pathlib, sys, urllib.parse
+source = urllib.parse.unquote(sys.argv[1].removeprefix("file://"))
+folder = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "eidos"
+name = hashlib.sha1(f"{source} {os.stat(source).st_mtime_ns}".encode()).hexdigest()[:16]
+target = folder / f"wallpaper-{name}.png"
+if not target.exists():
+    import gi
+    gi.require_version("GdkPixbuf", "2.0")
+    from gi.repository import GdkPixbuf
+    folder.mkdir(parents=True, exist_ok=True)
+    GdkPixbuf.Pixbuf.new_from_file_at_scale(source, 192, 192, True).savev(str(target), "png", [], [])
+    for old in folder.glob("wallpaper-*.png"):
+        if old != target: old.unlink()
+print(target)`, asked.toString()]
+            running = true
+        }
+        stdout: StdioCollector { id: copy }
+        onExited: exitCode => {
+            if (asked !== root.wallpaper) { Qt.callLater(start); return }
+            // Without the helper the wallpaper is read directly, as large as it is.
+            root.small = exitCode === 0 ? "file://" + copy.text.trim() : root.wallpaper
+        }
+    }
+
     ColorQuantizer {
         id: quantizer
-        source: root.wallpaper
+        source: root.small
         depth: 5
         rescaleSize: 192
     }
