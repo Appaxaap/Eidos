@@ -16,6 +16,7 @@ Column {
         { profile: PowerProfile.Performance, code: "turbo", title: "Turbo", about: "Full speed. Uses more battery and runs warmer." }
     ].filter(m => m.profile !== PowerProfile.Performance || PowerProfiles.hasPerformanceProfile)
     readonly property var mode: modes.find(m => m.profile === PowerProfiles.profile) ?? null
+    property bool backable: true   // off when opened on its own from the bar
     signal back()
     spacing: theme.spacing.md
     Theme { id: theme }
@@ -30,6 +31,7 @@ Column {
         : battery.state === UPowerDeviceState.FullyCharged ? "Fully charged" : "Plugged in, not charging"
 
     PageHeader {
+        backable: root.backable
         width: parent.width
         title: "Battery"
         switchable: false

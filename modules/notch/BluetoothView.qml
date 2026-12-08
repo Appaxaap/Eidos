@@ -9,6 +9,7 @@ Column {
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool powered: !!(adapter && adapter.enabled)
     property int listHeight: 280
+    property bool backable: true   // off when opened on its own from the bar
     signal back()
     spacing: theme.spacing.md
     Theme { id: theme }
@@ -37,6 +38,7 @@ Column {
     }
 
     PageHeader {
+        backable: root.backable
         width: parent.width
         title: "Bluetooth"
         checked: root.powered

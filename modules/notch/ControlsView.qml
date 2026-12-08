@@ -28,8 +28,8 @@ Item {
     signal replyRequested(var notification)
     // Notifications get a column on the right, or sit under the buttons.
     readonly property bool aside: prefs.values.notifications && prefs.values.notificationsAside
-    // "wifi", "bluetooth" or "battery" shows that list where the buttons are, so the panel
-    // stays under the pointer.
+    // "wifi", "bluetooth" or "battery" shows that screen where the buttons are, so
+    // the panel stays under the pointer.
     property string detail: ""
     readonly property bool typing: !!details.item && !!details.item.typing
     implicitHeight: details.item ? Math.max(main.implicitHeight, details.item.implicitHeight) : main.implicitHeight
@@ -47,7 +47,7 @@ Item {
         root.dismissed()
     }
     function refresh() { nightState.running = true }
-    onEnabledChanged: if (!enabled) tray.close()
+    onEnabledChanged: if (!enabled) { tray.close(); detail = "" }
     function toggleNightLight() {
         if (!nightEnabled) { settings("kcm_nightlight"); return }
         Quickshell.execDetached(["qdbus6", "org.kde.kglobalaccel", "/component/kwin", "invokeShortcut", "Toggle Night Color"])
@@ -213,7 +213,7 @@ Item {
                             code: Networking.wifiEnabled ? "wifi" : "wifi_off"
                             title: "Wi-Fi"
                             subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
-                                onOpened: root.pageRequested("wifi")
+                                onOpened: root.detail = "wifi"
                         }
                         Link {
                             width: parent.width
@@ -221,7 +221,7 @@ Item {
                             code: active ? "bluetooth" : "bluetooth_disabled"
                             title: "Bluetooth"
                             subtitle: !active ? "Off" : root.connectedDevice ? root.connectedDevice.name : "On"
-                                onOpened: root.pageRequested("bluetooth")
+                                onOpened: root.detail = "bluetooth"
                         }
                     }
                 }
@@ -328,7 +328,7 @@ Item {
                     StyledText { anchors.verticalCenter: parent.verticalCenter; text: UPower.onBattery ? "On battery" : "Plugged in"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
                     Glyph { anchors.verticalCenter: parent.verticalCenter; code: "chevron_right"; size: 11; color: theme.colors.secondaryText }
                 }
-                MouseArea { id: batteryMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("battery") }
+                MouseArea { id: batteryMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.detail = "battery" }
             }
             Row {
                 anchors.right: parent.right
@@ -362,16 +362,16 @@ Item {
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
     Component {
         id: wifiList
-        WifiView { listHeight: root.listHeight; onBack: root.pageRequested("controls") }
+        WifiView { listHeight: root.listHeight; onBack: root.detail = "" }
     }
     Component {
         id: bluetoothList
-        BluetoothView { listHeight: root.listHeight; onBack: root.pageRequested("controls") }
+        BluetoothView { listHeight: root.listHeight; onBack: root.detail = "" }
     }
 
     Component {
         id: batteryInfo
-        BatteryView { onBack: root.pageRequested("controls") }
+        BatteryView { onBack: root.detail = "" }
     }
 
     Rectangle {

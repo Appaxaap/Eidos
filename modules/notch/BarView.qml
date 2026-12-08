@@ -198,7 +198,7 @@ Item {
         }
         Status {
             code: root.audio.muted ? "volume_off" : "volume_up"
-            page: "controls"
+            page: "sound"
         }
         Rectangle {
             id: charge

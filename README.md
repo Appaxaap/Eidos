@@ -174,7 +174,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 |---|---|
 | `launcher`, `controls`, `settings` | toggle app menu, quick settings, settings |
 | `home`, `calendar`, `power` | toggle those panels |
-| `clipboard`, `emoji`, `wifi`, `bluetooth`, `battery` | toggle those panels |
+| `clipboard`, `emoji`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `search <text>` | open the app menu with a search typed in |

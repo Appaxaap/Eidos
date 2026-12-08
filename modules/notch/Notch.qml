@@ -13,7 +13,7 @@ import "../frame"
 
 Scope {
     id: root
-    // "idle", one of `pages`, "wifi", "bluetooth". The OSD only shows over "idle".
+    // "idle", one of `pages`, or one of `solos`. The OSD only shows over "idle".
     property string view: "idle"
     property string osd: ""
     // Opened by a shortcut: take the keyboard so that Escape closes it.
@@ -30,11 +30,13 @@ Scope {
     readonly property int topGap: notched ? 0 : theme.notch.gap
     // With the full bar, nothing hangs below it until something opens.
     readonly property bool tucked: barred && mode === "idle"
-    readonly property bool typing: view === "wifi" && !!controlsPage.item && controlsPage.item.typing
+    readonly property bool typing: (view === "wifi" && !!soloPage.item && soloPage.item.typing)
+        || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
-    // Wi-Fi, Bluetooth and battery open inside quick settings.
-    readonly property bool inControls: mode === "controls" || mode === "wifi" || mode === "bluetooth" || mode === "battery"
+    // Small panels showing one thing only, opened from the bar or a shortcut.
+    readonly property var solos: ["wifi", "bluetooth", "battery", "sound"]
+    readonly property bool solo: solos.includes(mode)
     // Follow whatever is playing, and stay on it after pausing so that the
     // next click resumes the same player.
     readonly property var playingPlayer: Mpris.players.values.find(p => p.isPlaying) ?? null
@@ -236,6 +238,7 @@ Scope {
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }
         function battery(): void { root.toggle("battery") }
+        function sound(): void { root.toggle("sound") }
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
@@ -381,7 +384,8 @@ Scope {
 
             readonly property var page: root.mode === "home" ? homePage.item
                 : root.mode === "media" ? mediaPage.item
-                : root.inControls ? controlsPage.item
+                : root.mode === "controls" ? controlsPage.item
+                : root.solo ? soloPage.item
                 : root.mode === "launcher" ? launcherPage.item
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
@@ -390,7 +394,7 @@ Scope {
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
-                calendar: 336, power: 404, wifi: root.controlsWidth, bluetooth: root.controlsWidth, battery: root.controlsWidth, app: 264 })[root.mode]
+                calendar: 336, power: 404, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -497,9 +501,8 @@ Scope {
                 LazyPage {
                     id: controlsPage
                     width: root.controlsWidth - theme.spacing.lg * 2
-                    open: root.inControls
+                    open: root.mode === "controls"
                     sourceComponent: ControlsView {
-                        detail: root.inControls && root.view !== "controls" ? root.view : ""
                         stats: root.statsService
                         audio: root.audioService
                         brightness: root.brightnessService
@@ -591,6 +594,20 @@ Scope {
                         onDismissed: root.show("idle")
                     }
                 }
+                // Loaded only while open, so scanning stops when they close.
+                Loader {
+                    id: soloPage
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: theme.spacing.lg
+                    width: 440 - theme.spacing.lg * 2
+                    active: root.solos.includes(root.view)
+                    sourceComponent: root.view === "wifi" ? wifiOnly : root.view === "bluetooth" ? bluetoothOnly
+                        : root.view === "battery" ? batteryOnly : root.view === "sound" ? soundOnly : null
+                }
+                Component { id: wifiOnly; WifiView { backable: false; onBack: root.show("idle") } }
+                Component { id: bluetoothOnly; BluetoothView { backable: false } }
+                Component { id: batteryOnly; BatteryView { backable: false } }
+                Component { id: soundOnly; SoundView { audio: root.audioService; onBack: root.show("idle") } }
             }
         }
     }

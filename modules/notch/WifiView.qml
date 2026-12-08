@@ -14,6 +14,7 @@ Column {
     property string error: ""
     readonly property bool typing: passwordFor !== null
     property int listHeight: 280
+    property bool backable: true   // off when opened on its own from the bar
     signal back()
     spacing: theme.spacing.md
     Theme { id: theme }
@@ -73,6 +74,7 @@ Column {
     }
 
     PageHeader {
+        backable: root.backable
         width: parent.width
         title: "Wi-Fi"
         checked: Networking.wifiEnabled
