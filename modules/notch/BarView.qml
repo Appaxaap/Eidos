@@ -17,6 +17,7 @@ Item {
     required property var stats
     property var player: null
     property int pending: 0
+    property string appIcon: ""
     property date now: new Date()
     readonly property bool spread: prefs.values.barSpread
     // The pointer rests on the clock: the home card may open.
@@ -77,11 +78,19 @@ Item {
         IconButton {
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 28; implicitHeight: 28
-            code: "apps"
+            // The app in front, or the grid when there is none.
+            code: root.appIcon ? "" : "apps"
             iconSize: 14
             active: root.openView === "launcher"
             color: active ? theme.colors.accent : hovered ? theme.colors.notchHover : "transparent"
             onClicked: root.open("launcher", this)
+            Image {
+                visible: root.appIcon !== ""
+                anchors.centerIn: parent
+                width: 20; height: 20
+                sourceSize: Qt.size(40, 40)
+                source: root.appIcon
+            }
         }
         WorkspaceDots {
             visible: root.prefs.values.workspaces && root.workspaces.desktops.length > 1

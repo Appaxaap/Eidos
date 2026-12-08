@@ -122,6 +122,8 @@ Scope {
     Clipboard { id: clipboard }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
+    // Only the spread-out bar shows it.
+    ActiveApp { id: activeApp; wanted: prefs.style === "bar" && prefs.values.barSpread }
     Notifications { id: notifications; prefs: prefs }
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
@@ -308,6 +310,7 @@ Scope {
             now: root.now
             openView: root.view
             stats: systemStats
+            appIcon: activeApp.icon
             onPageRequested: (page, x) => root.fromBar(page, x)
             onOverClockChanged: {
                 if (overClock) { leaveTimer.stop(); enterTimer.restart() }
