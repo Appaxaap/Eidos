@@ -601,8 +601,21 @@ Scope {
                     y: theme.spacing.lg
                     width: 440 - theme.spacing.lg * 2
                     active: root.solos.includes(root.view)
+                    // The frame opens first, then what is inside rises into it.
+                    transform: Translate { id: rise }
+                    onLoaded: enter.restart()
                     sourceComponent: root.view === "wifi" ? wifiOnly : root.view === "bluetooth" ? bluetoothOnly
                         : root.view === "battery" ? batteryOnly : root.view === "sound" ? soundOnly : null
+                }
+                SequentialAnimation {
+                    id: enter
+                    PropertyAction { target: soloPage; property: "opacity"; value: 0 }
+                    PropertyAction { target: rise; property: "y"; value: 18 }
+                    PauseAnimation { duration: 90 }
+                    ParallelAnimation {
+                        NumberAnimation { target: soloPage; property: "opacity"; to: 1; duration: theme.animation.slow; easing.type: Easing.OutCubic }
+                        NumberAnimation { target: rise; property: "y"; to: 0; duration: theme.animation.slow; easing.type: Easing.OutCubic }
+                    }
                 }
                 Component { id: wifiOnly; WifiView { backable: false; onBack: root.show("idle") } }
                 Component { id: bluetoothOnly; BluetoothView { backable: false } }
