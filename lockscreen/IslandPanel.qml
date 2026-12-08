@@ -163,16 +163,27 @@ Item {
                     }
                 }
 
-                Glyph {
+                Item {
                     anchors.centerIn: parent
-                    size: panel.opened ? 24 : 19
-                    code: panel.opened || panel.noPasswordUnlock ? "lock_open"
-                        : !panel.passwordInputVisible ? "fingerprint" : "lock"
-                    color: "#FFFFFF"    // a wrong password only shakes: red looked like a fault
                     opacity: island.dots || island.menu ? 0 : 1
-                    scale: island.dots || island.menu ? 0.4 : 1
+                    scale: island.dots || island.menu ? 0.4 : panel.opened ? 1.25 : 1
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                     Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
+
+                    // Always white: a wrong password only shakes, red looked like a fault.
+                    LockMark {
+                        anchors.centerIn: parent
+                        visible: !finger.visible
+                        open: panel.opened || panel.noPasswordUnlock
+                    }
+                    Glyph {
+                        id: finger
+                        anchors.centerIn: parent
+                        visible: !panel.passwordInputVisible && !panel.opened && !panel.noPasswordUnlock
+                        size: 19
+                        code: "fingerprint"
+                        color: "#FFFFFF"
+                    }
                 }
 
                 // Only the number of characters is copied here, never the characters.
