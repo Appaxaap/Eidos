@@ -104,8 +104,10 @@ Column {
             function group(network) { return network && (network.known || network.connected) ? "Your networks" : "Other networks" }
             width: list.width
             spacing: 4
-            // Keep the question in view.
-            onAskingChanged: if (asking) Qt.callLater(() => list.positionViewAtIndex(index, ListView.Contain))
+            // Keep the whole question in view, also once it has taken its height.
+            function reveal() { if (asking) Qt.callLater(() => list.positionViewAtIndex(index, ListView.Contain)) }
+            onAskingChanged: reveal()
+            onHeightChanged: reveal()
 
             StyledText {
                 visible: entry.index === 0 || entry.group(root.entries[entry.index - 1]) !== text

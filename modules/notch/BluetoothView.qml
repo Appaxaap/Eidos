@@ -108,7 +108,10 @@ Column {
             function group(device) { return device && device.paired ? "Your devices" : "New devices" }
             width: list.width
             spacing: 4
-            onAskingChanged: if (asking) Qt.callLater(() => list.positionViewAtIndex(index, ListView.Contain))
+            // Keep the whole question in view, also once it has taken its height.
+            function reveal() { if (asking) Qt.callLater(() => list.positionViewAtIndex(index, ListView.Contain)) }
+            onAskingChanged: reveal()
+            onHeightChanged: reveal()
 
             StyledText {
                 visible: entry.index === 0 || entry.group(root.entries[entry.index - 1]) !== text
