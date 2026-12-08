@@ -78,5 +78,6 @@ if [ -n "$full" ]; then
     else
         last="$(colour 33 "$short")$(colour 39 "  $subject")"
     fi
-    printf '\n\n%s' "$(pill "$last$(colour 90 "  $(short_age "$when")")")"
+    # No pill behind it: two filled rows would touch each other.
+    printf '\n %s\e[0m' "$last$(colour 90 "  $(short_age "$when")")"
 fi
