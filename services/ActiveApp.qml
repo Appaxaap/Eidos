@@ -9,13 +9,18 @@ Scope {
     property bool wanted: false
     property string app: ""
     property string window: ""
+    // Its open windows, as { id, title }.
+    property var windows: []
+    // Titles change all the time, so they are asked for only when about to be shown.
+    function refresh() { if (wanted) start() }
     readonly property var entry: app && DesktopEntries.applications.values.length ? DesktopEntries.heuristicLookup(app) : null
     // The app and window a menu was opened for, kept while it is open. Only copies:
     // KDE refreshing its app list destroys the originals, and using one then crashes.
-    property var target: ({ name: "", window: "", directory: "", command: [], actions: [] })
+    property var target: ({ app: "", name: "", window: "", directory: "", command: [], actions: [] })
     function hold() {
         const found = entry
         target = {
+            app: app,
             name: found ? found.name : app,
             window: window,
             directory: found ? found.workingDirectory : "",
@@ -23,14 +28,18 @@ Scope {
             actions: found ? Array.from(found.actions).map(a => ({ name: a.name, command: Array.from(a.command) })) : []
         }
     }
-    function close(id) {
+    function close(id) { act(id, "w.closeWindow();") }
+    function activate(id) {
+        act(id, "{ if (!w.onAllDesktops && w.desktops.length) workspace.currentDesktop = w.desktops[0]; w.minimized = false; workspace.activeWindow = w; }")
+    }
+    function act(id, action) {
         // It goes into a script, and any program can send us an id: only KWin's own form.
         if (!/^\{[0-9a-f-]+\}$/.test(id)) return
         Quickshell.execDetached(["sh", "-c",
-            'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; f="$XDG_RUNTIME_DIR/eidos-close-window.js"; ' +
-            'printf \'const w = workspace.windowList().find(w => String(w.internalId) === "%s"); if (w) w.closeWindow();\\n\' "$1" > "$f"; ' +
-            'k unloadScript eidos-close-window; k loadScript "$f" eidos-close-window && k start',
-            "sh", id])
+            'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; f="$XDG_RUNTIME_DIR/eidos-window.js"; ' +
+            'printf \'const w = workspace.windowList().find(w => String(w.internalId) === "%s"); if (w) %s\\n\' "$1" "$2" > "$f"; ' +
+            'k unloadScript eidos-window; k loadScript "$f" eidos-window && k start',
+            "sh", id, action])
     }
     // Its icon, or "" when there is none to show.
     readonly property string icon: {
@@ -38,22 +47,24 @@ Scope {
         const name = entry && entry.icon ? entry.icon : app
         return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, true)
     }
-    onWantedChanged: if (!wanted) { app = ""; window = "" }
+    onWantedChanged: if (!wanted) { app = ""; window = ""; windows = [] }
 
     Process {
         id: listener
-        property int expected: 0        // strings still to read: the app, then its window
+        property int expected: 0        // strings still to read: app, window, list
         running: root.wanted
         // setpriv ends it together with Eidos, even if it is killed.
         command: ["setpriv", "--pdeathsig", "TERM", "dbus-monitor", "--session", "type='method_call',interface='io.github.eidos.ActiveApp'"]
         onStarted: load.restart()
         stdout: SplitParser {
             onRead: line => {
-                if (line.endsWith("member=Active")) { listener.expected = 2; return }
+                if (line.endsWith("member=Active")) { listener.expected = 3; return }
                 const text = listener.expected ? line.match(/^\s+string "(.*)"$/) : null
                 if (!text) return
-                if (listener.expected-- === 2) root.app = text[1]
-                else root.window = text[1]
+                const part = listener.expected--
+                if (part === 3) root.app = text[1]
+                else if (part === 2) root.window = text[1]
+                else try { root.windows = JSON.parse(text[1]) } catch (e) { root.windows = [] }
             }
         }
     }
@@ -61,7 +72,10 @@ Scope {
     Timer {
         id: load
         interval: 400
-        onTriggered: Quickshell.execDetached(["sh", "-c",
+        onTriggered: root.start()
+    }
+    function start() {
+        Quickshell.execDetached(["sh", "-c",
             'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; k unloadScript eidos-active-app; k loadScript "$1" eidos-active-app && k start',
             "sh", Quickshell.shellPath("scripts/active-app.js")])
     }

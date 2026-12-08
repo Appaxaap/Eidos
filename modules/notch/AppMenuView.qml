@@ -3,7 +3,8 @@ import "../../ui"
 import "../../ui/components"
 import "../../services"
 
-// Right-click on the front app's icon: what a panel's task menu would offer.
+// The front app's icon, hovered or right-clicked: its windows, and what a
+// panel's task menu would offer.
 Column {
     id: root
     required property var apps   // services/ActiveApp
@@ -11,6 +12,8 @@ Column {
     readonly property var actions: target.actions
     // Apps that name their own "New Window" are opened that way.
     readonly property var ownNew: actions.find(a => /^new window$/i.test(a.name)) ?? null
+    // Empty once another app is in front.
+    readonly property var windows: apps.app === target.app ? apps.windows : []
     signal dismissed()
     spacing: 2
     Theme { id: theme }
@@ -19,10 +22,34 @@ Column {
         x: theme.spacing.sm
         width: parent.width - x * 2
         bottomPadding: theme.spacing.xs
-        text: root.target.name
+        text: root.windows.length > 1 ? root.target.name + " · " + root.windows.length + " windows" : root.target.name
         elide: Text.ElideRight
         color: theme.colors.secondaryText
         font.pixelSize: theme.typography.caption
+    }
+    Repeater {
+        model: root.windows.slice(0, 8)
+        MenuRow {
+            required property var modelData
+            label: modelData.title || root.target.name
+            marked: modelData.id === root.apps.window
+            closable: true
+            onClicked: { root.apps.activate(modelData.id); root.dismissed() }
+            onCloseClicked: { root.apps.close(modelData.id); root.dismissed() }
+        }
+    }
+    StyledText {
+        visible: root.windows.length > 8
+        x: 32
+        text: "and " + (root.windows.length - 8) + " more"
+        color: theme.colors.secondaryText
+        font.pixelSize: theme.typography.caption
+    }
+    Item {
+        visible: root.windows.length > 0
+        width: parent.width
+        height: 9
+        Rectangle { anchors.centerIn: parent; width: parent.width - theme.spacing.md; height: 1; color: theme.colors.notchHover }
     }
     MenuRow {
         visible: root.target.command.length > 0
@@ -51,11 +78,22 @@ Column {
         id: row
         property string label
         property string code: ""
+        property bool marked: false      // the window in front
+        property bool closable: false
         signal clicked()
+        signal closeClicked()
         width: parent ? parent.width : 0
         height: 32
         radius: theme.radius.sm
-        color: mouse.containsMouse ? theme.colors.notchHover : "transparent"
+        color: hover.hovered ? theme.colors.notchHover : "transparent"
+        HoverHandler { id: hover }
+        Rectangle {
+            visible: row.marked
+            x: 13
+            anchors.verticalCenter: parent.verticalCenter
+            width: 6; height: 6; radius: 3
+            color: theme.colors.accent
+        }
         Glyph {
             x: theme.spacing.sm
             anchors.verticalCenter: parent.verticalCenter
@@ -66,7 +104,7 @@ Column {
         }
         StyledText {
             x: 32
-            width: parent.width - x - theme.spacing.sm
+            width: parent.width - x - (row.closable ? 32 : theme.spacing.sm)
             anchors.verticalCenter: parent.verticalCenter
             text: row.label
             elide: Text.ElideRight
@@ -74,11 +112,20 @@ Column {
             font.pixelSize: theme.typography.status
         }
         MouseArea {
-            id: mouse
             anchors.fill: parent
-            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: row.clicked()
+        }
+        IconButton {
+            visible: row.closable && hover.hovered
+            anchors.right: parent.right
+            anchors.rightMargin: theme.spacing.xs
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 24; implicitHeight: 24
+            iconSize: 11
+            code: "close"
+            color: hovered ? theme.colors.notchRaised : "transparent"
+            onClicked: row.closeClicked()
         }
     }
 }

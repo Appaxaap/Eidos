@@ -18,6 +18,10 @@ Item {
     property var player: null
     property int pending: 0
     property string appIcon: ""
+    property int appWindows: 0
+    // The pointer rests on the app's icon: its windows may show, under appX().
+    readonly property bool overApp: spread && appIcon !== "" && appHover.hovered
+    function appX() { return appButton.mapToItem(root, appButton.width / 2, 0).x }
     property date now: new Date()
     readonly property bool spread: prefs.values.barSpread
     // The pointer rests on the clock: the home card may open.
@@ -76,8 +80,22 @@ Item {
         height: parent.height
         spacing: theme.spacing.md
         IconButton {
+            id: appButton
             anchors.verticalCenter: parent.verticalCenter
             implicitWidth: 28; implicitHeight: 28
+            HoverHandler { id: appHover }
+            // A dot for each window, once there is more than one.
+            Row {
+                visible: root.appIcon !== "" && root.appWindows > 1
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: -2
+                spacing: 2
+                Repeater {
+                    model: Math.min(root.appWindows, 4)
+                    Rectangle { width: 4; height: 4; radius: 2; color: theme.colors.accent }
+                }
+            }
             // The app in front, or the grid when there is none.
             code: root.appIcon ? "" : "apps"
             iconSize: 14

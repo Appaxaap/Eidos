@@ -19,9 +19,9 @@ Scope {
     // Opened by a shortcut: take the keyboard so that Escape closes it.
     property bool keyboard: false
     // Cards that open by hovering and close again soon after leaving.
-    readonly property bool hovering: view === "home" || view === "media"
+    readonly property bool hovering: view === "home" || view === "media" || view === "app"
     // The pointer is on what opened the card.
-    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock)
+    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock) || (view === "app" && bar.overApp)
     onPlayerChanged: if (!player && view === "media") show("idle")
     readonly property var pages: ["launcher", "home", "controls", "calendar", "power"]
     property date now: new Date()
@@ -68,7 +68,7 @@ Scope {
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
-        if (next === "app") activeApp.hold()
+        if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
     readonly property var clipboardService: clipboard
@@ -84,7 +84,8 @@ Scope {
     property real anchorX: -1
     // A click on the bar opens under the pointer, and a second click closes.
     function fromBar(page, x) {
-        if (view === page) { show("idle"); return }
+        // (Hovering has often opened the app's card already: leave that one open.)
+        if (view === page) { if (page !== "app") show("idle"); return }
         anchorX = x
         show(page)
     }
@@ -175,6 +176,15 @@ Scope {
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
+        }
+    }
+    Timer {
+        id: appTimer
+        interval: 250
+        onTriggered: {
+            if (!prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
+            root.anchorX = bar.appX()
+            root.show("app")
         }
     }
     // The home card closes quickly; opened pages wait longer. Never while typing.
@@ -323,6 +333,11 @@ Scope {
             openView: root.view
             stats: systemStats
             appIcon: activeApp.icon
+            appWindows: activeApp.windows.length
+            onOverAppChanged: {
+                if (overApp) { leaveTimer.stop(); appTimer.restart() }
+                else { appTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
+            }
             onPageRequested: (page, x) => root.fromBar(page, x)
             onOverClockChanged: {
                 if (overClock) { leaveTimer.stop(); enterTimer.restart() }
