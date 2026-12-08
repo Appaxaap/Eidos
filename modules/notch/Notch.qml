@@ -30,8 +30,11 @@ Scope {
     readonly property int topGap: notched ? 0 : theme.notch.gap
     // With the full bar, nothing hangs below it until something opens.
     readonly property bool tucked: barred && mode === "idle"
-    readonly property bool typing: (view === "wifi" && !!soloPage.item && soloPage.item.typing)
+    readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
+    // A pairing question is waiting: do not close by itself.
+    readonly property bool holding: (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
+        || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
     // Small panels showing one thing only, opened from the bar or a shortcut.
@@ -197,7 +200,7 @@ Scope {
     Timer {
         id: leaveTimer
         interval: root.hovering ? 350 : 3000
-        onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing) root.show("idle")
+        onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
     }
 
     Screenshot {

@@ -32,6 +32,7 @@ Item {
     // the panel stays under the pointer.
     property string detail: ""
     readonly property bool typing: !!details.item && !!details.item.typing
+    readonly property bool holding: !!details.item && !!details.item.holding
     implicitHeight: details.item ? Math.max(main.implicitHeight, details.item.implicitHeight) : main.implicitHeight
     onDetailChanged: if (detail) { loaded = detail; tray.close() }
     // 0 shows the buttons, 1 the list. The list stays loaded while it slides away.
