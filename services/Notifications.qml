@@ -70,7 +70,8 @@ Scope {
         onNotification: n => {
             root.times[n.id] = new Date()
             n.tracked = true
-            n.closed.connect(() => { if (root.toast === n) root.toast = null })
+            const id = n.id
+            n.closed.connect(() => { delete root.times[id]; if (root.toast === n) root.toast = null })
             if (n.lastGeneration) return
 
             const critical = n.urgency === NotificationUrgency.Critical
