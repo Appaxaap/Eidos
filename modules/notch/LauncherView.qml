@@ -67,6 +67,8 @@ Column {
         prefs.values.pinnedApps = next.join(",")
     }
     function isCalculation(value) {
+        // Never hand qalc its program starter or quoted text.
+        if (/command|["'`]/i.test(value)) return false
         return /[+*\/=^%()]|\d\s*-\s*\d|\b(sqrt|sin|cos|tan|log|ln)\b|\b\d+\s+(of|in|to)\s+\w+/i.test(value.trim())
     }
     function activate() {

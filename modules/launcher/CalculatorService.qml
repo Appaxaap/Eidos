@@ -15,7 +15,13 @@ Item {
     function start() {
         if (process.running || !expression.trim()) return
         running = expression
-        process.command = ["qalc", "-t", running]
+        // qalc can start programs (command()) and take options from the text, so
+        // it runs locked down: it may read files, but not write or start any.
+        process.command = ["timeout", "5", "setpriv", "--landlock-access", "fs",
+            "--landlock-rule", "path-beneath:read-file,read-dir:/",
+            "--landlock-rule", "path-beneath:execute:/usr/lib",
+            "--landlock-rule", "path-beneath:execute:/usr/bin/qalc",
+            "/usr/bin/qalc", "-t", "--", running]
         process.running = true
     }
 
