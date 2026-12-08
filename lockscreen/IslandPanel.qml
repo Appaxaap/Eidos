@@ -3,7 +3,8 @@ import QtQuick.Controls.Basic
 import QtQuick.Effects
 
 // Experiment: the wallpaper, a big soft clock, and an island that does the rest.
-// The island shows the lock, takes the password and opens it.
+// The island shows the lock, takes the password and opens it; pointed at, it
+// holds the power buttons and battery.
 // Offers the interface LockScreenUi expects from Plasma's MainBlock.
 Item {
     id: panel
@@ -132,9 +133,13 @@ Item {
             Rectangle {
                 id: island
                 readonly property bool dots: panel.length > 0 && !panel.opened && !panel.wrong
-                width: panel.opened ? 56 : dots ? Math.min(460, Math.max(110, panel.length * 22 + 48))
+                // Pointed at while nothing is typed: the power buttons and battery.
+                readonly property bool menu: over.hovered && panel.length === 0 && !panel.checking
+                    && !panel.wrong && !panel.opened && !panel.noPasswordUnlock
+                width: panel.opened ? 56 : menu ? tools.width + 18
+                    : dots ? Math.min(460, Math.max(110, panel.length * 22 + 48))
                     : panel.wrong ? 96 : 72
-                height: panel.opened ? 56 : 46
+                height: panel.opened ? 56 : menu ? 64 : 46
                 radius: height / 2
                 color: "#000000"
                 border.color: "#2EFFFFFF"    // its edge on a dark wallpaper
@@ -142,6 +147,7 @@ Item {
                 Behavior on width { SpringAnimation { spring: 4.2; damping: 0.34; epsilon: 0.2 } }
                 Behavior on height { SpringAnimation { spring: 4.2; damping: 0.34; epsilon: 0.2 } }
                 Behavior on scale { NumberAnimation { duration: 120 } }
+                HoverHandler { id: over }
                 Accessible.role: Accessible.Button
                 Accessible.name: "Unlock"
                 Keys.onReturnPressed: panel.noPasswordUnlock ? Qt.quit() : panel.startLogin()
@@ -163,8 +169,8 @@ Item {
                     code: panel.opened || panel.noPasswordUnlock ? "lock_open"
                         : !panel.passwordInputVisible ? "fingerprint" : "lock"
                     color: panel.wrong ? "#F7768E" : "#FFFFFF"
-                    opacity: island.dots ? 0 : 1
-                    scale: island.dots ? 0.4 : 1
+                    opacity: island.dots || island.menu ? 0 : 1
+                    scale: island.dots || island.menu ? 0.4 : 1
                     Behavior on opacity { NumberAnimation { duration: 160 } }
                     Behavior on scale { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
                     Behavior on color { ColorAnimation { duration: 180 } }
@@ -258,6 +264,43 @@ Item {
                     }
                 }
 
+                Item {
+                    anchors.fill: parent
+                    clip: true
+                    opacity: island.menu ? 1 : 0
+                    visible: opacity > 0
+                    Behavior on opacity { NumberAnimation { duration: 180 } }
+
+                    Row {
+                        id: tools
+                        anchors.centerIn: parent
+                        spacing: 10
+                        Loader {
+                            anchors.verticalCenter: parent.verticalCenter
+                            sourceComponent: panel.actions
+                            // The same buttons as the other design, drawn as discs.
+                            onLoaded: {
+                                item.spacing = 8;
+                                for (const button of item.children)
+                                    if ("filled" in button) button.filled = true;
+                            }
+                        }
+                        Rectangle {
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: battery.visible
+                            width: 1
+                            height: 22
+                            color: "#33FFFFFF"
+                        }
+                        BatteryLabel {
+                            id: battery
+                            anchors.verticalCenter: parent.verticalCenter
+                            leftPadding: 6
+                            rightPadding: 14
+                        }
+                    }
+                }
+
                 // Takes the keys; draws nothing.
                 TextField {
                     id: field
@@ -290,7 +333,7 @@ Item {
         Text {
             id: note
             anchors.horizontalCenter: parent.horizontalCenter
-            y: 108
+            y: 116
             text: panel.opened ? "" : panel.message
             textFormat: Text.PlainText
             color: "#FFFFFF"
@@ -303,32 +346,6 @@ Item {
             y: 142
             sourceComponent: panel.authenticationTypes
             visible: item ? item.wanted && panel.expanded : false
-        }
-
-        // Power buttons stay out of sight until the pointer goes down there.
-        Item {
-            anchors { left: parent.left; right: parent.right; bottom: parent.bottom }
-            height: 160
-            HoverHandler { id: low }
-
-            Rectangle {
-                anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: 40 }
-                width: buttons.width + 40
-                height: 60
-                radius: 30
-                color: "#CC000000"
-                opacity: low.hovered && !panel.opened ? 1 : 0
-                visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 220 } }
-                Loader {
-                    id: buttons
-                    anchors.centerIn: parent
-                    sourceComponent: panel.actions
-                }
-                BatteryLabel {
-                    anchors { left: parent.right; leftMargin: 20; verticalCenter: parent.verticalCenter }
-                }
-            }
         }
     }
 
