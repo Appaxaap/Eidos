@@ -46,6 +46,18 @@ Item {
 
     property string pendingPassword
 
+    // The password was right. A panel with an opening animation gets a moment for
+    // it; the timer unlocks whether or not the animation runs.
+    function unlock() {
+        if (typeof mainBlock.leave !== "function") {
+            Qt.quit();
+            return;
+        }
+        mainBlock.leave();
+        unlockTimer.start();
+    }
+    Timer { id: unlockTimer; interval: 620; onTriggered: Qt.quit() }
+
     Connections {
         target: authenticator
         function onFailed(kind) {
@@ -65,10 +77,10 @@ Item {
             authenticator.stopAuthenticating()
 
             if (!lockScreenUi.expectingPrompt) {
-                Qt.quit()
+                lockScreenUi.unlock()
             }
             if (authenticator.hadPrompt) {
-                Qt.quit();
+                lockScreenUi.unlock();
             } else {
                 mainBlock.noPasswordUnlock = true;
                 lockScreenRoot.uiVisible = true;
@@ -226,6 +238,7 @@ Item {
         }
         MultiEffect {
             anchors.fill: parent
+            visible: mainBlock.softBackdrop !== false
             source: wallpaperCopy
             blurEnabled: true
             blur: 1
