@@ -302,22 +302,11 @@ Quickshell reloads when files change and prints QML errors to the terminal. To u
 
 ## Uninstall
 
-First choose **KDE's own** under Settings → Alt + Tab and Settings → Overview. Then, from the cloned folder:
-
 ```bash
-python3 ~/.config/quickshell/eidos/scripts/install-shortcuts.py --remove
-bash scripts/install-lockscreen.sh --remove   # if you installed the lock screen
-systemctl --user disable --now eidos.service
-pkill -f 'quickshell/eidos'                  # anything still running
-rm ~/.config/systemd/user/eidos.service
-rm -r ~/.config/quickshell/eidos
-rm -r ~/.local/share/kwin/tabbox/eidos-*
-rm -f ~/.config/fontconfig/conf.d/99-eidos-emoji.conf
-rm -f ~/.local/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service
-rm -rf ~/.local/share/themes/Eidos-prompt
+bash scripts/uninstall.sh
 ```
 
-If the installer created `~/.config/xdg-desktop-portal/kde-portals.conf`, delete it and run `systemctl --user restart xdg-desktop-portal`.
+It asks first, then stops Eidos, gives KDE its shortcuts, Alt + Tab, overview and lock screen back, and removes what the installer added, including the clipboard history. Your Eidos settings are kept, and it tells you where. If you no longer have the cloned folder, run `bash ~/.config/quickshell/eidos/scripts/uninstall.sh`.
 
 ## Credits
 
