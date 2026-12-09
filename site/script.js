@@ -10,7 +10,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.target.matches(".nums")) $$("b", e.target).forEach(count);
   io.unobserve(e.target);
 }), { threshold: .15 });
-$$(".sec > *, .tile, .keys li, .nums>div").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums>div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });
+$$(".sec > *, .tile, .keys li, .nums>div, .check").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums>div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });
 
 function count(b) {
   const to = +b.dataset.to, dec = +(b.dataset.dec || 0), pre = b.dataset.pre || "", suf = b.dataset.suf || "";
@@ -58,10 +58,14 @@ $$(".tabs button").forEach(b => b.addEventListener("click", () => {
   setTimeout(() => { look.src = `img/${b.dataset.img}.png`; look.alt = `The ${b.textContent.toLowerCase()} look`; look.onload = () => look.classList.remove("sw"); }, 230);
 }));
 
-$("#copy").addEventListener("click", async e => {
-  try { await navigator.clipboard.writeText($("#cmd").textContent); e.target.textContent = "Copied"; } catch { e.target.textContent = "Press Ctrl+C"; }
-  setTimeout(() => e.target.textContent = "Copy", 1600);
-});
+$$(".cp").forEach(btn => btn.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(btn.dataset.c); btn.textContent = "Copied"; } catch { btn.textContent = "Press Ctrl+C"; }
+  setTimeout(() => btn.textContent = "Copy", 1600);
+}));
+
+/* shortcut keycaps light up when you press the real key */
+const keyName = k => ({ meta: "win", os: "win" }[k.toLowerCase()] || k.toLowerCase());
+addEventListener("keydown", e => $$(".keys kbd").forEach(k => { if (k.textContent.toLowerCase() === keyName(e.key)) { k.classList.add("hit"); setTimeout(() => k.classList.remove("hit"), 260); } }));
 
 /* feed each gauge its value as a CSS variable */
 $$("[data-p]").forEach(el => { el.style.setProperty("--p", el.dataset.p); el.style.setProperty("--o", (113.1 * (1 - el.dataset.p)).toFixed(2)); });

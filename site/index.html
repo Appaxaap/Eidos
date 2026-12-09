@@ -47,6 +47,8 @@
     </div>
   </section>
 
+  <div class="ticker" aria-hidden="true"><div class="run"><span>Quickshell 0.3</span><span>KDE Plasma 6</span><span>Wayland</span><span>Pure QML</span><span>No web view</span><span>About 120 MB</span><span>0.3 s to start</span><span>GPL-3.0</span><span>Quickshell 0.3</span><span>KDE Plasma 6</span><span>Wayland</span><span>Pure QML</span><span>No web view</span><span>About 120 MB</span><span>0.3 s to start</span><span>GPL-3.0</span></div></div>
+
   <section id="looks" class="sec">
     <div class="split">
       <div class="side">
@@ -83,6 +85,7 @@
       <li><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>T</kbd></span><b>Timer</b></li>
       <li><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>W</kbd></span><b>Wallpapers</b></li>
     </ul>
+    <p class="fine">Try it: press <b>N</b>, <b>V</b>, <b>T</b>, <b>W</b> or <b>Shift</b> on your keyboard.</p>
   </section>
 
   <section id="stack" class="sec">
@@ -117,21 +120,29 @@
   </section>
 
   <section id="install" class="sec">
-    <div class="split">
-      <div class="side">
-        <p class="kicker">Install</p>
-        <h2>Ready in a minute.</h2>
-        <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
-        <p class="fine">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#readme"><u>full list</u></a>.</p>
-      </div>
-      <div class="term">
-        <div class="bar2"><i></i><i></i><i></i><button id="copy">Copy</button></div>
-<pre id="cmd">git clone https://github.com/Appaxaap/eidos.git
-cd eidos
-bash scripts/install.sh
-systemctl --user start eidos.service</pre>
+    <p class="kicker">Install</p>
+    <h2>Three commands.</h2>
+    <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
+    <div class="inst">
+      <ol class="steps">
+        <li><b>01</b><div><h3>Get the code</h3><code>git clone https://github.com/Appaxaap/eidos.git</code></div><button class="cp" data-c="git clone https://github.com/Appaxaap/eidos.git">Copy</button></li>
+        <li><b>02</b><div><h3>Run the installer</h3><code>cd eidos &amp;&amp; bash scripts/install.sh</code></div><button class="cp" data-c="cd eidos &amp;&amp; bash scripts/install.sh">Copy</button></li>
+        <li><b>03</b><div><h3>Start it</h3><code>systemctl --user start eidos.service</code></div><button class="cp" data-c="systemctl --user start eidos.service">Copy</button></li>
+      </ol>
+      <div class="check">
+        <p class="chead"><span>The installer checks for</span><em>nothing changes if one is missing</em></p>
+        <ul>
+          <li><code>quickshell</code></li>
+          <li>Python with GObject</li>
+          <li><code>wl-clipboard</code></li>
+          <li><code>qt6-tools</code></li>
+          <li><code>spectacle</code></li>
+          <li><code>libnotify</code></li>
+        </ul>
+        <p class="cdone">All present. Ready to install.</p>
       </div>
     </div>
+    <p class="fine">Full requirements are in the <a href="https://github.com/Appaxaap/eidos#readme"><u>README</u></a>.</p>
   </section>
 
 </main>
