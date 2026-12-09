@@ -284,14 +284,20 @@ Item {
                     x: theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
                     StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
-                    StyledText {
-                        // With the weather on, the date is shorter and the city follows it.
-                        readonly property bool weatherShown: root.weather !== null && root.prefs.values.weather && root.weather.ready
-                        text: weatherShown ? Qt.formatDate(root.now, "ddd d MMM") + " · " + root.weather.place : Qt.formatDate(root.now, "ddd, d MMMM")
-                        width: Math.min(implicitWidth, 130)
-                        elide: Text.ElideRight
-                        color: theme.colors.secondaryText
-                        font.pixelSize: theme.typography.caption
+                    StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+                    // The city has a line of its own, so a long name is not squeezed beside the date.
+                    Row {
+                        visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
+                        spacing: 3
+                        Glyph { anchors.verticalCenter: parent.verticalCenter; code: "location_on"; size: 12; color: theme.colors.accent }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: Math.min(implicitWidth, 112)
+                            elide: Text.ElideRight
+                            text: root.weather ? root.weather.place : ""
+                            color: theme.colors.secondaryText
+                            font.pixelSize: theme.typography.caption
+                        }
                     }
                 }
                 // The weather fills the right side of the card.
