@@ -522,6 +522,7 @@ Scope {
                         brightness: root.brightnessService
                         notifications: root.notificationService
                         prefs: root.prefsService
+                        weather: weatherData
                         now: root.now
                         onPageRequested: page => page === "screenshot" ? root.takeScreenshot() : root.show(page)
                         onDismissed: root.show("idle")
