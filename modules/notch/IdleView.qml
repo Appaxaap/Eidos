@@ -8,6 +8,12 @@ Item {
     id: root
     property var player: null
     property int pending: 0
+    // What apps are busy with, as a ring or, on the bar, a thin bar.
+    property var progress: null
+    readonly property bool showProgress: part !== "media" && progress !== null && progress.count > 0
+    readonly property bool overProgress: showProgress && progressHover.hovered
+    readonly property Item progressItem: progressRow
+    signal progressClicked()
     property date now: new Date()
     required property var workspaces
     required property var prefs
@@ -19,7 +25,7 @@ Item {
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: overProgress || micHover.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -40,6 +46,57 @@ Item {
         anchors.centerIn: parent
         height: parent.height
         spacing: theme.spacing.md
+
+        // Apps at work: rings in the notch and island, a thin bar on the bar.
+        Item {
+            id: progressRow
+            readonly property bool thin: root.prefs.style === "bar"
+            readonly property var first: root.progress && root.progress.count > 0 ? root.progress.tasks[0] : null
+            visible: root.showProgress
+            anchors.verticalCenter: parent.verticalCenter
+            width: thin ? thinRow.width : rings.width
+            height: 26
+            HoverHandler { id: progressHover }
+            MouseArea { anchors.fill: parent; anchors.margins: -4; cursorShape: Qt.PointingHandCursor; onClicked: root.progressClicked() }
+            Row {
+                id: rings
+                visible: !progressRow.thin
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 4
+                Repeater {
+                    model: root.progress ? Math.min(2, root.progress.count) : 0
+                    ProgressRing {
+                        required property int index
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18; height: 18
+                        value: root.progress.tasks[index] ? root.progress.tasks[index].value : 0
+                    }
+                }
+                StyledText {
+                    visible: root.progress && root.progress.count > 2
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "+" + (root.progress ? root.progress.count - 2 : 0)
+                    color: theme.colors.accent
+                    font.pixelSize: theme.typography.caption
+                    font.weight: Font.DemiBold
+                }
+            }
+            Row {
+                id: thinRow
+                visible: progressRow.thin
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.progress && root.progress.count > 1 ? "download" : progressRow.first ? progressRow.first.icon : "download"; size: 14; color: theme.colors.accent }
+                ProgressBar { anchors.verticalCenter: parent.verticalCenter; width: 64; height: 4; value: root.progress ? root.progress.average : 0 }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: !root.progress ? "" : root.progress.count > 1 ? root.progress.count + " tasks" : root.progress.average >= 0 ? Math.round(root.progress.average * 100) + "%" : ""
+                    color: theme.colors.accent
+                    font.pixelSize: theme.typography.caption
+                    font.weight: Font.DemiBold
+                }
+            }
+        }
 
         // An app is using the microphone: click the name to go to it.
         Rectangle {

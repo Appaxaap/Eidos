@@ -19,9 +19,10 @@ Scope {
     // Opened by a shortcut: take the keyboard so that Escape closes it.
     property bool keyboard: false
     // Cards that open by hovering and close again soon after leaving.
-    readonly property bool hovering: view === "home" || view === "media" || view === "app"
+    readonly property bool hovering: view === "home" || view === "media" || view === "app" || view === "progress"
     // The pointer is on what opened the card.
     readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock) || (view === "app" && bar.overApp)
+        || (view === "progress" && (barred ? bar.overProgress : idleView.overProgress))
     onPlayerChanged: if (!player && view === "media") show("idle")
     readonly property var pages: ["launcher", "home", "controls", "calendar", "power"]
     property date now: new Date()
@@ -82,6 +83,7 @@ Scope {
     readonly property var prefsService: prefs
     readonly property var updatesService: updates
     readonly property var activeAppService: activeApp
+    readonly property var progressService: progress
     readonly property var workspacesService: workspaces
     readonly property var statsService: systemStats
     readonly property var audioService: audio
@@ -151,6 +153,12 @@ Scope {
             || root.barred && prefs.values.monitorBar)
     }
     Updates { id: updates }
+    Progress { id: progress }
+    // Nothing left to show: the card goes.
+    Connections {
+        target: progress
+        function onCountChanged() { if (progress.count === 0 && root.view === "progress") root.show("idle") }
+    }
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
@@ -185,6 +193,16 @@ Scope {
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
+        }
+    }
+    Timer {
+        id: progressTimer
+        interval: 250
+        onTriggered: {
+            if (!prefs.values.hoverOpen || progress.count === 0 || !(root.mode === "idle" || root.hovering && root.view !== "progress")) return
+            if (root.barred ? !bar.overProgress : !idleView.overProgress) return
+            root.anchorX = root.barred ? bar.progressX() : -1
+            root.show("progress")
         }
     }
     Timer {
@@ -238,6 +256,7 @@ Scope {
         function app3(): void { root.openPinned(2) }
         function app4(): void { root.openPinned(3) }
         function appmenu(): void { if (activeApp.app) root.toggle("app") }
+        function progress(): void { if (root.progressService.count > 0) root.toggle("progress") }
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }
         function battery(): void { root.toggle("battery") }
@@ -341,8 +360,13 @@ Scope {
             audio: audio
             player: root.player
             pending: notifications.count
+            progress: root.progressService
             now: root.now
             openView: root.view
+            onOverProgressChanged: {
+                if (overProgress) { leaveTimer.stop(); progressTimer.restart() }
+                else { progressTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
+            }
             stats: systemStats
             appIcon: activeApp.icon
             appWindows: activeApp.windows.length
@@ -395,9 +419,10 @@ Scope {
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastPage.item
-                : root.mode === "app" ? appPage.item : null
+                : root.mode === "app" ? appPage.item
+                : root.mode === "progress" ? progressPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
-                calendar: 336, power: 404, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
+                calendar: 336, power: 404, progress: 400, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -458,6 +483,12 @@ Scope {
                     prefs: prefs
                     player: root.player
                     pending: notifications.count
+                    progress: root.progressService
+                    onProgressClicked: root.fromBar("progress", -1)
+                    onOverProgressChanged: {
+                        if (root.barred) return
+                        if (overProgress) progressTimer.restart(); else progressTimer.stop()
+                    }
                     enabled: root.mode === "idle"
                     width: parent.width
                     height: theme.notch.idleHeight
@@ -526,6 +557,12 @@ Scope {
                         prefs: root.prefsService
                         onDismissed: root.show("idle")
                     }
+                }
+                LazyPage {
+                    id: progressPage
+                    width: 400 - theme.spacing.lg * 2
+                    open: root.mode === "progress"
+                    sourceComponent: ProgressView { progress: root.progressService }
                 }
                 LazyPage {
                     id: appPage

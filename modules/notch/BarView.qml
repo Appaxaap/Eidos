@@ -17,6 +17,7 @@ Item {
     required property var stats
     property var player: null
     property int pending: 0
+    property var progress: null
     property string appIcon: ""
     property int appWindows: 0
     // The pointer rests on the app's icon: its windows may show, under appX().
@@ -30,6 +31,9 @@ Item {
     readonly property IdleView playerArea: spread ? music : middle
     readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
     function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
+    // The pointer rests on the progress display: its card may open, under progressX().
+    readonly property bool overProgress: spread ? statusPart.overProgress : middle.overProgress
+    function progressX() { const item = spread ? statusPart.progressItem : middle.progressItem; return item.mapToItem(root, item.width / 2, 0).x }
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var battery: UPower.displayDevice
@@ -61,7 +65,9 @@ Item {
         microphone: root.microphone
         player: root.player
         pending: root.pending
+        progress: root.progress
         now: root.now
+        onProgressClicked: root.pageRequested("progress", root.progressX())
         HoverHandler { id: middleHover }
     }
 
@@ -169,7 +175,10 @@ Item {
 
         // Microphone in use and waiting notifications.
         IdleView {
+            id: statusPart
             part: "status"
+            progress: root.progress
+            onProgressClicked: root.pageRequested("progress", root.progressX())
             width: implicitWidth
             height: parent.height
             prefs: root.prefs
