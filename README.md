@@ -51,7 +51,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **App menu** with search, calculator, KDE settings search and four pinned apps
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
-- **App progress:** any program can show a task in the notch, island or bar (a [short guide](docs/PROGRESS.md) with examples for many languages)
+- **App progress:** any program can show a task in the notch, island or bar (apps that show progress on a dock appear on their own; a [short guide](docs/PROGRESS.md) for developers)
 - **Clipboard history** and **emoji picker**
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
@@ -273,17 +273,20 @@ Colours, spacing, corner radius, text sizes and animation timings live in [`ui/T
 
 ## Show your app's progress
 
-Building an app that copies, downloads or exports something? It can show its progress in the notch, island or bar, in any language, with no library: run the `eidos-progress` command, or send one line of JSON to a local socket.
+Building an app that copies, downloads or exports something? It can show its progress in the notch, island or bar, in any language.
+
+- **Standard way (recommended):** send the Unity launcher signal that Linux docks and taskbars already use. One signal works in Eidos, KDE, GNOME and others. Apps that already send it (many browsers and file managers) show up in Eidos by themselves.
+- **Simple way:** the `eidos-progress` command, or one line of JSON to a socket, for a custom title and detail line. Try it with `eidos-progress demo`.
 
 ```bash
 eidos-progress set backup --title "Backing up" --percent 40
 eidos-progress done backup
 ```
 
-Try it on your own screen with `eidos-progress demo`. Examples for Rust, Python, Go, C, Node, Tauri and shell (and how to do it in any other language) are in the **[full guide](docs/PROGRESS.md)**. Turn it off in Settings, under *Show or hide*.
+Examples for Python, Rust, Go, C, Node, Tauri and shell are in the **[full guide](docs/PROGRESS.md)**. Turn it off in Settings, under *Show or hide*.
 
 > [!NOTE]
-> Progress is shown by Eidos itself. If Eidos is not installed (or you uninstall it), your app still runs normally and its progress is simply not shown.
+> Progress is shown by Eidos itself. If Eidos is not installed (or you uninstall it), your app still runs normally and the progress is simply not shown by Eidos.
 
 ## Use the design in your own project
 
