@@ -275,7 +275,7 @@ Colours, spacing, corner radius, text sizes and animation timings live in [`ui/T
 
 Building an app that copies, downloads or exports something? It can show its progress in the notch, island or bar, in any language.
 
-- **Standard way (recommended):** send the Unity launcher signal that Linux docks and taskbars already use. One signal works in Eidos, KDE, GNOME and others. Apps that already send it (many browsers and file managers) show up in Eidos by themselves.
+- **Standard way (recommended):** send the Unity launcher signal that Linux docks and taskbars already use. One signal works in Eidos, KDE, GNOME and others. Apps that already send it show up in Eidos by themselves, but not every app does (Brave, Zen and GNOME Files do not).
 - **Simple way:** the `eidos-progress` command, or one line of JSON to a socket, for a custom title and detail line. Try it with `eidos-progress demo`.
 
 ```bash

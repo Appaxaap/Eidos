@@ -16,7 +16,7 @@ What it looks like:
 Apps on Linux already have a standard way to show progress on a dock or taskbar: the **Unity launcher signal** (`com.canonical.Unity.LauncherEntry`). Eidos listens to it, so:
 
 - **Add it once and it works everywhere:** Eidos, KDE's taskbar, the GNOME dock and others. Your users do not need Eidos.
-- **Apps that already send it** (many browsers and file managers show download progress this way) appear in Eidos with no work from their developers.
+- **Apps that already send it** appear in Eidos with no work from their developers. Not every app does: on the developer's own computer, Brave, Zen (Firefox) and GNOME Files sent nothing, so do not count on it for those.
 
 Your app needs a `.desktop` file (the entry that makes it appear in an app menu). The signal names the app by it, for example `application://myapp.desktop`. Send `progress` (0 to 1) and `progress-visible` (`true` while working, `false` when finished):
 
