@@ -19,14 +19,8 @@ function count(b) {
   (function f(t) { const p = clamp((t - t0) / dur), e = 1 - Math.pow(1 - p, 4); b.textContent = pre + (to * e).toFixed(dec) + suf; if (p < 1) requestAnimationFrame(f); })(t0);
 }
 
-/* ---------- navbar: full bar, shrinks to a floating pill, hides on the way down ---------- */
+/* ---------- navbar: fixed at the top ---------- */
 const nav = $("#nav");
-let lastY = 0;
-function navScroll() {
-  nav.classList.toggle("hide", scrollY > 500 && scrollY > lastY + 2);
-  if (scrollY < lastY - 2) nav.classList.remove("hide");
-  lastY = scrollY;
-}
 const links = $$("#links a");
 const slide = document.createElement("i"); slide.className = "slide"; $("#links").prepend(slide);
 const park = a => { if (!a) { slide.style.opacity = 0; return; } slide.style.width = a.offsetWidth + "px"; slide.style.transform = `translateX(${a.offsetLeft}px)`; slide.style.opacity = 1; };
@@ -41,7 +35,6 @@ const prog = $("#progress"), stage = $("#stage");
 function onScroll() {
   const max = document.documentElement.scrollHeight - innerHeight;
   prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-  navScroll();
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
