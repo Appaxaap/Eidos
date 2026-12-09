@@ -425,5 +425,9 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .lost p{margin-top:14px;color:var(--mut);max-width:420px}
 .lost .btn{margin-top:28px}
 
-/* no divider above sections */
+/* no divider above sections; navbar GitHub is an icon */
 .sec{border-top:0}
+.nav .gh{padding:0;width:38px;height:38px;justify-content:center}
+.nav .gh svg{width:18px;height:18px;transition:none}
+.nav .gh:hover svg{transform:none}
+.nav .gh::after{display:none}
