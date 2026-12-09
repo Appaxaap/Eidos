@@ -9,7 +9,7 @@ What it looks like:
 - A task that is done shows **Done** for a moment and goes away. A task that has not been updated for two minutes is dropped, so a crashed program never leaves one behind.
 
 > [!NOTE]
-> **This only works while Eidos is installed and running.** The progress area is part of the shell, not of your app or of Linux. If someone uses your app without Eidos, or after they uninstall it, nothing shows and nothing breaks: your app's messages are quietly ignored. Never make your app depend on it.
+> **Eidos shows progress only while it is installed and running.** If someone uses your app without Eidos, or after they uninstall it, Eidos shows nothing and your app keeps working normally. Never make your app depend on it.
 
 ## The standard way (recommended)
 
