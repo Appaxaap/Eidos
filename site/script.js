@@ -27,9 +27,6 @@ function navScroll() {
   if (scrollY < lastY - 2) nav.classList.remove("hide");
   lastY = scrollY;
 }
-const clock = $("#clock");
-const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); };
-tick(); setInterval(tick, 10000);
 const links = $$("#links a");
 const slide = document.createElement("i"); slide.className = "slide"; $("#links").prepend(slide);
 const park = a => { if (!a) { slide.style.opacity = 0; return; } slide.style.width = a.offsetWidth + "px"; slide.style.transform = `translateX(${a.offsetLeft}px)`; slide.style.opacity = 1; };
