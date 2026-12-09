@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/style.css?v=20261210h">
+<link rel="stylesheet" href="/style.css?v=20261210j">
 </head>
 <body class="page docs">
 <header class="nav" id="nav">
@@ -21,7 +21,7 @@
 </header>
 <div class="dd">
   <aside class="side">
-    <details class="otp"><summary>Contents</summary><nav aria-label="Contents"></nav></details>
+    <details class="otp"><summary>Contents<em></em></summary><div class="prog"><i></i></div><nav aria-label="Contents"></nav></details>
     <div class="sg"><h4>Documents</h4><a href="/terms.html" aria-current="page">Terms and Conditions</a><a href="/privacy.html">Privacy Policy</a></div>
     <div class="sg"><h4>Source</h4><a href="https://github.com/Appaxaap/eidos/blob/master/LICENSE">Licence (GPL-3.0-or-later)</a><a href="https://github.com/Appaxaap/eidos">Repository</a><a href="https://github.com/Appaxaap/eidos/commits/master/site/terms.html">Change history</a></div>
     <button class="prn" type="button">Print or save as PDF</button>
@@ -35,6 +35,7 @@
     </header>
     <div class="pb">
       <aside class="sum"><b>Plain-language summary <i>(not part of the terms)</i></b><p>Eidos is free software under the GPL. It comes with no warranty. The installer changes files and settings on your computer, so back up your configuration first. You are responsible for how you use it.</p></aside>
+      <section class="plate" aria-label="What the installer changes"><div class="ph"><b>Installer footprint</b><em>Everything below is reversed by <code>scripts/uninstall.sh</code></em></div><ul class="ft"><li><code>~/.config/quickshell/eidos</code><span>The shell itself</span></li><li><code>~/.config/systemd/user/eidos.service</code><span>Starts Eidos when you log in</span></li><li><code>KDE shortcuts</code><span>Windows key, Windows + V, Print Screen</span></li><li><code>KWin scripts and Alt + Tab layouts</code><span>The overview and the two switchers</span></li><li><code>~/.local/share/plasma/shells</code><span>The lock screen package</span></li><li><code>~/.local/share/applications</code><span>Launcher entries the shortcuts use</span></li><li><code>Portal and font settings</code><span>One portal file and one emoji font file</span></li><li><code>KDE&rsquo;s password prompt</code><span>Replaced by the Eidos box only if you switch it on</span><em>optional</em></li></ul></section>
       <section class="cl" id="introduction">
 <h2>Introduction and acceptance</h2>
 <ol class="cs">
@@ -205,8 +206,8 @@
     <a class="fup" href="#top" aria-label="Back to top">&#8593;</a>
   </div>
 </footer>
-<script src="/footer.js?v=20261210h"></script>
-<script src="/doc.js?v=20261210h"></script>
-<script src="/menu.js?v=20261210h"></script>
+<script src="/footer.js?v=20261210j"></script>
+<script src="/doc.js?v=20261210j"></script>
+<script src="/menu.js?v=20261210j"></script>
 </body>
 </html>
