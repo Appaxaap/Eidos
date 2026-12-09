@@ -475,3 +475,49 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 html.lenis,html.lenis body{height:auto}
 .lenis.lenis-smooth{scroll-behavior:auto!important}
 .lenis.lenis-stopped{overflow:hidden}
+
+/* features: animated scenes, same cards as Looks */
+.feats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.xp{position:absolute;left:12%;right:12%;top:16%;bottom:16%;background:#0a0a0a;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:9px;color:#f5f5f5;box-shadow:0 10px 24px rgba(0,0,0,.14)}
+.xp b{font-weight:500;font-size:clamp(14px,1.7vw,20px);letter-spacing:-.02em}
+.xp span{font-size:clamp(9px,.95vw,11.5px);color:#9a9a9a}
+.xtg{display:flex;gap:6px}.xtg i{flex:1;height:16px;border-radius:9px;background:#2c2c2c;animation:xt 6s var(--ease) infinite}
+.xtg i:nth-child(2){animation-delay:-1.5s}.xtg i:nth-child(3){animation-delay:-3s}.xtg i:nth-child(4){animation-delay:-4.5s}
+@keyframes xt{0%,15%{background:#2c2c2c}25%,65%{background:#f5f5f5}75%,100%{background:#2c2c2c}}
+.xsl{height:6px;border-radius:4px;background:#2c2c2c;overflow:hidden}
+.xsl u{display:block;height:100%;background:#f5f5f5;border-radius:4px;width:30%;animation:xs 5s var(--ease) infinite}
+.xsl u.b{animation-delay:-2.5s}
+@keyframes xs{0%,100%{width:25%}50%{width:82%}}
+.xlk{align-items:center;text-align:center;gap:3px}.xlk b{font-size:clamp(20px,2.8vw,32px)}
+.xpw{display:flex;gap:6px;margin-top:8px;background:#1f1f1f;border-radius:12px;padding:7px 12px}
+.xpw s{width:6px;height:6px;border-radius:50%;background:#f5f5f5;opacity:0;animation:xd 5s infinite}
+.xpw s:nth-child(2){animation-delay:.25s}.xpw s:nth-child(3){animation-delay:.5s}.xpw s:nth-child(4){animation-delay:.75s}.xpw s:nth-child(5){animation-delay:1s}
+@keyframes xd{0%,8%{opacity:0;transform:scale(.4)}14%,70%{opacity:1;transform:none}80%,100%{opacity:0}}
+.xtm{flex-direction:row;align-items:center;justify-content:center;gap:16px}
+.xtm svg{width:clamp(48px,6.5vw,76px);transform:rotate(-90deg)}
+.xtm circle{fill:none;stroke-width:5}.xtm .t{stroke:#2c2c2c}
+.xtm .r{stroke:#f5f5f5;stroke-linecap:round;stroke-dasharray:1;animation:xr 6s linear infinite}
+@keyframes xr{0%{stroke-dashoffset:1}90%,100%{stroke-dashoffset:0}}
+.xtm div{display:flex;flex-direction:column}
+.xhm{flex-direction:row;align-items:center;justify-content:space-between}
+.xhm div:first-child{display:flex;flex-direction:column;gap:2px}.xhm b{font-size:clamp(20px,2.8vw,32px)}
+.xeq{display:flex;align-items:flex-end;gap:4px;height:30px}
+.xeq i{width:5px;height:100%;border-radius:3px;background:#f5f5f5;transform-origin:bottom;animation:xe 1.2s ease-in-out infinite}
+.xeq i:nth-child(2){animation-delay:-.4s}.xeq i:nth-child(3){animation-delay:-.8s}.xeq i:nth-child(4){animation-delay:-.2s}
+@keyframes xe{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}
+.xmn span,.xcl span{display:block;height:11px;border-radius:6px;background:#1f1f1f}
+.xmn span:nth-of-type(1){width:70%}.xmn span:nth-of-type(2){width:85%}.xmn span:nth-of-type(3){width:55%}
+.xmn .h{animation:xh 6s infinite}
+@keyframes xh{0%,35%{background:#1f1f1f}45%,80%{background:#f5f5f5}90%,100%{background:#1f1f1f}}
+.xsr{background:#1f1f1f;border-radius:10px;padding:6px 10px;font-size:clamp(10px,1.1vw,13px);color:#f5f5f5}
+.xsr em{font-style:normal;display:inline-block;overflow:hidden;white-space:nowrap;vertical-align:bottom;border-right:1.5px solid #f5f5f5;width:0;animation:xy 6s steps(4) infinite}
+@keyframes xy{0%{width:0}30%,90%{width:4ch}100%{width:0}}
+.xcl span:nth-of-type(1){width:80%}.xcl span:nth-of-type(2){width:60%}.xcl span:nth-of-type(3){width:72%}
+.xcl .n{background:#f5f5f5;animation:xn 5s var(--ease) infinite}
+@keyframes xn{0%,10%{opacity:0;transform:translateY(-10px)}25%,85%{opacity:1;transform:none}100%{opacity:0}}
+.xem{display:flex;gap:6px;margin-top:2px}.xem i{width:12px;height:12px;border-radius:50%;background:#4a4a4a}
+.xem i:nth-child(2){background:#7a7a7a}.xem i:nth-child(4){background:#bdbdbd}
+.feats .shape:nth-child(n) .screen *{animation-delay:0s}
+.feats .shape:nth-child(2) .screen *{animation-delay:-.6s}.feats .shape:nth-child(3) .screen *{animation-delay:-1.2s}
+@media (max-width:900px){.feats{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.feats *{animation:none!important}.xpw s{opacity:1}}
