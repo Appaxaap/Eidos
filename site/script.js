@@ -10,7 +10,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.target.matches(".nums")) $$("b", e.target).forEach(count);
   io.unobserve(e.target);
 }), { threshold: .15 });
-$$(".sec > *, .tile, .keys li, .nums div").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });
+$$(".sec > *, .tile, .keys li, .nums>div").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums>div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });
 
 function count(b) {
   const to = +b.dataset.to, dec = +(b.dataset.dec || 0), pre = b.dataset.pre || "", suf = b.dataset.suf || "";
@@ -71,3 +71,6 @@ const lk = $("#links"), sld = $("#slider");
 function slideTo(a) { if (!a) { sld.classList.remove("show"); return; } sld.style.width = a.offsetWidth + "px"; sld.style.transform = `translateX(${a.offsetLeft}px)`; sld.classList.add("show"); }
 $$("#links a").forEach(a => { a.addEventListener("pointerenter", () => slideTo(a)); a.addEventListener("focus", () => slideTo(a)); });
 lk.addEventListener("pointerleave", () => sld.classList.remove("show"));
+
+/* feed each gauge its value as a CSS variable */
+$$("[data-p]").forEach(el => { el.style.setProperty("--p", el.dataset.p); el.style.setProperty("--o", (113.1 * (1 - el.dataset.p)).toFixed(2)); });
