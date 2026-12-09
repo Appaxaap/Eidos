@@ -312,3 +312,16 @@ body{counter-reset:sec}.sec{counter-increment:sec}
 .bento .tile .cap{padding-top:22px}
 .pipe b::after{content:"";width:9px;height:9px;border-radius:50%;background:#fff}
 
+/* buttons: colour flips and an arrow slides in */
+.btn::before,.nav .gh::before,.cp::before{display:none}
+.btn,.cp{transition:background .3s,color .3s,border-color .3s,gap .35s var(--ease)}
+.btn::after,.cp::after{content:"\2192";display:inline-block;max-width:0;opacity:0;overflow:hidden;margin-left:-8px;transition:max-width .4s var(--ease),opacity .3s,margin .4s var(--ease)}
+.cp::after{margin-left:-6px}
+.btn:hover::after,.cp:hover::after{max-width:1.4em;opacity:1;margin-left:0}
+.btn:not(.solid):hover{background:var(--ink);border-color:var(--ink);color:#fff}
+.btn.solid:hover{background:var(--s1);border-color:var(--ink);color:var(--ink)}
+.cp{display:inline-flex;align-items:center;gap:6px}
+.cp:hover{background:var(--ink);color:#fff}
+.nav .gh{transition:background .3s,color .3s}
+.nav .gh:hover{background:#3a3a3a;color:#fff}
+
