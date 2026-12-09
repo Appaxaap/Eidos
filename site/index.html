@@ -4,14 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Eidos: a calm shell for KDE Plasma</title>
-<meta name="description" content="Eidos is a Quickshell desktop shell for KDE Plasma 6 with a notch, island or bar, quick settings, timer, lock screens and more. Small and fast.">
-<meta name="theme-color" content="#fafafa">
+<meta name="description" content="Eidos is a Quickshell desktop shell for KDE Plasma 6 with a notch, island or bar, quick settings, timer, lock screens and more.">
+<meta name="theme-color" content="#f2f0ed">
 <meta property="og:title" content="Eidos: your desktop, given form">
 <meta property="og:description" content="A calm, minimal shell for KDE Plasma 6.">
 <meta property="og:image" content="img/banner.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%23dc93aa'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="style.css">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
 </head>
 <body>
 <div class="bar" id="progress" aria-hidden="true"></div>
@@ -31,138 +32,91 @@
     </nav>
   </div>
 </header>
-
 <main id="top">
+
   <section class="hero">
-    <span class="tag"><i></i>Free and open source</span>
-    <div class="txt">
-      <span class="chip"><i></i>For KDE Plasma 6 · Wayland</span>
-      <h1>Your desktop, <em>given form</em></h1>
+    <p class="kicker">For KDE Plasma 6 · Wayland</p>
+    <h1>Your desktop,<br>given <mark>form.</mark></h1>
+    <div class="hero-row">
       <p class="lead">A calm shell that lives in a notch, an island or a bar. Quick settings, timer, lock screens and more, in about 120 MB.</p>
       <div class="cta"><a class="btn solid" href="#install">Install Eidos</a><a class="btn" href="https://github.com/Appaxaap/eidos">View on GitHub</a></div>
-      <p class="note" style="margin-top:14px">GPL-3.0. No account. No card.</p>
     </div>
-    <div class="shot" id="shot"><img src="img/desktop.png" alt="Eidos on a real desktop" width="1600" height="600"></div>
+    <figure class="stage" id="stage"><img src="img/desktop.png" alt="Eidos on a real desktop" width="1600" height="600"></figure>
   </section>
 
-  <section id="features" class="feat up">
-    <div class="txt">
-      <span class="chip"><i></i>01 / Looks</span>
-      <h2>Three looks, <em>one shell</em></h2>
-      <p>Pick a notch, an island or a bar. The shell changes shape, everything else stays the same.</p>
-      <div class="tabs" role="tablist"><button class="on" data-img="notch">Notch</button><button data-img="island">Island</button><button data-img="bar">Bar</button></div>
-    </div>
-    <div class="panel"><img id="look" src="img/notch.png" alt="The notch look" width="1200" height="400"></div>
-  </section>
-
-  <section class="feat rev up">
-    <div class="txt">
-      <span class="chip"><i style="background:#8a6bd1"></i>02 / Quick settings</span>
-      <h2>Everything <em>one key away</em></h2>
-      <p>Wi-Fi, Bluetooth, Focus, Night Light, brightness and volume, with your notifications beside them.</p>
-      <div class="tags"><span class="chip">Wi-Fi</span><span class="chip">Bluetooth</span><span class="chip">Focus</span><span class="chip">Night Light</span><span class="chip">Brightness</span></div>
-    </div>
-    <div class="panel b"><img src="img/quick-settings.png" alt="Quick settings" width="800" height="420"></div>
-  </section>
-
-  <section class="feat up">
-    <div class="txt">
-      <span class="chip"><i style="background:#2fd08a"></i>03 / Lock screen</span>
-      <h2>Two lock screens, <em>one calm</em></h2>
-      <p>Classic or Island, with a password box that matches. Eidos can also ask for your password when a program needs it.</p>
-      <div class="tags"><span class="chip">Classic</span><span class="chip">Island</span><span class="chip">Password prompt</span></div>
-    </div>
-    <div class="panel c"><img src="img/lock-island.png" alt="The island lock screen" width="960" height="540"></div>
-  </section>
-
-  <section class="dark up" id="keys">
-    <h2>Also on <em>your keyboard</em></h2>
-    <div class="core"><img src="img/timer.png" alt="The timer" width="520" height="300"></div>
-    <span class="fl" style="left:9%;top:30%"><kbd>Win</kbd> App menu</span>
-    <span class="fl" style="right:9%;top:28%;--dl:-2s"><kbd>Win + N</kbd> Quick settings</span>
-    <span class="fl" style="left:6%;bottom:24%;--dl:-4s"><kbd>Win + V</kbd> Clipboard</span>
-    <span class="fl" style="right:7%;bottom:26%;--dl:-1s"><kbd>Win + Shift + T</kbd> Timer</span>
-    <span class="fl" style="left:34%;bottom:9%;--dl:-3s"><kbd>Win + Shift + W</kbd> Wallpapers</span>
-  </section>
-
-  <section class="sec" id="more">
-    <div class="head up"><div><span class="chip"><i></i>Works with</span><h2>Plays well with <em>what you run</em></h2></div><p>Eidos runs as a normal user service on top of your Plasma session, so it needs very little.</p></div>
-    <div class="cards up">
-      <article class="card big"><b>120<span style="font-size:.4em;letter-spacing:-.02em"> MB</span></b><h3>Whole shell, idle</h3><p>About 1% of one core and 0.3 s to start.</p></article>
-      <article class="card"><span class="ic">K</span><h3>KDE Plasma 6</h3><p>Built for the current Plasma release.</p></article>
-      <article class="card"><span class="ic">W</span><h3>Wayland</h3><p>Made for Wayland sessions.</p></article>
-      <article class="card"><span class="ic">Q</span><h3>Quickshell</h3><p>Written in QML and hot reloads as you edit.</p></article>
-      <article class="card"><span class="ic">S</span><h3>systemd</h3><p>Starts as <code>eidos.service</code>.</p></article>
-      <article class="card pink"><h3>No account, no ads</h3><p>The only network call is weather, and it is off by default.</p></article>
+  <section id="looks" class="sec">
+    <div class="split">
+      <div class="side">
+        <p class="kicker">Looks</p>
+        <h2>One shell,<br>three shapes.</h2>
+        <p class="sub" id="lookText">A notch that hangs from the top and opens when you need it.</p>
+        <div class="tabs" role="tablist"><button class="on" data-img="notch" data-t="A notch that hangs from the top and opens when you need it.">Notch</button><button data-img="island" data-t="A floating island that sits clear of the edge.">Island</button><button data-img="bar" data-t="A slim bar, for when you like things in a row.">Bar</button></div>
+      </div>
+      <div class="well"><img id="look" src="img/notch.png" alt="The notch look" width="1200" height="400"></div>
     </div>
   </section>
 
-  <section class="sec">
-    <div class="head up"><div><span class="chip"><i style="background:#f6de5b"></i>Everything else</span><h2>Nine more <em>small tools</em></h2></div><p>Each one opens fast and closes fast.</p></div>
-    <div class="cards c3 up">
-      <article class="card"><span class="ic">01</span><h3>App menu</h3><p>Search apps, do sums, find KDE settings, pin four favourites.</p><div><kbd>Win</kbd></div></article>
-      <article class="card"><span class="ic">02</span><h3>Timer</h3><p>A ring in the bar, and a chime when time is up.</p></article>
-      <article class="card"><span class="ic">03</span><h3>Clipboard</h3><p>Searchable history.</p><div><kbd>Win</kbd><kbd>V</kbd></div></article>
-      <article class="card"><span class="ic">04</span><h3>Emoji</h3><p>A picker that stays out of the way.</p></article>
-      <article class="card"><span class="ic">05</span><h3>Wallpapers</h3><p>A carousel of your pictures. The look follows the one you pick.</p></article>
-      <article class="card"><span class="ic">06</span><h3>Screenshots</h3><p>Drag an area, then copy, save, edit, or copy the text in it. Recording too.</p></article>
-      <article class="card"><span class="ic">07</span><h3>Alt+Tab</h3><p>Cards or a drop-down switcher, with a close button on each window.</p></article>
-      <article class="card"><span class="ic">08</span><h3>Weather</h3><p>Your city on the Home card from Open-Meteo. Off by default.</p></article>
-      <article class="card"><span class="ic">09</span><h3>Power menu</h3><p>Lock, sleep, restart and shut down in one place.</p></article>
+  <section id="features" class="sec">
+    <p class="kicker">Features</p>
+    <h2>Everything one key away.</h2>
+    <div class="bento">
+      <article class="tile t7 a"><div class="cap"><h3>Quick settings</h3><p>Wi-Fi, Bluetooth, Focus, Night Light, brightness and volume, with your notifications beside them.</p></div><img src="img/quick-settings.png" alt="Quick settings" width="800" height="420" loading="lazy"></article>
+      <article class="tile t5 b"><div class="cap"><h3>Two lock screens</h3><p>Classic or Island, with a matching password box.</p></div><img src="img/lock-island.png" alt="Island lock screen" width="960" height="540" loading="lazy"></article>
+      <article class="tile t4 c"><div class="cap"><h3>Timer and stopwatch</h3><p>A ring in the bar, and a chime when time is up.</p></div><img src="img/timer.png" alt="Timer" width="520" height="300" loading="lazy"></article>
+      <article class="tile t8 a"><div class="cap"><h3>Home</h3><p>The time, your next event, the weather and what is playing, on one card.</p></div><img src="img/home.png" alt="Home card" width="680" height="180" loading="lazy"></article>
+      <article class="tile t6 b"><div class="cap"><h3>App menu</h3><p>Search apps, do sums, find KDE settings, pin four favourites.</p></div><img src="img/app-menu.png" alt="App menu" loading="lazy"></article>
+      <article class="tile t6 c"><div class="cap"><h3>Clipboard</h3><p>A searchable history, and an emoji picker that stays out of the way.</p></div><img src="img/clipboard.png" alt="Clipboard" loading="lazy"></article>
     </div>
+    <p class="more">And also <b>wallpapers</b> that set the look, <b>screenshots</b> with copy-text and recording, <b>Alt+Tab</b> cards, an optional <b>weather</b> card, and a <b>power menu</b>.</p>
   </section>
 
-  <section class="sec" id="looks">
-    <div class="head up"><div><span class="chip"><i></i>Gallery</span><h2>See it <em>for real</em></h2></div><p>Real screenshots from a real desktop. Drag to scroll.</p></div>
-    <div class="rail up" id="rail">
-      <figure><img src="img/home.png" alt="Home card" loading="lazy"><figcaption>Home</figcaption></figure>
-      <figure><img src="img/timer.png" alt="Timer" loading="lazy"><figcaption>Timer</figcaption></figure>
-      <figure><img src="img/quick-settings.png" alt="Quick settings" loading="lazy"><figcaption>Quick settings</figcaption></figure>
-      <figure><img src="img/lock-island.png" alt="Island lock screen" loading="lazy"><figcaption>Island lock</figcaption></figure>
-      <figure><img src="img/settings.png" alt="Settings" loading="lazy"><figcaption>Settings</figcaption></figure>
-      <figure><img src="img/app-menu.png" alt="App menu" loading="lazy"><figcaption>App menu</figcaption></figure>
-      <figure><img src="img/clipboard.png" alt="Clipboard" loading="lazy"><figcaption>Clipboard</figcaption></figure>
-      <figure><img src="img/player.png" alt="Media player" loading="lazy"><figcaption>Player</figcaption></figure>
-      <figure><img src="img/power.png" alt="Power menu" loading="lazy"><figcaption>Power</figcaption></figure>
-    </div>
+  <section id="keys" class="sec">
+    <p class="kicker">Keys</p>
+    <h2>Learn five shortcuts.</h2>
+    <ul class="keys">
+      <li><span><kbd>Win</kbd></span><b>App menu</b></li>
+      <li><span><kbd>Win</kbd><kbd>N</kbd></span><b>Quick settings</b></li>
+      <li><span><kbd>Win</kbd><kbd>V</kbd></span><b>Clipboard</b></li>
+      <li><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>T</kbd></span><b>Timer</b></li>
+      <li><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>W</kbd></span><b>Wallpapers</b></li>
+    </ul>
   </section>
 
-  <section class="sec inst" id="install">
-    <div class="up">
-      <span class="chip"><i></i>Install</span>
-      <h2>Ready in <em>a minute</em></h2>
-      <p>The installer checks everything first and changes nothing if something is missing.</p>
-      <p class="fine">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#readme"><u>full list</u></a>.</p>
+  <section id="light" class="sec">
+    <p class="kicker">Speed</p>
+    <h2>Small on purpose.</h2>
+    <div class="nums">
+      <div><b data-to="120" data-suf=" MB">0</b><span>memory, whole shell</span></div>
+      <div><b data-to="1" data-pre="~" data-suf="%">0</b><span>of one core, idle</span></div>
+      <div><b data-to="0.3" data-dec="1" data-suf=" s">0</b><span>to start</span></div>
+      <div><b data-to="99.98" data-dec="2" data-suf="%">0</b><span>frames within 8 ms</span></div>
     </div>
-    <div class="term up">
-      <div class="bar2"><i></i><i></i><i></i><button id="copy">Copy</button></div>
+    <p class="fine">Measured on one laptop, idle. Your numbers will differ a little.</p>
+  </section>
+
+  <section id="install" class="sec">
+    <div class="split">
+      <div class="side">
+        <p class="kicker">Install</p>
+        <h2>Ready in a minute.</h2>
+        <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
+        <p class="fine">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#readme"><u>full list</u></a>.</p>
+      </div>
+      <div class="term">
+        <div class="bar2"><i></i><i></i><i></i><button id="copy">Copy</button></div>
 <pre id="cmd">git clone https://github.com/Appaxaap/eidos.git
 cd eidos
 bash scripts/install.sh
 systemctl --user start eidos.service</pre>
+      </div>
     </div>
   </section>
 
-  <section class="sec faq up">
-    <span class="chip"><i></i>Good to know</span>
-    <h2 style="font-size:clamp(36px,4.6vw,64px);margin:16px 0 26px">Questions, <em>answered</em></h2>
-    <details><summary>Which desktops does it run on?</summary><p>KDE Plasma 6 on Wayland. That is what it is built and tested on.</p></details>
-    <details><summary>Is it free?</summary><p>Yes. Eidos is open source under GPL-3.0-or-later.</p></details>
-    <details><summary>Does it send my data anywhere?</summary><p>No account and no tracking. If you turn weather on, it asks Open-Meteo for your city's forecast. Weather is off by default.</p></details>
-    <details><summary>How does it start?</summary><p>As a systemd user service called <code>eidos.service</code>. Start it once and it comes back at every login.</p></details>
-  </section>
-
-  </main>
+</main>
 <footer>
   <a class="brand" href="#top"><i></i>Eidos <small>(Greek εἶδος: form, shape)</small></a>
-  <nav>
-    <a href="https://github.com/Appaxaap/eidos">GitHub</a>
-    <a href="https://github.com/Appaxaap/eidos/releases">Releases</a>
-    <a href="https://quickshell.org">Quickshell</a>
-    <span>GPL-3.0-or-later</span>
-  </nav>
+  <nav><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://quickshell.org">Quickshell</a><span>GPL-3.0-or-later</span></nav>
 </footer>
-
 <script type="module" src="script.js"></script>
 </body>
 </html>
