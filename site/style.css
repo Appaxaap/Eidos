@@ -452,3 +452,22 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .tri{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}
 .stp code{font-size:13px;word-break:normal;overflow-wrap:anywhere}
 @media(max-width:900px){.tri{grid-template-columns:1fr}}
+
+/* engineering page */
+.eng{max-width:1180px;margin:0 auto;padding:150px 24px 40px}
+.ehead h1{font-size:clamp(48px,8vw,104px);margin-top:10px}
+.ehead .lead{margin-top:26px;font-size:20px;line-height:1.5;max-width:720px;color:#3a3638}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.toc a{padding:9px 18px;border-radius:999px;border:1px solid var(--rule);background:#fff;font-size:14.5px;transition:background .3s,color .3s,border-color .3s}
+.toc a:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.es{padding-top:110px;scroll-margin-top:30px}
+.es h2{margin-top:8px}
+.es .sub{max-width:720px}
+.es code{font:500 14px ui-monospace,monospace;background:var(--plate);border-radius:6px;padding:1px 6px}
+.src{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px}
+.src span{font:500 12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-right:6px}
+.src a{font:500 13px ui-monospace,monospace;padding:6px 12px;border:1px solid var(--rule);border-radius:999px;background:#fff;transition:background .3s,color .3s,border-color .3s}
+.src a:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.deep{display:inline-flex;align-items:center;gap:8px;margin-top:26px;font-weight:500;font-size:15.5px;padding:11px 20px;border-radius:999px;border:1px solid var(--ink);transition:background .3s,color .3s}
+.deep::after{content:"\2192";transition:transform .4s var(--ease)}
+.deep:hover{background:var(--ink);color:#fff}.deep:hover::after{transform:translateX(4px)}
