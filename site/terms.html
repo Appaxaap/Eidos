@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/style.css?v=20261210j">
+<link rel="stylesheet" href="/style.css?v=20261210l">
 </head>
 <body class="page docs">
 <header class="nav" id="nav">
@@ -20,22 +20,18 @@
   </div>
 </header>
 <div class="dd">
-  <aside class="side">
-    <details class="otp"><summary>Contents<em></em></summary><div class="prog"><i></i></div><nav aria-label="Contents"></nav></details>
-    <div class="sg"><h4>Documents</h4><a href="/terms.html" aria-current="page">Terms and Conditions</a><a href="/privacy.html">Privacy Policy</a></div>
-    <div class="sg"><h4>Source</h4><a href="https://github.com/Appaxaap/eidos/blob/master/LICENSE">Licence (GPL-3.0-or-later)</a><a href="https://github.com/Appaxaap/eidos">Repository</a><a href="https://github.com/Appaxaap/eidos/commits/master/site/terms.html">Change history</a></div>
-    <button class="prn" type="button">Print or save as PDF</button>
-  </aside>
+  <div class="dbar"><nav class="tabs" aria-label="Documents"><a href="/terms.html" aria-current="page">Terms and Conditions</a><a href="/privacy.html">Privacy Policy</a></nav><span class="now"></span><button class="prn" type="button">Print</button><i class="prog"><b></b></i></div>
   <main class="art paper">
+    <div class="sheet">
     <header class="dh">
       <div class="org"><span>Eidos</span><span>Legal document</span></div>
       <h1>Terms and Conditions</h1>
       <p class="sub">The terms that apply when you install or use the Eidos desktop shell and this website.</p>
       <dl class="ctl"><dt>Document</dt><dd>Terms and Conditions</dd><dt>Version</dt><dd>2.0</dd><dt>Effective</dt><dd>10 December 2026</dd><dt>Applies to</dt><dd>The Eidos desktop shell and this website</dd><dt>Maintainers</dt><dd>The Eidos project, <a href="https://github.com/Appaxaap/eidos">github.com/Appaxaap/eidos</a></dd><dt>Licence</dt><dd>GNU GPL v3 or later</dd><dt>Contact</dt><dd><a href="https://github.com/Appaxaap/eidos/issues">GitHub issues</a></dd></dl>
     </header>
+    <nav class="toc" aria-label="Contents"><h2>Contents</h2><ol></ol></nav>
     <div class="pb">
       <aside class="sum"><b>Plain-language summary <i>(not part of the terms)</i></b><p>Eidos is free software under the GPL. It comes with no warranty. The installer changes files and settings on your computer, so back up your configuration first. You are responsible for how you use it.</p></aside>
-      <section class="plate" aria-label="What the installer changes"><div class="ph"><b>Installer footprint</b><em>Everything below is reversed by <code>scripts/uninstall.sh</code></em></div><ul class="ft"><li><code>~/.config/quickshell/eidos</code><span>The shell itself</span></li><li><code>~/.config/systemd/user/eidos.service</code><span>Starts Eidos when you log in</span></li><li><code>KDE shortcuts</code><span>Windows key, Windows + V, Print Screen</span></li><li><code>KWin scripts and Alt + Tab layouts</code><span>The overview and the two switchers</span></li><li><code>~/.local/share/plasma/shells</code><span>The lock screen package</span></li><li><code>~/.local/share/applications</code><span>Launcher entries the shortcuts use</span></li><li><code>Portal and font settings</code><span>One portal file and one emoji font file</span></li><li><code>KDE&rsquo;s password prompt</code><span>Replaced by the Eidos box only if you switch it on</span><em>optional</em></li></ul></section>
       <section class="cl" id="introduction">
 <h2>Introduction and acceptance</h2>
 <ol class="cs">
@@ -180,8 +176,10 @@
 <li class="blk"><div class="tw"><table class="dt"><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead><tbody><tr><td data-l="Version">2.0</td><td data-l="Date">10 December 2026</td><td data-l="Change">Complete rewrite as a full terms and conditions document: definitions, installation changes, responsibilities, liability, third-party software, contributions and general terms.</td></tr><tr><td data-l="Version">1.0</td><td data-l="Date">9 December 2026</td><td data-l="Change">First publication.</td></tr></tbody></table></div></li>
 </ol>
 </section>
+      <section class="sched"><h2>Schedule 1 <span>Installer footprint</span></h2><p>Items the installer creates or changes. All of them are reversed by <code>scripts/uninstall.sh</code>.</p><div class="tw"><table class="dt"><thead><tr><th>Item</th><th>Purpose</th><th>Applied</th></tr></thead><tbody><tr><td><code>~/.config/quickshell/eidos</code></td><td>The shell itself</td><td>Always</td></tr><tr><td><code>~/.config/systemd/user/eidos.service</code></td><td>Starts Eidos when you log in</td><td>Always</td></tr><tr><td><code>KDE shortcuts</code></td><td>Windows key, Windows + V, Print Screen</td><td>Always</td></tr><tr><td><code>KWin scripts and Alt + Tab layouts</code></td><td>The overview and the two switchers</td><td>Always</td></tr><tr><td><code>~/.local/share/plasma/shells</code></td><td>The lock screen package</td><td>Always</td></tr><tr><td><code>~/.local/share/applications</code></td><td>Launcher entries the shortcuts use</td><td>Always</td></tr><tr><td><code>Portal and font settings</code></td><td>One portal file and one emoji font file</td><td>Always</td></tr><tr><td><code>KDE&rsquo;s password prompt</code></td><td>Replaced by the Eidos box only if you switch it on</td><td>Optional</td></tr></tbody></table></div></section>
     </div>
-    <p class="dend">End of document</p>
+    <div class="dend"><p>End of Terms and Conditions</p><div class="sig"><span>Version 2.0</span><span>Effective 10 December 2026</span><span>The Eidos project</span></div></div>
+    </div>
   </main>
   <nav class="pn" aria-label="Documents"><span></span><a class="next" href="/privacy.html"><span>Next document</span><b>Privacy Policy</b></a></nav>
 </div>
@@ -206,8 +204,8 @@
     <a class="fup" href="#top" aria-label="Back to top">&#8593;</a>
   </div>
 </footer>
-<script src="/footer.js?v=20261210j"></script>
-<script src="/doc.js?v=20261210j"></script>
-<script src="/menu.js?v=20261210j"></script>
+<script src="/footer.js?v=20261210l"></script>
+<script src="/doc.js?v=20261210l"></script>
+<script src="/menu.js?v=20261210l"></script>
 </body>
 </html>

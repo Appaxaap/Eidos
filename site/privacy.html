@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/style.css?v=20261210j">
+<link rel="stylesheet" href="/style.css?v=20261210l">
 </head>
 <body class="page docs">
 <header class="nav" id="nav">
@@ -20,22 +20,18 @@
   </div>
 </header>
 <div class="dd">
-  <aside class="side">
-    <details class="otp"><summary>Contents<em></em></summary><div class="prog"><i></i></div><nav aria-label="Contents"></nav></details>
-    <div class="sg"><h4>Documents</h4><a href="/terms.html">Terms and Conditions</a><a href="/privacy.html" aria-current="page">Privacy Policy</a></div>
-    <div class="sg"><h4>Source</h4><a href="https://github.com/Appaxaap/eidos/blob/master/LICENSE">Licence (GPL-3.0-or-later)</a><a href="https://github.com/Appaxaap/eidos">Repository</a><a href="https://github.com/Appaxaap/eidos/commits/master/site/privacy.html">Change history</a></div>
-    <button class="prn" type="button">Print or save as PDF</button>
-  </aside>
+  <div class="dbar"><nav class="tabs" aria-label="Documents"><a href="/terms.html">Terms and Conditions</a><a href="/privacy.html" aria-current="page">Privacy Policy</a></nav><span class="now"></span><button class="prn" type="button">Print</button><i class="prog"><b></b></i></div>
   <main class="art paper">
+    <div class="sheet">
     <header class="dh">
       <div class="org"><span>Eidos</span><span>Legal document</span></div>
       <h1>Privacy Policy</h1>
       <p class="sub">What the Eidos desktop shell and this website do and do not collect, store and share.</p>
       <dl class="ctl"><dt>Document</dt><dd>Privacy Policy</dd><dt>Version</dt><dd>2.0</dd><dt>Effective</dt><dd>10 December 2026</dd><dt>Applies to</dt><dd>The Eidos desktop shell and this website</dd><dt>Maintainers</dt><dd>The Eidos project, <a href="https://github.com/Appaxaap/eidos">github.com/Appaxaap/eidos</a></dd><dt>Licence</dt><dd>GNU GPL v3 or later</dd><dt>Contact</dt><dd><a href="https://github.com/Appaxaap/eidos/issues">GitHub issues</a></dd></dl>
     </header>
+    <nav class="toc" aria-label="Contents"><h2>Contents</h2><ol></ol></nav>
     <div class="pb">
       <aside class="sum"><b>Plain-language summary <i>(not part of the policy)</i></b><p>Eidos does not collect, send or sell your data. It keeps a few things on your own computer, such as clipboard history and settings, and makes one optional network request for weather, which is off by default. This website sets no cookies and runs no analytics, but it loads a font from Google and is hosted on Vercel.</p></aside>
-      <section class="plate dmap" aria-label="Where your data goes"><div class="ph"><b>Data map</b><em>The Maintainers receive none of it</em></div><div class="mp"><div><h3>Stays on your computer</h3><ul><li><b>Clipboard history</b><span>24 hours, unless pinned</span></li><li><b>Settings</b><span>Until you remove them</span></li><li><b>Colour cache</b><span>Until you clear it</span></li><li><b>Screenshots</b><span>Only the ones you save</span></li><li><b>Passwords</b><span>Handled by the system, never kept by Eidos</span></li></ul></div><div><h3>Leaves your computer</h3><ul><li><b>Weather city</b><span>To Open-Meteo, only if you turn weather on</span><em>optional</em></li><li><b>Font request</b><span>To Google Fonts, when the website loads</span><em>website</em></li><li><b>Page request</b><span>To Vercel, which hosts the website</span><em>website</em></li></ul></div></div></section>
       <section class="cl" id="introduction">
 <h2>Introduction and scope</h2>
 <ol class="cs">
@@ -174,8 +170,10 @@
 <li class="blk"><div class="tw"><table class="dt"><thead><tr><th>Version</th><th>Date</th><th>Change</th></tr></thead><tbody><tr><td data-l="Version">2.0</td><td data-l="Date">10 December 2026</td><td data-l="Change">Complete rewrite as a full privacy policy: local data table, network connections, passwords, website providers, retention, security, rights and international transfers.</td></tr><tr><td data-l="Version">1.0</td><td data-l="Date">9 December 2026</td><td data-l="Change">First publication.</td></tr></tbody></table></div></li>
 </ol>
 </section>
+      <section class="sched"><h2>Schedule 1 <span>Data map</span></h2><p>Where each kind of information goes. The Maintainers receive none of it.</p><div class="tw"><table class="dt"><thead><tr><th>Information</th><th>Detail</th><th>Where it goes</th></tr></thead><tbody><tr><td>Clipboard history</td><td>24 hours, unless pinned</td><td>Stays on your computer</td></tr><tr><td>Settings</td><td>Until you remove them</td><td>Stays on your computer</td></tr><tr><td>Colour cache</td><td>Until you clear it</td><td>Stays on your computer</td></tr><tr><td>Screenshots</td><td>Only the ones you save</td><td>Stays on your computer</td></tr><tr><td>Passwords</td><td>Handled by the system, never kept by Eidos</td><td>Stays on your computer</td></tr><tr><td>Weather city</td><td>To Open-Meteo, only if you turn weather on</td><td>Leaves your computer (optional)</td></tr><tr><td>Font request</td><td>To Google Fonts, when the website loads</td><td>Leaves your computer (website)</td></tr><tr><td>Page request</td><td>To Vercel, which hosts the website</td><td>Leaves your computer (website)</td></tr></tbody></table></div></section>
     </div>
-    <p class="dend">End of document</p>
+    <div class="dend"><p>End of Privacy Policy</p><div class="sig"><span>Version 2.0</span><span>Effective 10 December 2026</span><span>The Eidos project</span></div></div>
+    </div>
   </main>
   <nav class="pn" aria-label="Documents"><a class="prev" href="/terms.html"><span>Previous document</span><b>Terms and Conditions</b></a><span></span></nav>
 </div>
@@ -200,8 +198,8 @@
     <a class="fup" href="#top" aria-label="Back to top">&#8593;</a>
   </div>
 </footer>
-<script src="/footer.js?v=20261210j"></script>
-<script src="/doc.js?v=20261210j"></script>
-<script src="/menu.js?v=20261210j"></script>
+<script src="/footer.js?v=20261210l"></script>
+<script src="/doc.js?v=20261210l"></script>
+<script src="/menu.js?v=20261210l"></script>
 </body>
 </html>
