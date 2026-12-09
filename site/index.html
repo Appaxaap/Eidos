@@ -159,29 +159,22 @@
   </section>
 
   <section id="install" class="sec">
-    <p class="kicker">Install</p>
-    <h2>Three commands.</h2>
-    <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
-    <div class="inst">
-      <ol class="steps">
-        <li><b>01</b><div><h3>Get the code</h3><code>git clone https://github.com/Appaxaap/eidos.git</code></div><button class="cp" data-c="git clone https://github.com/Appaxaap/eidos.git">Copy</button></li>
-        <li><b>02</b><div><h3>Run the installer</h3><code>cd eidos &amp;&amp; bash scripts/install.sh</code></div><button class="cp" data-c="cd eidos &amp;&amp; bash scripts/install.sh">Copy</button></li>
-        <li><b>03</b><div><h3>Start it</h3><code>systemctl --user start eidos.service</code></div><button class="cp" data-c="systemctl --user start eidos.service">Copy</button></li>
-      </ol>
-      <div class="check">
-        <p class="chead"><span>The installer checks for</span><em>nothing changes if one is missing</em></p>
-        <ul>
-          <li><code>quickshell</code></li>
-          <li>Python with GObject</li>
-          <li><code>wl-clipboard</code></li>
-          <li><code>qt6-tools</code></li>
-          <li><code>spectacle</code></li>
-          <li><code>libnotify</code></li>
-        </ul>
-        <p class="cdone">All present. Ready to install.</p>
+    <div class="split">
+      <div class="side">
+        <p class="kicker">Install</p>
+        <h2>Ready in a minute.</h2>
+        <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
+      </div>
+      <div class="deck">
+        <div class="cmds">
+          <div class="cmd"><code><i>$</i> git clone https://github.com/Appaxaap/eidos.git</code><button class="cp" data-c="git clone https://github.com/Appaxaap/eidos.git">Copy</button></div>
+          <div class="cmd"><code><i>$</i> cd eidos &amp;&amp; bash scripts/install.sh</code><button class="cp" data-c="cd eidos &amp;&amp; bash scripts/install.sh">Copy</button></div>
+          <div class="cmd"><code><i>$</i> systemctl --user start eidos.service<span class="caret"></span></code><button class="cp" data-c="systemctl --user start eidos.service">Copy</button></div>
+        </div>
+        <p class="needs"><span>Needs</span><u>quickshell</u><u>Python with GObject</u><u>wl-clipboard</u><u>qt6-tools</u><u>spectacle</u><u>libnotify</u></p>
+        <p class="fine">Full requirements are in the <a href="https://github.com/Appaxaap/eidos#readme"><u>README</u></a>.</p>
       </div>
     </div>
-    <p class="fine">Full requirements are in the <a href="https://github.com/Appaxaap/eidos#readme"><u>README</u></a>.</p>
   </section>
 
 </main>
