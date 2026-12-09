@@ -8,6 +8,7 @@ FloatingWindow {
     id: window
     required property var prefs
     required property var notifications
+    property var weather: null
     signal dismissed()
     readonly property bool focused: stage.Window.active
     property int page: 0
@@ -69,6 +70,9 @@ FloatingWindow {
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
             { key: "reserveSpace", icon: "window", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
+        { title: "Weather", icon: "partly_cloudy_day", about: "The temperature in the Home card. Only the city name is sent, to Open-Meteo. Nothing is sent while this is off.", cityKey: "weatherCity", options: [
+            { key: "weather", icon: "partly_cloudy_day", label: "Show the weather", hint: "In the Home card, beside the clock" },
+            { key: "weatherFahrenheit", icon: "partly_cloudy_day", label: "Use Fahrenheit", hint: "Off shows Celsius" } ] },
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "About", icon: "person", about: "", options: [] }
@@ -716,6 +720,48 @@ FloatingWindow {
                         Line { name: "Quickshell"; value: "Runs Eidos" }
                         Line { name: "Material Symbols"; value: "Google, Apache 2.0" }
                         Line { name: "Google Sans Flex font"; value: "Open Font License" }
+                    }
+                }
+
+                // The city, typed here.
+                Rectangle {
+                    visible: !!window.current.cityKey && !window.searching
+                    width: parent.width
+                    height: 62 + (cityNote.text !== "" ? 22 : 0)
+                    radius: 20
+                    color: theme.colors.card
+                    Rectangle {
+                        x: theme.spacing.md; y: 12
+                        width: parent.width - theme.spacing.md * 2
+                        height: 38
+                        radius: 19
+                        color: theme.colors.notchRaised
+                        border.width: city.activeFocus ? 1 : 0
+                        border.color: theme.colors.accent
+                        Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: "location_on"; size: 18; color: theme.colors.secondaryText }
+                        TextInput {
+                            id: city
+                            x: 38; width: parent.width - 52
+                            anchors.verticalCenter: parent.verticalCenter
+                            clip: true
+                            text: window.prefs.values.weatherCity
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.status
+                            font.family: Fonts.text
+                            selectionColor: theme.colors.accent
+                            onTextEdited: window.prefs.values.weatherCity = text
+                            Keys.onEscapePressed: window.dismissed()
+                            StyledText { visible: city.text === "" && !city.activeFocus; text: "Your city, for example Berlin"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
+                        }
+                    }
+                    StyledText {
+                        id: cityNote
+                        x: theme.spacing.md + 6; y: 56
+                        text: !window.weather || !window.prefs.values.weather || window.prefs.values.weatherCity.trim() === "" ? ""
+                            : window.weather.problem !== "" ? window.weather.problem
+                            : window.weather.ready ? "Found " + window.weather.place + ", " + window.weather.degrees + window.weather.unit : "Looking…"
+                        color: theme.colors.secondaryText
+                        font.pixelSize: theme.typography.caption
                     }
                 }
 

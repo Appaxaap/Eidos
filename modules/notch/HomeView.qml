@@ -10,6 +10,7 @@ Item {
     property date now: new Date()
     required property var workspaces
     required property var prefs
+    property var weather: null
     signal pageRequested(string page)
     implicitHeight: 108
     Theme { id: theme }
@@ -20,6 +21,18 @@ Item {
         spacing: 2
         StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
         StyledText { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
+        Row {
+            visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
+            spacing: 5
+            topPadding: 2
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.weather ? root.weather.kind.icon : "cloud"; size: 16; color: theme.colors.accent }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                text: root.weather ? root.weather.degrees + root.weather.unit + "  " + root.weather.kind.text + " · " + root.weather.place : ""
+                color: theme.colors.secondaryText
+                font.pixelSize: theme.typography.status
+            }
+        }
     }
     MouseArea {
         width: 200; height: parent.height

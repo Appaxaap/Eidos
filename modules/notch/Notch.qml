@@ -132,6 +132,7 @@ Scope {
         SettingsWindow {
             prefs: root.preferences
             notifications: root.notificationService
+            weather: weatherData
             onDismissed: root.settingsOpen = false
         }
     }
@@ -153,6 +154,7 @@ Scope {
             || root.barred && prefs.values.monitorBar)
     }
     Updates { id: updates }
+    Weather { id: weatherData; prefs: prefs }
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
@@ -500,6 +502,7 @@ Scope {
                         now: root.now
                         workspaces: root.workspacesService
                         prefs: root.prefsService
+                        weather: weatherData
                         onPageRequested: page => root.show(page)
                     }
                 }
