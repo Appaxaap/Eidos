@@ -28,6 +28,9 @@ function navScroll() {
   if (scrollY < lastY - 2) nav.classList.remove("hide");
   lastY = scrollY;
 }
+const clock = $("#clock");
+const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); };
+tick(); setInterval(tick, 10000);
 const links = $$("#links a");
 const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
 $$("main section[id]").forEach(x => so.observe(x));
