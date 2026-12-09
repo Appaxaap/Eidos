@@ -117,25 +117,12 @@ $("#copy").addEventListener("click", async e => {
 
 
 
-/* ---------- hero demo ---------- */
-const dn = $("#dnotch"), btns = $$("#scenes button"), order = ["idle", "home", "timer", "qs"];
-let cur = 0, auto = null, left = 589;
-function scene(i) {
-  cur = (i + order.length) % order.length;
-  dn.dataset.s = order[cur];
-  btns.forEach((b, k) => { b.classList.toggle("on", k === cur); const f = b.querySelector("i"); f.style.animation = "none"; void f.offsetWidth; f.style.animation = ""; });
+/* ---------- hero collage parallax ---------- */
+const col = $("#collage");
+if (!reduce) {
+  let tx = 0, ty = 0;
+  addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; col.style.setProperty("--px", tx.toFixed(3)); col.style.setProperty("--py", ty.toFixed(3)); }, { passive: true });
 }
-function play() { clearInterval(auto); if (!reduce) auto = setInterval(() => scene(cur + 1), 3600); }
-btns.forEach((b, k) => b.addEventListener("click", () => { scene(k); play(); }));
-$("#demo").addEventListener("click", () => { scene(cur + 1); play(); });
-const dc = $("#dclock"), dt = $("#dtime"), db = $("#dbar");
-setInterval(() => {
-  const d = new Date(); dc.textContent = t12(d); $("#dbig").textContent = t12(d);
-  left = left > 0 ? left - 1 : 589;
-  dt.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
-  db.style.width = (left / 600 * 100) + "%";
-}, 1000);
-play();
 
 /* sliding highlight under the nav links */
 const lk = $("#links"), sld = $("#slider");
