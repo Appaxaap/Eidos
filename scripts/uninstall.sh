@@ -21,6 +21,7 @@ if [ -e "$config/systemd/user/eidos.service" ]; then
     rm -f "$config/systemd/user/eidos.service"
 fi
 command -v qs >/dev/null && qs kill -p "$target" >/dev/null 2>&1
+[ "$(readlink "$HOME/.local/bin/eidos-progress" 2>/dev/null)" = "$target/scripts/eidos-progress" ] && rm -f "$HOME/.local/bin/eidos-progress"
 
 # Shortcuts: only if ours are there, so KDE's keys are not reset for nothing.
 if [ -e "$data/applications/eidos-key-launcher.desktop" ]; then

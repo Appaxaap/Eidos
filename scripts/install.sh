@@ -12,6 +12,8 @@ bash "$source/scripts/check-requirements.sh"
 
 mkdir -p "$target" "$units"
 cp -r "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
+# So that other programs can show their progress: `eidos-progress`.
+mkdir -p "$HOME/.local/bin" && ln -sf "$target/scripts/eidos-progress" "$HOME/.local/bin/eidos-progress"
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 

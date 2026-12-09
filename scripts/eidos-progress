@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Show what a program is busy with in Eidos: the notch, island or bar.
+
+  eidos-progress set ID [--title T] [--detail D] [--value 0..1] [--percent 0..100] [--icon NAME]
+  eidos-progress done ID
+  eidos-progress remove ID
+  eidos-progress demo
+
+Leave --value out when the total is not known. See docs/PROGRESS.md.
+"""
+import argparse, json, os, socket, subprocess, sys
+
+path = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "eidos-progress.sock")
+
+def send(message):
+    try:
+        with socket.socket(socket.AF_UNIX) as s:
+            s.settimeout(2)
+            s.connect(path)
+            s.sendall((json.dumps(message) + "\n").encode())
+    except OSError:
+        sys.exit("Eidos is not running (no socket at %s)." % path)
+
+parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+sub = parser.add_subparsers(dest="command", required=True)
+s = sub.add_parser("set"); s.add_argument("id")
+s.add_argument("--title"); s.add_argument("--detail"); s.add_argument("--icon")
+s.add_argument("--value", type=float); s.add_argument("--percent", type=float)
+for name in ("done", "remove"): sub.add_parser(name).add_argument("id")
+sub.add_parser("demo")
+a = parser.parse_args()
+
+if a.command == "demo":
+    eidos = os.path.join(os.environ.get("XDG_CONFIG_HOME", os.path.expanduser("~/.config")), "quickshell", "eidos")
+    sys.exit(subprocess.call(["qs", "-p", eidos, "ipc", "call", "progress", "demo"]))
+if a.command == "set":
+    message = {"id": a.id}
+    for key in ("title", "detail", "icon"):
+        if getattr(a, key) is not None: message[key] = getattr(a, key)
+    value = a.value if a.value is not None else a.percent / 100 if a.percent is not None else None
+    message["value"] = value   # null means the total is not known
+    send(message)
+else:
+    send({"id": a.id, "done": True} if a.command == "done" else {"id": a.id, "remove": True})
