@@ -663,3 +663,13 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
 @media(max-width:860px){
   .deep{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;margin-top:22px;padding:14px 20px;font-size:15px;text-wrap:balance}
 }
+
+/* looks on phones: swipe through the three shapes */
+@media(max-width:860px){
+  #looks .shapes{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:28px -20px 0;padding:0 20px 6px;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  #looks .shapes::-webkit-scrollbar{display:none}
+  #looks .shape{flex:0 0 82%;scroll-snap-align:start;padding:10px 10px 20px}
+  #looks .shape .tag{margin-top:14px}
+  #looks .shape p:not(.tag){font-size:14.5px}
+  #looks .shapes::after{content:"";flex:0 0 8px}
+}
