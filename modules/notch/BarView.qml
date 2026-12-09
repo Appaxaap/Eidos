@@ -32,8 +32,8 @@ Item {
     readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
     function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
     // The pointer rests on the progress display: its card may open, under progressX().
-    readonly property bool overProgress: spread ? statusPart.overProgress : middle.overProgress
-    function progressX() { const item = spread ? statusPart.progressItem : middle.progressItem; return item.mapToItem(root, item.width / 2, 0).x }
+    readonly property bool overProgress: spread ? progressPart.overProgress : middle.overProgress
+    function progressX() { const item = spread ? progressPart.progressItem : middle.progressItem; return item.mapToItem(root, item.width / 2, 0).x }
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
     readonly property var battery: UPower.displayDevice
@@ -147,6 +147,20 @@ Item {
             workspaces: root.workspaces
             microphone: root.microphone
             player: root.player
+            progress: root.progress
+        }
+        // In the middle, between the music and the clock.
+        IdleView {
+            id: progressPart
+            part: "progress"
+            visible: showProgress
+            width: implicitWidth
+            height: parent.height
+            prefs: root.prefs
+            workspaces: root.workspaces
+            microphone: root.microphone
+            progress: root.progress
+            onProgressClicked: root.pageRequested("progress", root.progressX())
         }
         Rectangle {
             visible: music.showMedia && clock.visible
@@ -175,10 +189,7 @@ Item {
 
         // Microphone in use and waiting notifications.
         IdleView {
-            id: statusPart
             part: "status"
-            progress: root.progress
-            onProgressClicked: root.pageRequested("progress", root.progressX())
             width: implicitWidth
             height: parent.height
             prefs: root.prefs

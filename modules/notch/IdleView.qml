@@ -10,7 +10,10 @@ Item {
     property int pending: 0
     // What apps are busy with, as a ring or, on the bar, a thin bar.
     property var progress: null
-    readonly property bool showProgress: part !== "media" && progress !== null && progress.count > 0
+    readonly property bool hasProgress: progress !== null && progress.count > 0
+    readonly property bool showProgress: (part === "" || part === "progress") && hasProgress
+    // While something is in progress, the player shrinks to its picture.
+    readonly property bool compact: showMedia && hasProgress
     readonly property bool overProgress: showProgress && progressHover.hovered
     readonly property Item progressItem: progressRow
     signal progressClicked()
@@ -21,7 +24,7 @@ Item {
     // The spread-out bar uses this in pieces: "media" in the middle, "status"
     // (microphone and notifications) on the right. Empty means everything.
     property string part: ""
-    readonly property bool showMedia: part !== "status" && prefs.values.media && player !== null
+    readonly property bool showMedia: (part === "" || part === "media") && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
@@ -30,7 +33,7 @@ Item {
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
     readonly property Item mediaItem: mediaRow
-    implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
+    implicitWidth: row.implicitWidth + (part === "progress" ? theme.spacing.xs : showMedia ? theme.spacing.md : theme.spacing.lg) * 2
     Theme { id: theme }
 
     component MediaButton: IconButton {
@@ -100,7 +103,7 @@ Item {
 
         // An app is using the microphone: click the name to go to it.
         Rectangle {
-            visible: root.part !== "media" && root.microphone.indicate
+            visible: (root.part === "" || root.part === "status") && root.microphone.indicate
             anchors.verticalCenter: parent.verticalCenter
             width: micRow.width + 4
             height: 26
@@ -155,7 +158,7 @@ Item {
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
             }
             StyledText {
-                visible: root.prefs.values.mediaTitle
+                visible: root.prefs.values.mediaTitle && !root.compact
                 anchors.verticalCenter: parent.verticalCenter
                 leftPadding: theme.spacing.xs
                 rightPadding: theme.spacing.xs
@@ -172,13 +175,13 @@ Item {
                     onClicked: if (root.player && root.player.canRaise) root.player.raise()
                 }
             }
-            MediaButton { visible: root.prefs.values.mediaButtons; code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
-            MediaButton { visible: root.prefs.values.mediaButtons; code: root.player && root.player.isPlaying ? "pause" : "play_arrow"; onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying() }
-            MediaButton { visible: root.prefs.values.mediaButtons; code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
+            MediaButton { visible: root.prefs.values.mediaButtons && !root.compact; code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
+            MediaButton { visible: root.prefs.values.mediaButtons && !root.compact; code: root.player && root.player.isPlaying ? "pause" : "play_arrow"; onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying() }
+            MediaButton { visible: root.prefs.values.mediaButtons && !root.compact; code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
         }
 
         Rectangle {
-            visible: root.showMedia && (root.showClock || root.showWorkspaces)
+            visible: root.showMedia && (root.showClock || root.showWorkspaces || root.showProgress)
             anchors.verticalCenter: parent.verticalCenter
             width: 1; height: 14
             color: theme.colors.notchHover
@@ -202,7 +205,7 @@ Item {
 
         // Something is waiting in the notification list.
         Row {
-            visible: root.part !== "media" && root.pending > 0 && root.prefs.values.notifications
+            visible: (root.part === "" || root.part === "status") && root.pending > 0 && root.prefs.values.notifications
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }
