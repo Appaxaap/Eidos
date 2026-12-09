@@ -391,3 +391,11 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 @keyframes dOpen{0%,26%{height:0}38%,66%{height:46%}78%,100%{height:0}}
 .shape:nth-child(2) .screen *{animation-delay:-2.3s}.shape:nth-child(3) .screen *{animation-delay:-4.6s}
 @media(max-width:860px){.shapes{grid-template-columns:1fr}}
+
+/* execution flow diagram */
+.fig .msg{font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round;opacity:0;transition:opacity .6s calc(var(--d)*.5s + .2s)}
+.fig .sub{font-size:10.5px;fill:var(--mut);paint-order:stroke;stroke:#fff;stroke-width:4px;opacity:0;transition:opacity .6s calc(var(--d)*.5s + .35s)}
+.fig.in .msg,.fig.in .sub{opacity:1}
+.fig .ln.life{stroke:var(--rule);stroke-width:1.2;transition:stroke-dashoffset 1.4s var(--ease)}
+.fig .ln.rt{stroke:var(--acc2)}
+#flow .ln:not(.life){transition:stroke-dashoffset .8s var(--ease) calc(var(--d)*.5s)}
