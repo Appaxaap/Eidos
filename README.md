@@ -282,6 +282,9 @@ eidos-progress done backup
 
 Try it on your own screen with `eidos-progress demo`. Examples for Rust, Tauri, Python and shell are in the **[full guide](docs/PROGRESS.md)**. Turn it off in Settings, under *Show or hide*.
 
+> [!NOTE]
+> Progress is shown by Eidos itself. If Eidos is not installed (or you uninstall it), your app still runs normally and its progress is simply not shown.
+
 ## Use the design in your own project
 
 You don't need to fork Eidos to use parts of it. The [`ui/`](ui) folder holds the design tokens, font, icons and components, and does not depend on the rest of the shell.
