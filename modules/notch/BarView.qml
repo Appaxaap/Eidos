@@ -166,7 +166,7 @@ Item {
         IdleView {
             id: timerChip
             part: "timer"
-            visible: showTimer
+            visible: timerShown
             width: implicitWidth
             height: parent.height
             prefs: root.prefs

@@ -11,6 +11,7 @@ Item {
     // The timer, so its progress shows while it counts down.
     property var keeper: null
     signal timerClicked()
+    readonly property bool timerShown: showTimer || timerBox.width > 0
     readonly property bool showTimer: (part === "" || part === "timer") && keeper !== null && keeper.timerStarted && !keeper.timerDone
     property date now: new Date()
     required property var workspaces
@@ -84,38 +85,63 @@ Item {
             }
         }
 
-        // A timer is counting down: time left, with a thin bar under it.
-        Rectangle {
-            visible: root.showTimer
+        // A timer is counting down: a ring around its icon and the time left.
+        // It grows in and out instead of popping.
+        Item {
+            id: timerBox
+            visible: root.showTimer || width > 0
             anchors.verticalCenter: parent.verticalCenter
-            width: timerRow.width + 16
             height: 26
-            radius: 13
-            color: timerHover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
-            opacity: root.keeper && root.keeper.timerRunning ? 1 : 0.6
-            HoverHandler { id: timerHover }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.timerClicked() }
-            Row {
-                id: timerRow
-                anchors.centerIn: parent
-                spacing: 5
-                Glyph { anchors.verticalCenter: parent.verticalCenter; code: "timer"; size: 13; color: theme.colors.accent }
-                StyledText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: root.keeper ? root.keeper.clock(root.keeper.timerLeft, true) : ""
-                    color: theme.colors.primaryText
-                    font.pixelSize: theme.typography.caption
-                    font.weight: Font.DemiBold
-                    font.features: { "tnum": 1 }
-                }
-            }
+            width: root.showTimer ? timerPill.width : 0
+            opacity: root.showTimer ? 1 : 0
+            clip: true
+            Behavior on width { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on opacity { NumberAnimation { duration: 200 } }
             Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 3
-                anchors.horizontalCenter: parent.horizontalCenter
-                height: 2; radius: 1
-                width: (parent.width - 20) * (root.keeper ? Math.min(1, root.keeper.timerLeft / root.keeper.timerSet) : 0)
-                color: theme.colors.accent
+                id: timerPill
+                width: timerRow.width + 18
+                height: 26
+                radius: 13
+                color: timerHover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
+                HoverHandler { id: timerHover }
+                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.timerClicked() }
+                Row {
+                    id: timerRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    opacity: root.keeper && root.keeper.timerRunning ? 1 : 0.6
+                    Item {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 18; height: 18
+                        Canvas {
+                            id: ring
+                            anchors.fill: parent
+                            readonly property real fraction: root.keeper ? Math.min(1, root.keeper.timerLeft / Math.max(1, root.keeper.timerSet)) : 0
+                            readonly property color tint: theme.colors.accent
+                            onFractionChanged: requestPaint()
+                            onTintChanged: requestPaint()
+                            onPaint: {
+                                const c = getContext("2d")
+                                c.reset()
+                                c.lineWidth = 2
+                                c.lineCap = "round"
+                                c.strokeStyle = Qt.rgba(1, 1, 1, 0.14)
+                                c.beginPath(); c.arc(9, 9, 7.5, 0, Math.PI * 2); c.stroke()
+                                c.strokeStyle = tint
+                                c.beginPath(); c.arc(9, 9, 7.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction); c.stroke()
+                            }
+                        }
+                        Glyph { anchors.centerIn: parent; code: "timer"; size: 9; color: theme.colors.primaryText }
+                    }
+                    StyledText {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: root.keeper ? root.keeper.clock(root.keeper.timerLeft, true) : ""
+                        color: theme.colors.primaryText
+                        font.pixelSize: theme.typography.caption
+                        font.weight: Font.DemiBold
+                        font.features: { "tnum": 1 }
+                    }
+                }
             }
         }
 
