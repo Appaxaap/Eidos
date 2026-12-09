@@ -51,6 +51,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **App menu** with search, calculator, KDE settings search and four pinned apps
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
+- **App progress:** any program can show a task in the notch, island or bar (a [short guide](docs/PROGRESS.md) with Rust, Tauri and Python examples)
 - **Clipboard history** and **emoji picker**
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
@@ -250,6 +251,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `search <text>` | open the app menu with a search typed in |
 | `app1` … `app4` | start a pinned app |
 | `style` | cycle notch, island, bar |
+| `progress` | open or close the app progress card |
 | `close` | close any panel |
 
 ## Configuration
