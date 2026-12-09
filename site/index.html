@@ -120,21 +120,25 @@
   <section id="stack" class="sec">
     <p class="kicker">Under the hood</p>
     <h2>From login to shell.</h2>
-    <ol class="pipe" id="pipe">
-      <li><b></b><h3>You log in</h3><p>A normal KDE Plasma 6 session on Wayland.</p></li>
-      <li><b></b><h3>systemd starts it</h3><p><code>eidos.service</code> runs as a user service.</p></li>
-      <li><b></b><h3>Quickshell loads QML</h3><p>No web view, no extra runtime.</p></li>
-      <li><b></b><h3>The shell appears</h3><p>Notch, island or bar, ready in about 0.3 s.</p></li>
-      <li><b></b><h3>Edit, and it reloads</h3><p>Change a file and the shell updates live.</p></li>
-    </ol>
-    <a class="deep" href="engineering.html#startup">See the full cutaway of what runs on what</a>
-    <div class="dirs">
-      <div><b>modules/</b><span>notch, island, bar, panels</span></div>
-      <div><b>services/</b><span>notifications, weather</span></div>
-      <div><b>ui/</b><span>shared components</span></div>
-      <div><b>scripts/</b><span>installer and helpers</span></div>
-      <div><b>sounds/</b><span>the timer chime</span></div>
+    <div class="hood">
+      <div class="hl" role="tablist">
+        <button class="hs on" type="button" data-i="1"><i></i><span><strong>You log in</strong><small>A normal KDE Plasma 6 session on Wayland.</small></span></button>
+        <button class="hs" type="button" data-i="2"><i></i><span><strong>systemd starts it</strong><small><code>eidos.service</code> runs as a user service.</small></span></button>
+        <button class="hs" type="button" data-i="3"><i></i><span><strong>Quickshell loads QML</strong><small>No web view, no extra runtime.</small></span></button>
+        <button class="hs" type="button" data-i="4"><i></i><span><strong>The shell appears</strong><small>Notch, island or bar, ready in about 0.3 s.</small></span></button>
+        <button class="hs" type="button" data-i="5"><i></i><span><strong>Edit, and it reloads</strong><small>Change a file and the shell updates live.</small></span></button>
+      </div>
+      <div class="tree" aria-label="Folders in the Eidos repository">
+        <p class="th">eidos/</p>
+        <div class="tn" data-s="3"><b>shell.qml</b><span>the entry point</span></div>
+        <div class="tn" data-s="4 5"><b>modules/</b><span>notch, island, bar, panels</span><em>notch/Notch.qml, BarView.qml, ClipboardView.qml</em></div>
+        <div class="tn" data-s="4"><b>services/</b><span>audio, brightness, notifications, weather</span><em>Audio.qml, Brightness.qml, Weather.qml</em></div>
+        <div class="tn" data-s="5"><b>ui/</b><span>shared components</span></div>
+        <div class="tn" data-s="1 2"><b>scripts/</b><span>installer and helpers</span><em>install.sh, eidos.sh, uninstall.sh</em></div>
+        <div class="tn" data-s=""><b>sounds/</b><span>the timer chime</span><em>chime.wav, marimba.wav</em></div>
+      </div>
     </div>
+    <a class="deep" href="engineering.html#startup">See the full cutaway of what runs on what</a>
   </section>
 
   <section id="light" class="sec">

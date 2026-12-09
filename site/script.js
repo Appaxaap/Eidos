@@ -72,3 +72,22 @@ const keyName = k => ({ meta: "win", os: "win" }[k.toLowerCase()] || k.toLowerCa
 
 /* feed each gauge its value as a CSS variable */
 $$("[data-p]").forEach(el => { el.style.setProperty("--p", el.dataset.p); el.style.setProperty("--o", (113.1 * (1 - el.dataset.p)).toFixed(2)); });
+
+// under the hood: login-to-shell steps light up the repo tree
+{
+  const hs = $$(".hs"), tn = $$(".tn"), hood = $(".hood");
+  let cur = 1, timer, hover = false;
+  const show = i => {
+    cur = i;
+    hs.forEach(b => b.classList.toggle("on", +b.dataset.i === i));
+    tn.forEach(n => n.classList.toggle("on", n.dataset.s.split(" ").includes(String(i))));
+  };
+  const stop = () => clearInterval(timer);
+  const run = () => { stop(); if (!reduce) timer = setInterval(() => { if (!hover) show(cur % hs.length + 1); }, 2600); };
+  hs.forEach(b => b.addEventListener("click", () => { show(+b.dataset.i); run(); }));
+  hood.addEventListener("pointerenter", () => hover = true); hood.addEventListener("pointerleave", () => hover = false);
+  show(1);
+  if (reduce) show(4);
+  else if ("IntersectionObserver" in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) run(); else stop(); }, { threshold: .2 }).observe(hood);
+  else run();
+}
