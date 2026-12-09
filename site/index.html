@@ -41,13 +41,36 @@
       <a class="pill solid" href="#install">Install Eidos</a>
       <a class="pill" href="https://github.com/Appaxaap/eidos">View on GitHub</a>
     </div>
-    <div class="scrollhint" aria-hidden="true"><span></span></div>
   </section>
 
   <section class="stage">
-    <div class="device" id="device">
-      <div class="glow"></div>
-      <img src="img/desktop.png" alt="Eidos on a desktop, with quick settings open from the bar" width="2400" height="900">
+    <div class="demo" id="demo">
+      <div class="wall"></div>
+      <div class="topbar"><span class="dotgrid"></span><span class="tb">CPU 14%  RAM 39%</span><span class="tb r">82%</span></div>
+      <div class="dnotch" id="dnotch" data-s="idle">
+        <div class="sc s-idle"><b id="dclock">16:06</b></div>
+        <div class="sc s-home">
+          <div><div class="big">15:36</div><div class="sub">Wednesday, December 9</div><div class="sub">35°C Cloudy</div></div>
+          <div class="np"><span>Nothing playing</span><i>♪</i></div>
+        </div>
+        <div class="sc s-timer">
+          <div class="seg"><u class="on">Timer</u><u>Stopwatch</u></div>
+          <div class="big" id="dtime">09:49</div>
+          <div class="prog"><em id="dbar"></em></div>
+          <div class="btns"><u>Reset</u><u class="on">Pause</u></div>
+        </div>
+        <div class="sc s-qs">
+          <div class="tiles"><div><i></i><span>Wi-Fi<small>Home Wi-Fi</small></span></div><div><i></i><span>Bluetooth<small>Headphones</small></span></div><div class="chip">Focus</div><div class="chip">Night</div></div>
+          <div class="sl"><em style="--h:70%"></em></div><div class="sl"><em style="--h:62%"></em></div>
+        </div>
+      </div>
+      <div class="hint">Click a scene</div>
+    </div>
+    <div class="scenes" id="scenes">
+      <button data-s="idle" class="on"><i></i>Idle</button>
+      <button data-s="home"><i></i>Home</button>
+      <button data-s="timer"><i></i>Timer</button>
+      <button data-s="qs"><i></i>Quick settings</button>
     </div>
   </section>
 

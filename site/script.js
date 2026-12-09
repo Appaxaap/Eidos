@@ -80,13 +80,7 @@ function onScroll() {
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-function deviceTilt() {
-  if (reduce) return;
-  const r = device.getBoundingClientRect();
-  const p = clamp(1 - (r.top - innerHeight * .15) / (innerHeight * .7));
-  const e = 1 - Math.pow(1 - p, 3);
-  device.style.transform = `rotateX(${lerp(18, 0, e) - my * 2}deg) rotateY(${mx * 2.2}deg) scale(${lerp(.92, 1, e)})`;
-}
+function deviceTilt() {}
 
 /* spotlight on cards */
 $$(".spot").forEach(c => c.addEventListener("pointermove", e => {
@@ -121,3 +115,23 @@ $("#copy").addEventListener("click", async e => {
 });
 
 
+
+/* ---------- hero demo ---------- */
+const dn = $("#dnotch"), btns = $$("#scenes button"), order = ["idle", "home", "timer", "qs"];
+let cur = 0, auto = null, left = 589;
+function scene(i) {
+  cur = (i + order.length) % order.length;
+  dn.dataset.s = order[cur];
+  btns.forEach((b, k) => { b.classList.toggle("on", k === cur); const f = b.querySelector("i"); f.style.animation = "none"; void f.offsetWidth; f.style.animation = ""; });
+}
+function play() { clearInterval(auto); if (!reduce) auto = setInterval(() => scene(cur + 1), 3600); }
+btns.forEach((b, k) => b.addEventListener("click", () => { scene(k); play(); }));
+$("#demo").addEventListener("click", () => { scene(cur + 1); play(); });
+const dc = $("#dclock"), dt = $("#dtime"), db = $("#dbar");
+setInterval(() => {
+  const d = new Date(); dc.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  left = left > 0 ? left - 1 : 589;
+  dt.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+  db.style.width = (left / 600 * 100) + "%";
+}, 1000);
+play();
