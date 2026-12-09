@@ -656,3 +656,10 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .nav.open .links{max-height:320px;opacity:1;padding:10px 0 6px;pointer-events:auto;animation:none}
   .nav .links a{padding:13px 16px;font-size:17px;border-radius:16px}
 }
+
+/* deep links: tight text, arrow never wraps away from it */
+.deep{line-height:1.3;text-align:left;max-width:100%}
+.deep::after{flex:none}
+@media(max-width:860px){
+  .deep{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;margin-top:22px;padding:14px 20px;font-size:15px;text-wrap:balance}
+}
