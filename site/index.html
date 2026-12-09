@@ -2,133 +2,135 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eidos: your desktop, given form</title>
-<meta name="description" content="Eidos is a desktop shell for KDE Plasma 6, built with Quickshell. Status, apps and system controls in one clean surface at the top of your screen. About 120 MB of memory.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eidos: a calm shell for KDE Plasma</title>
+<meta name="description" content="Eidos is a Quickshell desktop shell for KDE Plasma 6 with a notch, island or bar, quick settings, timer, lock screens and more. Small and fast.">
+<meta name="theme-color" content="#000000">
 <meta property="og:title" content="Eidos: your desktop, given form">
-<meta property="og:description" content="A desktop shell for KDE Plasma 6 (Wayland), built with Quickshell.">
+<meta property="og:description" content="A calm, minimal shell for KDE Plasma 6.">
 <meta property="og:image" content="img/banner.png">
-<meta name="theme-color" content="#08080a">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2308080a'/%3E%3Crect x='6' y='11' width='20' height='10' rx='5' fill='%23dc93aa'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='white'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 </head>
 <body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="bar" id="progress" aria-hidden="true"></div>
 
-<header class="nav">
-  <a class="brand" href="#top"><span class="mark"></span>Eidos</a>
+<header class="nav" id="nav">
+  <a class="brand" href="#top"><i></i>Eidos</a>
   <nav>
     <a href="#features">Features</a>
     <a href="#looks">Looks</a>
-    <a href="#light">Performance</a>
+    <a href="#light">Speed</a>
     <a href="#install">Install</a>
-    <a class="gh" href="https://github.com/Appaxaap/eidos">GitHub</a>
   </nav>
+  <a class="pill sm" href="https://github.com/Appaxaap/eidos">GitHub</a>
 </header>
 
 <main id="top">
-
-<section class="hero">
-  <div class="screen" aria-hidden="true">
-    <div class="notch" id="notch">
-      <div class="scene on" data-scene="idle"><span class="dot"></span><b>15:16</b><i></i><span class="ws"><u class="cur"></u><u></u><u></u></span></div>
-      <div class="scene" data-scene="home">
-        <div class="home-l"><b class="big">15:16</b><small>Wednesday, December 9</small><small class="w">☁ 35°C Cloudy</small></div>
-        <div class="home-r"><span>Nothing playing</span><em>♪</em></div>
-      </div>
-      <div class="scene" data-scene="timer">
-        <div class="seg"><span class="sel">Timer</span><span>Stopwatch</span></div>
-        <b class="huge" id="count">09:49</b>
-        <div class="track"><div id="fill"></div></div>
-        <div class="btns"><span>Reset</span><span class="go">Pause</span></div>
-      </div>
-      <div class="scene" data-scene="qs">
-        <div class="qs-row"><span class="chip a">Wi-Fi</span><span class="chip a">Bluetooth</span></div>
-        <div class="qs-row"><span class="chip">Focus</span><span class="chip">Night</span></div>
-        <div class="slider"><div style="width:68%"></div></div>
-      </div>
+  <section class="hero">
+    <p class="eyebrow" data-split>For KDE Plasma 6 · Wayland</p>
+    <h1 data-split>Your desktop,<br>given form.</h1>
+    <p class="lead">A calm shell that lives in a notch, an island or a bar. Quick settings, timer, lock screens and more, in about 120 MB.</p>
+    <div class="cta">
+      <a class="pill solid" href="#install">Install Eidos</a>
+      <a class="pill" href="https://github.com/Appaxaap/eidos">View on GitHub</a>
     </div>
-  </div>
-  <p class="eyebrow reveal">KDE Plasma 6 · Wayland · Quickshell</p>
-  <h1 class="reveal">Your desktop,<br><span class="grad">given form.</span></h1>
-  <p class="lead reveal">One clean surface at the top of your screen for status, apps and system controls. Notch, island or bar. Light on memory, calm to look at.</p>
-  <div class="cta reveal">
-    <a class="btn primary" href="#install">Install Eidos</a>
-    <a class="btn" href="https://github.com/Appaxaap/eidos">View on GitHub</a>
-  </div>
-  <p class="note reveal">Plasma 6 on Wayland only. Developed on CachyOS; other Arch-based systems should work.</p>
-</section>
+    <div class="scrollhint" aria-hidden="true"><span></span></div>
+  </section>
 
-<section class="shot reveal">
-  <div class="frame tilt" id="tilt">
-    <img src="img/desktop.png" alt="Eidos quick settings with notifications, opened from the top bar" width="1600" height="600">
-  </div>
-</section>
+  <section class="stage">
+    <div class="device" id="device">
+      <div class="glow"></div>
+      <img src="img/desktop.png" alt="Eidos on a desktop, with quick settings open from the bar" width="2400" height="900">
+    </div>
+  </section>
 
-<section id="features" class="block">
-  <h2 class="reveal">Everything one click away</h2>
-  <p class="sub reveal">Small panels that open under your pointer and leave when you are done.</p>
-  <div class="grid">
-    <article class="card reveal"><h3>Quick settings</h3><p>Wi-Fi, Bluetooth, Focus, Night Light, brightness and volume, with notifications beside them. <kbd>Win</kbd> <kbd>N</kbd></p></article>
-    <article class="card reveal"><h3>Timer and stopwatch</h3><p>A running timer lives in the bar with a progress ring, and chimes when time is up. <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>T</kbd></p></article>
-    <article class="card reveal"><h3>Wallpaper switcher</h3><p>A carousel of your pictures. The accent colour follows the one you pick. <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>W</kbd></p></article>
-    <article class="card reveal"><h3>App menu</h3><p>Search apps, do sums, find KDE settings, and pin four favourites. <kbd>Win</kbd></p></article>
-    <article class="card reveal"><h3>Clipboard and emoji</h3><p>History you can search, and an emoji picker that stays out of the way. <kbd>Win</kbd> <kbd>V</kbd></p></article>
-    <article class="card reveal"><h3>Weather</h3><p>Your city on the Home card, from Open-Meteo. Off by default; only the city name is sent.</p></article>
-    <article class="card reveal"><h3>Screenshots</h3><p>Drag an area, then copy, save, edit, or copy the text in it. Recording too.</p></article>
-    <article class="card reveal"><h3>Two lock screens</h3><p>Classic or Island, with a password box that matches. Eidos can also ask for your password when a program needs more rights.</p></article>
-    <article class="card reveal"><h3>Alt+Tab and overview</h3><p>Cards or a drop-down switcher, with a close button on each window.</p></article>
-  </div>
-</section>
+  <section class="marquee" aria-hidden="true">
+    <div class="track">
+      <span>Notch</span><span>Island</span><span>Bar</span><span>Quick settings</span><span>Timer</span><span>Lock screen</span><span>Clipboard</span><span>Emoji</span><span>Wallpapers</span><span>Alt+Tab</span>
+      <span>Notch</span><span>Island</span><span>Bar</span><span>Quick settings</span><span>Timer</span><span>Lock screen</span><span>Clipboard</span><span>Emoji</span><span>Wallpapers</span><span>Alt+Tab</span>
+    </div>
+  </section>
 
-<section id="looks" class="block">
-  <h2 class="reveal">Three looks, one shell</h2>
-  <p class="sub reveal">Pick the one that fits your screen. Switch any time in Settings.</p>
-  <div class="tabs reveal" role="tablist">
-    <button class="tab on" data-img="notch" role="tab">Notch</button>
-    <button class="tab" data-img="island" role="tab">Island</button>
-    <button class="tab" data-img="bar" role="tab">Bar</button>
-  </div>
-  <div class="stage reveal"><img id="stage" src="img/notch.png" alt="The notch style" width="560" height="80"></div>
-  <div class="duo">
-    <figure class="reveal"><img src="img/home.png" alt="Home card with clock, date and weather"><figcaption>Home</figcaption></figure>
-    <figure class="reveal"><img src="img/timer.png" alt="Timer counting down"><figcaption>Timer</figcaption></figure>
-    <figure class="reveal"><img src="img/lock-island.png" alt="Island lock screen"><figcaption>Island lock screen</figcaption></figure>
-    <figure class="reveal"><img src="img/settings.png" alt="Settings window"><figcaption>Settings</figcaption></figure>
-  </div>
-</section>
+  <section id="features" class="block">
+    <p class="eyebrow" data-split>Features</p>
+    <h2 data-split>Everything one key away.</h2>
+    <div class="bento">
+      <article class="card wide spot"><h3>Quick settings</h3><p>Wi-Fi, Bluetooth, Focus, Night Light, brightness and volume, with your notifications beside them.</p><kbd>Win</kbd><kbd>N</kbd></article>
+      <article class="card spot"><h3>Timer and stopwatch</h3><p>A running timer sits in the bar with a progress ring, and chimes when time is up.</p><kbd>Win</kbd><kbd>Shift</kbd><kbd>T</kbd></article>
+      <article class="card spot"><h3>App menu</h3><p>Search apps, do sums, find KDE settings, pin four favourites.</p><kbd>Win</kbd></article>
+      <article class="card spot"><h3>Clipboard and emoji</h3><p>Searchable history and an emoji picker that stays out of the way.</p><kbd>Win</kbd><kbd>V</kbd></article>
+      <article class="card spot"><h3>Wallpapers</h3><p>A carousel of your pictures. The look follows the one you pick.</p><kbd>Win</kbd><kbd>Shift</kbd><kbd>W</kbd></article>
+      <article class="card wide spot"><h3>Two lock screens</h3><p>Classic or Island, with a password box that matches. Eidos can also ask for your password when a program needs more rights.</p></article>
+      <article class="card spot"><h3>Screenshots</h3><p>Drag an area, then copy, save, edit, or copy the text in it. Recording too.</p></article>
+      <article class="card wide spot"><h3>Weather</h3><p>Your city on the Home card from Open-Meteo. Off by default.</p></article>
+      <article class="card spot"><h3>Alt+Tab</h3><p>Cards or a drop-down switcher, with a close button on each window.</p></article>
+    </div>
+  </section>
 
-<section id="light" class="block">
-  <h2 class="reveal">Small on purpose</h2>
-  <p class="sub reveal">Measured on one laptop, idle. Your numbers will differ a little.</p>
-  <div class="stats">
-    <div class="stat reveal"><b data-to="120" data-suffix=" MB">120 MB</b><span>memory, whole shell</span></div>
-    <div class="stat reveal"><b data-to="1" data-prefix="~" data-suffix="%">~1%</b><span>of one core, idle</span></div>
-    <div class="stat reveal"><b data-to="0.3" data-dec="1" data-suffix=" s">0.3 s</b><span>to start</span></div>
-    <div class="stat reveal"><b data-to="99.98" data-dec="2" data-suffix="%">99.98%</b><span>frames within 8 ms</span></div>
-  </div>
-</section>
+  <section id="looks" class="block">
+    <p class="eyebrow" data-split>Looks</p>
+    <h2 data-split>Three looks, one shell.</h2>
+    <div class="tabs" role="tablist">
+      <button class="on" data-img="notch">Notch</button>
+      <button data-img="island">Island</button>
+      <button data-img="bar">Bar</button>
+    </div>
+    <div class="frame"><img id="look" src="img/notch.png" alt="The notch look" width="1200" height="400"></div>
 
-<section id="install" class="block">
-  <h2 class="reveal">Install in a minute</h2>
-  <p class="sub reveal">The installer checks everything first and changes nothing if something is missing.</p>
-  <div class="term reveal">
-    <div class="bar"><i></i><i></i><i></i></div>
-    <pre><code id="cmd">git clone https://github.com/Appaxaap/eidos.git
+    <div class="rail" id="rail">
+      <figure><img src="img/home.png" alt="Home card" loading="lazy"><figcaption>Home</figcaption></figure>
+      <figure><img src="img/timer.png" alt="Timer" loading="lazy"><figcaption>Timer</figcaption></figure>
+      <figure><img src="img/quick-settings.png" alt="Quick settings" loading="lazy"><figcaption>Quick settings</figcaption></figure>
+      <figure><img src="img/lock-island.png" alt="Island lock screen" loading="lazy"><figcaption>Island lock</figcaption></figure>
+      <figure><img src="img/settings.png" alt="Settings" loading="lazy"><figcaption>Settings</figcaption></figure>
+      <figure><img src="img/app-menu.png" alt="App menu" loading="lazy"><figcaption>App menu</figcaption></figure>
+      <figure><img src="img/clipboard.png" alt="Clipboard" loading="lazy"><figcaption>Clipboard</figcaption></figure>
+      <figure><img src="img/player.png" alt="Media player" loading="lazy"><figcaption>Player</figcaption></figure>
+      <figure><img src="img/power.png" alt="Power menu" loading="lazy"><figcaption>Power</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="light" class="block center">
+    <p class="eyebrow" data-split>Speed</p>
+    <h2 data-split>Small on purpose.</h2>
+    <p class="lead">Measured on one laptop, idle. Your numbers will differ a little.</p>
+    <div class="stats">
+      <div><b data-to="120" data-suf=" MB">0</b><span>memory, whole shell</span></div>
+      <div><b data-to="1" data-pre="~" data-suf="%">0</b><span>of one core, idle</span></div>
+      <div><b data-to="0.3" data-dec="1" data-suf=" s">0</b><span>to start</span></div>
+      <div><b data-to="99.98" data-dec="2" data-suf="%">0</b><span>frames within 8 ms</span></div>
+    </div>
+  </section>
+
+  <section id="install" class="block center">
+    <p class="eyebrow" data-split>Install</p>
+    <h2 data-split>Install in a minute.</h2>
+    <p class="lead">The installer checks everything first and changes nothing if something is missing.</p>
+    <div class="term">
+      <div class="bar2"><i></i><i></i><i></i><button id="copy">Copy</button></div>
+<pre id="cmd">git clone https://github.com/Appaxaap/eidos.git
 cd eidos
 bash scripts/install.sh
-systemctl --user start eidos.service</code></pre>
-    <button class="copy" id="copy">Copy</button>
-  </div>
-  <p class="note reveal">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#install">full list</a> and what the installer changes.</p>
-</section>
-
+systemctl --user start eidos.service</pre>
+    </div>
+    <p class="fine">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#readme">full list</a>.</p>
+  </section>
 </main>
 
 <footer>
-  <div><span class="mark"></span> Eidos <small>(Greek εἶδος, “AY-doss”: form, shape)</small></div>
-  <div class="links"><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://quickshell.org">Quickshell</a><span>GPL-3.0-or-later</span></div>
+  <a class="brand" href="#top"><i></i>Eidos <small>(Greek εἶδος: form, shape)</small></a>
+  <nav>
+    <a href="https://github.com/Appaxaap/eidos">GitHub</a>
+    <a href="https://github.com/Appaxaap/eidos/releases">Releases</a>
+    <a href="https://quickshell.org">Quickshell</a>
+    <span>GPL-3.0-or-later</span>
+  </nav>
 </footer>
 
-<script src="script.js"></script>
+<script type="module" src="script.js"></script>
 </body>
 </html>
