@@ -22,6 +22,9 @@ if [ -e "$config/systemd/user/eidos.service" ]; then
 fi
 command -v qs >/dev/null && qs kill -p "$target" >/dev/null 2>&1
 
+# KDE's own password box, if Eidos had taken over.
+step bash "$here/polkit.sh" off
+
 # Shortcuts: only if ours are there, so KDE's keys are not reset for nothing.
 if [ -e "$data/applications/eidos-key-launcher.desktop" ]; then
     step python3 "$here/install-shortcuts.py" --remove

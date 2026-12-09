@@ -69,6 +69,8 @@ FloatingWindow {
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
             { key: "reserveSpace", icon: "window", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
+        { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
+            { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
     readonly property string version: "1.0.0"

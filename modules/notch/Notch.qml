@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Services.Mpris
 import Quickshell.Services.Notifications as Desktop
 import "../../services"
+import "../polkit"
 import "../screenshot"
 import "../../ui"
 import "../../ui/components"
@@ -204,6 +205,10 @@ Scope {
         onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
     }
 
+    Polkit {
+        prefs: root.prefsService
+        screen: root.screen
+    }
     Screenshot {
         id: screenshot
         onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
