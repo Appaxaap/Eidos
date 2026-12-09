@@ -227,6 +227,7 @@ bash scripts/install-lockscreen.sh --remove
 | `Windows + Shift + N` | Settings |
 | `Windows + V` | Clipboard history |
 | `Windows + .` | Emoji picker |
+| `Windows + Shift + W` | Wallpaper switcher |
 | `Print Screen` or `Windows + Shift + S` | Screenshot |
 | `Windows + X` | Power menu |
 | `Windows + Alt + 1…4` | Pinned apps |
@@ -244,7 +245,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 |---|---|
 | `launcher`, `controls`, `settings` | toggle app menu, quick settings, settings |
 | `home`, `calendar`, `power` | toggle those panels |
-| `clipboard`, `emoji`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
+| `clipboard`, `emoji`, `wallpaper`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `search <text>` | open the app menu with a search typed in |
