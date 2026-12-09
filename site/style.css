@@ -1,18 +1,31 @@
 :root{--bg:#000;--s1:#0a0a0a;--s2:#111;--line:#1f1f1f;--line2:#2c2c2c;--text:#f5f5f5;--dim:#8a8a8a;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;margin:0}
 html{scroll-behavior:smooth;background:var(--bg)}
-body{background:transparent;color:var(--text);font:400 16px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{background:transparent;color:var(--text);font:400 16px/1.6 "Google Sans Flex","Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%;height:auto}
-#gl{position:fixed;inset:0;width:100%;height:100%;z-index:-2;display:block;transition:opacity .6s}
 .grain{position:fixed;inset:-50%;z-index:-1;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.8' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");animation:gr 1s steps(4) infinite}
 @keyframes gr{0%{transform:translate(0,0)}25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-3%)}75%{transform:translate(-2%,-1%)}100%{transform:translate(0,0)}}
+.aura{position:fixed;inset:0;z-index:-2;background:radial-gradient(60% 40% at 50% 0%,rgba(255,255,255,.14),transparent 70%),#000;pointer-events:none}
 .bar{position:fixed;top:0;left:0;height:2px;width:100%;background:#fff;transform-origin:0 50%;transform:scaleX(0);z-index:60}
 
-.nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:28px;padding:8px 10px 8px 20px;border:1px solid var(--line2);border-radius:999px;background:rgba(10,10,10,.6);backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px);transition:transform .5s var(--ease),opacity .4s}
-.nav.hide{transform:translate(-50%,-90px)}
-.nav nav{display:flex;gap:22px;font-size:14px;color:var(--dim)}
-.nav nav a{transition:color .2s}.nav nav a:hover{color:#fff}
+.notch{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:50;color:#fff}
+.notch .body{position:relative;background:#000;border:1px solid var(--line2);border-radius:26px;overflow:hidden;height:46px;width:46px;box-shadow:0 14px 50px -10px rgba(255,255,255,.12),0 0 0 1px #000;transition:width .7s var(--ease),height .7s var(--ease),border-radius .7s var(--ease)}
+.notch .idle,.notch .open{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:opacity .35s,transform .6s var(--ease),filter .35s}
+.notch .idle b{font-weight:500;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.notch .open{gap:6px;padding:0 8px 0 18px;justify-content:flex-start}
+.notch .open a{font-size:14px;color:var(--dim);padding:8px 14px;border-radius:999px;transition:color .2s,background .2s}
+.notch .open a:hover,.notch .open a.on{color:#fff;background:#161616}
+.notch .open a.brand{color:#fff;padding:8px 14px 8px 0;margin-right:6px;background:none}
+.notch .open a.go{background:#fff;color:#000;margin-left:8px;font-weight:500}
+.notch .open a.go:hover{background:#d8d8d8}
+.notch[data-s=dot] .body{width:14px;height:14px;margin:16px;border-radius:50%}
+.notch[data-s=dot] .idle,.notch[data-s=dot] .open,.notch[data-s=idle] .open{opacity:0;transform:scale(.92);filter:blur(5px);pointer-events:none}
+.notch[data-s=dot] .idle{opacity:0}
+.notch[data-s=idle] .body{width:128px;height:42px;border-radius:21px}
+.notch[data-s=open] .body{width:min(508px,calc(100vw - 28px));height:54px;border-radius:27px}
+.notch[data-s=open] .idle{opacity:0;transform:scale(.92);filter:blur(5px)}
+.notch[data-s=open] .open{opacity:1}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
 .brand i{width:22px;height:9px;border-radius:9px;background:#fff;display:inline-block}
 .brand small{font-weight:400;color:var(--dim);font-size:12px;margin-left:4px}
@@ -101,7 +114,7 @@ footer{max-width:1180px;margin:200px auto 0;padding:34px 24px 50px;border-top:1p
 footer nav{display:flex;gap:26px}footer nav a:hover{color:#fff}
 
 @media(max-width:860px){
- .nav nav{display:none}.nav{gap:16px}
+ .notch .open a:not(.brand):not(.go){display:none}.notch[data-s=open] .body{width:min(300px,calc(100vw - 28px))}
  .bento{grid-template-columns:1fr}.card.wide{grid-column:auto}
  .stats{grid-template-columns:1fr 1fr}
  .block{padding-top:120px}

@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -51,15 +49,13 @@ function count(b) {
 }
 
 /* nav hides on scroll down, progress bar, device tilt, canvas fade */
-const nav = $("#nav"), prog = $("#progress"), device = $("#device"), gl = $("#gl");
-let lastY = 0, sy = 0, target = 0, mx = 0, my = 0, tmx = 0, tmy = 0;
-addEventListener("pointermove", e => { tmx = e.clientX / innerWidth * 2 - 1; tmy = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+const prog = $("#progress"), device = $("#device");
+let mx = 0, my = 0;
+addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; deviceTilt(); }, { passive: true });
 function onScroll() {
-  target = scrollY;
   const max = document.documentElement.scrollHeight - innerHeight;
   prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-  nav.classList.toggle("hide", scrollY > lastY && scrollY > 240);
-  lastY = scrollY;
+  deviceTilt(); notchScroll();
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
@@ -103,98 +99,24 @@ $("#copy").addEventListener("click", async e => {
   setTimeout(() => e.target.textContent = "Copy", 1600);
 });
 
-/* ---------- three.js ---------- */
-function start() {
-  let renderer;
-  try { renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: true, powerPreference: "low-power" }); }
-  catch { gl.style.display = "none"; return; }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
-  renderer.setClearColor(0x000000, 1);
 
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x000000, .045);
-  const cam = new THREE.PerspectiveCamera(50, 1, .1, 200);
-
-  /* particle sea */
-  const N = 150, S = 90, pos = new Float32Array(N * N * 3), seed = new Float32Array(N * N);
-  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
-    const k = i * N + j;
-    pos[k * 3] = (i / (N - 1) - .5) * S; pos[k * 3 + 1] = 0; pos[k * 3 + 2] = (j / (N - 1) - .5) * S;
-    seed[k] = Math.random();
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("aSeed", new THREE.BufferAttribute(seed, 1));
-  const sea = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    uniforms: { uT: { value: 0 }, uM: { value: new THREE.Vector2() }, uPR: { value: renderer.getPixelRatio() }, uA: { value: 1 } },
-    vertexShader: `
-      uniform float uT,uPR; uniform vec2 uM; attribute float aSeed; varying float vA;
-      void main(){
-        vec3 p=position;
-        float w=sin(p.x*.22+uT*.6)*.9+cos(p.z*.27-uT*.5)*.8+sin((p.x+p.z)*.12+uT*.3)*1.4;
-        float d=distance(p.xz,uM*14.);
-        w+=sin(d*.9-uT*3.)*exp(-d*.22)*1.6;
-        p.y=w;
-        vec4 mv=modelViewMatrix*vec4(p,1.);
-        gl_Position=projectionMatrix*mv;
-        gl_PointSize=(1.2+aSeed*1.6)*uPR*(34./-mv.z);
-        vA=.25+.75*smoothstep(-2.,3.,w)*(.5+aSeed*.5);
-      }`,
-    fragmentShader: `
-      uniform float uA; varying float vA;
-      void main(){ float d=length(gl_PointCoord-.5); if(d>.5) discard;
-        gl_FragColor=vec4(vec3(1.),(1.-smoothstep(0.,.5,d))*vA*uA); }`
-  });
-  const points = new THREE.Points(g, sea); points.position.y = -6; scene.add(points);
-
-  /* floating notch */
-  const group = new THREE.Group(); scene.add(group);
-  const cap = new THREE.Mesh(new THREE.CapsuleGeometry(.9, 3.2, 12, 48),
-    new THREE.MeshStandardMaterial({ color: 0x050505, metalness: .9, roughness: .18 }));
-  cap.rotation.z = Math.PI / 2; group.add(cap);
-  const rim = new THREE.Mesh(new THREE.CapsuleGeometry(.93, 3.2, 12, 48),
-    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: .12 }));
-  rim.rotation.z = Math.PI / 2; group.add(rim);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(4.6, .012, 8, 220), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .5 }));
-  ring.rotation.x = Math.PI / 2.4; group.add(ring);
-  const ring2 = ring.clone(); ring2.scale.setScalar(1.35); ring2.rotation.x = Math.PI / 1.9; ring2.material = ring.material.clone(); ring2.material.opacity = .22; group.add(ring2);
-  group.position.set(0, 1.4, 0);
-
-  scene.add(new THREE.AmbientLight(0xffffff, .25));
-  const l1 = new THREE.PointLight(0xffffff, 90, 40); l1.position.set(4, 4, 6); scene.add(l1);
-  const l2 = new THREE.PointLight(0xffffff, 40, 40); l2.position.set(-6, -1, 4); scene.add(l2);
-
-  function size() {
-    const w = innerWidth, h = innerHeight;
-    renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
-    group.scale.setScalar(w < 700 ? .62 : 1);
-  }
-  addEventListener("resize", size); size();
-
-  let visible = true;
-  document.addEventListener("visibilitychange", () => visible = !document.hidden);
-  const clock = new THREE.Clock();
-  function frame() {
-    requestAnimationFrame(frame);
-    if (!visible) return;
-    const t = reduce ? 4 : clock.getElapsedTime();
-    sy = lerp(sy, target, .08); mx = lerp(mx, tmx, .05); my = lerp(my, tmy, .05);
-    const s = clamp(sy / innerHeight, 0, 4);
-    sea.uniforms.uT.value = t; sea.uniforms.uM.value.set(mx, my);
-    /* camera glides back and up as you scroll */
-    cam.position.set(mx * 1.2, lerp(1.6, 9, clamp(s / 2)) - my * .6, lerp(11, 22, clamp(s / 2)));
-    cam.lookAt(0, lerp(1.2, -2, clamp(s / 2)), 0);
-    group.rotation.y = t * .25 + mx * .5; group.rotation.x = Math.sin(t * .4) * .08 - my * .2;
-    group.position.y = 1.4 + Math.sin(t * .8) * .18 + s * 2.2;
-    ring.rotation.z = t * .12; ring2.rotation.z = -t * .09;
-    const fade = 1 - clamp(s * 1.1, 0, .85);
-    group.visible = s < 1.1; group.scale.setScalar((innerWidth < 700 ? .62 : 1) * (1 - clamp(s * .5, 0, .4)));
-    sea.uniforms.uA.value = lerp(1, .55, clamp(s / 1.5));
-    gl.style.opacity = String(.35 + fade * .65);
-    deviceTilt();
-    renderer.render(scene, cam);
-  }
-  frame();
-}
-start();
+/* ---------- the notch navbar ---------- */
+const notch = $("#notch"), clockEl = $("#nclock"), ring = $("#nring");
+let hov = false, atTop = true, lastY = 0, up = false;
+function setNotch() { notch.dataset.s = (hov || atTop || up) ? "open" : "idle"; }
+function notchScroll() { atTop = scrollY < 120; up = scrollY < lastY && scrollY > 120; lastY = scrollY; setNotch(); }
+notch.addEventListener("pointerenter", () => { hov = true; setNotch(); });
+notch.addEventListener("pointerleave", () => { hov = false; setNotch(); });
+notch.addEventListener("focusin", () => { hov = true; setNotch(); });
+notch.addEventListener("focusout", () => { hov = false; setNotch(); });
+function tick() { const d = new Date(); clockEl.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+tick(); setInterval(tick, 1000);
+/* the little timer ring in the idle notch follows page progress */
+function ringUpdate() { const max = document.documentElement.scrollHeight - innerHeight; ring.style.strokeDashoffset = String(44 * (1 - (max > 0 ? scrollY / max : 0))); }
+addEventListener("scroll", ringUpdate, { passive: true }); ringUpdate();
+/* intro: dot, pill, then open */
+notch.dataset.s = "dot"; setTimeout(() => notch.dataset.s = "idle", 350); setTimeout(setNotch, 1500);
+/* current section highlight */
+const links = $$("#notch nav a");
+const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+$$("main section[id]").forEach(x => so.observe(x));
