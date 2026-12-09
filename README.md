@@ -9,9 +9,9 @@
   <a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-0.3-41cd52?style=for-the-badge&labelColor=0e0e11&logo=qt&logoColor=white" alt="Quickshell: 0.3"></a>
 </p>
 <p>
-  <img src="https://img.shields.io/badge/version-0.1.0-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="version: 0.1.0">
+  <img src="https://img.shields.io/badge/version-1.0.0-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="version: 1.0.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="license: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/status-early-c06b84?style=for-the-badge&labelColor=0e0e11" alt="status: early">
+  <img src="https://img.shields.io/badge/status-stable-5aa66b?style=for-the-badge&labelColor=0e0e11" alt="status: stable">
 </p>
 
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
@@ -60,7 +60,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Overview:** push the mouse into the top-left corner to see desktops and windows; click, close, drag or type to find
 - **Alt+Tab switchers:** *Cards* and *Drop down*
 - **Two lock screens:** *Classic* and *Island*
-- **Settings window** written in plain language
+- **Settings window** written in plain language, with search
 
 ## Screenshots
 
@@ -72,6 +72,17 @@ Status, apps and system controls in one clean surface at the top of your screen.
 </table>
 
 <img src="docs/screenshots/bar.png" alt="Bar style">
+
+### App progress
+
+Rings in the notch and island, a thin bar in the bar. Hover or click to see the details. While something runs, the music player shrinks to its picture. Try it with `eidos-progress demo`.
+
+<table>
+<tr><th>Notch</th><th>Island</th></tr>
+<tr><td align="center" valign="top"><img src="docs/screenshots/progress-notch.png" alt="Notch showing two tasks in progress"></td><td align="center" valign="top"><img src="docs/screenshots/progress-island.png" alt="Island showing two tasks in progress"></td></tr>
+</table>
+
+<img src="docs/screenshots/progress-bar.png" alt="Bar showing progress in the middle, with the details card open">
 
 ### Panels from the bar
 
