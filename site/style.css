@@ -635,11 +635,6 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .hero .side{max-width:none;padding-bottom:0}
   .hero .cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hero .cta .btn{justify-content:center;text-align:center;padding-left:12px;padding-right:12px}
-  .stage{margin-top:36px;grid-template-columns:1fr 1fr;gap:10px}
-  .stage .col{display:contents}
-  .stage .c1 img{grid-column:1/-1}
-  .stage img,.stage .col img+img{border-radius:18px}
-  .stage .c1 img:first-child{border-radius:0 0 22px 22px}
 }
 
 /* navbar on phones: the notch itself opens downward to show the links */
@@ -717,4 +712,16 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
 /* deep links on phones: sized to their text, one line, arrow beside it */
 @media(max-width:860px){
   .deep{display:inline-flex;width:auto;max-width:100%;justify-content:flex-start;gap:10px;padding:11px 18px;font-size:14px;line-height:1.25;text-wrap:wrap;margin-top:20px}
+}
+
+.hstats{display:none}
+@media(max-width:860px){
+  .stage{margin-top:32px;display:block;border:0;border-radius:28px;background:var(--plate);padding:0 20px 22px;overflow:hidden;position:relative}
+  .stage .col{display:block}
+  .stage .c2,.stage .c3,.stage .c1 img+img{display:none}
+  .stage .c1 img{width:100%;border-radius:0 0 24px 24px;box-shadow:0 24px 36px -20px rgba(0,0,0,.4)}
+  .hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:12px 0 0}
+  .hstats div{background:#fff;border:1px solid var(--rule);border-radius:18px;padding:14px 14px 15px}
+  .hstats dt{font:500 10.5px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+  .hstats dd{margin:6px 0 0;white-space:nowrap;font-size:22px;font-weight:500;letter-spacing:-.04em;line-height:1}
 }
