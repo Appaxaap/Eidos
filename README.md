@@ -3,15 +3,15 @@
 <img src="docs/banner.png" alt="Eidos: your desktop, given form">
 
 <p>
-  <img src="https://img.shields.io/badge/KDE%20Plasma-6-2b2b2b?style=for-the-badge&labelColor=000000&logo=kdeplasma&logoColor=white" alt="KDE Plasma: 6">
-  <img src="https://img.shields.io/badge/Wayland-only-2b2b2b?style=for-the-badge&labelColor=000000&logo=wayland&logoColor=white" alt="Wayland: only">
-  <img src="https://img.shields.io/badge/Arch-tested-2b2b2b?style=for-the-badge&labelColor=000000&logo=archlinux&logoColor=white" alt="Arch: tested">
-  <a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-0.3-2b2b2b?style=for-the-badge&labelColor=000000&logo=qt&logoColor=white" alt="Quickshell: 0.3"></a>
+  <img src="https://img.shields.io/badge/KDE%20Plasma-6-1d99f3?style=for-the-badge&labelColor=0e0e11&logo=kdeplasma&logoColor=white" alt="KDE Plasma: 6">
+  <img src="https://img.shields.io/badge/Wayland-only-dc93aa?style=for-the-badge&labelColor=0e0e11&logo=wayland&logoColor=white" alt="Wayland: only">
+  <img src="https://img.shields.io/badge/Arch-tested-1793d1?style=for-the-badge&labelColor=0e0e11&logo=archlinux&logoColor=white" alt="Arch: tested">
+  <a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-0.3-41cd52?style=for-the-badge&labelColor=0e0e11&logo=qt&logoColor=white" alt="Quickshell: 0.3"></a>
 </p>
 <p>
-  <img src="https://img.shields.io/badge/version-1.0.0-2b2b2b?style=for-the-badge&labelColor=000000" alt="version: 1.0.0">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-2b2b2b?style=for-the-badge&labelColor=000000" alt="license: GPL-3.0-or-later"></a>
-  <img src="https://img.shields.io/badge/status-stable-2b2b2b?style=for-the-badge&labelColor=000000" alt="status: stable">
+  <img src="https://img.shields.io/badge/version-1.0.0-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="version: 1.0.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="license: GPL-3.0-or-later"></a>
+  <img src="https://img.shields.io/badge/status-stable-5aa66b?style=for-the-badge&labelColor=0e0e11" alt="status: stable">
 </p>
 
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
