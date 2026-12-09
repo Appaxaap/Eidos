@@ -605,4 +605,22 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .nav .slide{display:none}
   .nav .links a.on{background:#1f1f1f;color:#fff}
   @keyframes mnu{from{opacity:0;transform:translateY(-8px)}}
+  .sec{padding-top:88px}
+  footer{margin-top:72px;padding:0 10px 10px}
+  .fpanel{padding:36px 22px;gap:36px}
+  .fl{min-width:0;width:100%}
+  .fcmd{width:100%;min-width:0}.fcmd code{flex:1;min-width:0}
+  .fcols{width:100%;gap:28px 40px}
+  .fbar{padding-left:18px}
+  .xhm>div:first-child{min-width:0}.xhm span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gs em{display:none}
+  .kc,.hs,.kb{min-height:44px}
+  .tri .stp{padding:22px}
+  .doc,.ehead{padding-left:0;padding-right:0}
+}
+@media(max-width:480px){
+  .sec{padding-top:72px}
+  .sec h2{letter-spacing:-.04em}
+  .gv b{font-size:40px}
+  .kcap{min-height:0}
 }
