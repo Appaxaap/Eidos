@@ -45,22 +45,29 @@ $$(".cp").forEach(btn => btn.addEventListener("click", async () => {
 
 /* shortcut keycaps light up when you press the real key */
 const keyName = k => ({ meta: "win", os: "win" }[k.toLowerCase()] || k.toLowerCase());
-// keys: live shortcut demo
+// keys: on-screen keyboard
 {
-  const kb = $$(".kb"), pn = $$(".kstage .xp"), cmd = $("#kcmd"), deck = $(".kdeck");
-  let cur = 0, timer, hover = false;
-  const show = k => {
-    cur = Math.max(0, kb.findIndex(b => b.dataset.k === k));
-    kb.forEach((b, n) => { b.classList.remove("on"); if (n === cur) { void b.offsetWidth; b.classList.add("on"); } });
-    pn.forEach(p => p.classList.toggle("on", p.dataset.k === kb[cur].dataset.k));
-    cmd.textContent = "eidos.sh " + kb[cur].dataset.k;
+  const combos = {
+    launcher: ["App menu", ["win"], "Win"], controls: ["Quick settings", ["win", "n"], "Win + N"], clipboard: ["Clipboard", ["win", "v"], "Win + V"],
+    stopwatch: ["Timer", ["win", "shift", "t"], "Win + Shift + T"], wallpaper: ["Wallpapers", ["win", "shift", "w"], "Win + Shift + W"]
   };
-  const run = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!hover) show(kb[(cur + 1) % kb.length].dataset.k); }, 3600); };
-  kb.forEach(b => b.addEventListener("click", () => { show(b.dataset.k); run(); }));
-  deck.addEventListener("pointerenter", () => hover = true); deck.addEventListener("pointerleave", () => hover = false);
-  const map = { n: "controls", v: "clipboard", t: "stopwatch", w: "wallpaper", shift: "launcher", meta: "launcher" };
-  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey && e.key !== "Meta") return; const k = map[e.key.toLowerCase()]; if (k) { show(k); run(); } });
-  run();
+  const order = Object.keys(combos), chips = $$(".kc"), keys = $$(".kbd .k[data-key]"), board = $(".kboard");
+  let cur = "launcher", timer, hover = false, t2;
+  const show = k => {
+    cur = k; const [name, ks, label] = combos[k];
+    $("#kname").textContent = name; $("#kcombo").textContent = label; $("#kcmd").textContent = "eidos.sh " + k;
+    chips.forEach(c => c.classList.toggle("on", c.dataset.k === k));
+    keys.forEach(x => x.classList.remove("hot")); clearTimeout(t2);
+    const mods = ks.slice(0, -1), last = ks[ks.length - 1];
+    keys.forEach(x => { if (mods.includes(x.dataset.key)) x.classList.add("hot"); });
+    t2 = setTimeout(() => keys.forEach(x => { if (x.dataset.key === last) x.classList.add("hot"); }), mods.length ? 260 : 0);
+  };
+  const run = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!hover) show(order[(order.indexOf(cur) + 1) % order.length]); }, 3200); };
+  chips.forEach(c => c.addEventListener("click", () => { show(c.dataset.k); run(); }));
+  board.addEventListener("pointerenter", () => hover = true); board.addEventListener("pointerleave", () => hover = false);
+  const map = { n: "controls", v: "clipboard", t: "stopwatch", w: "wallpaper", meta: "launcher" };
+  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey) return; const k = map[e.key.toLowerCase()]; if (k) { show(k); run(); } });
+  show("launcher"); run();
 }
 
 /* feed each gauge its value as a CSS variable */

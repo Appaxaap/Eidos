@@ -103,27 +103,17 @@
   <section id="keys" class="sec">
     <p class="kicker">Keys</p>
     <h2>Learn five shortcuts.</h2>
-    <div class="kdeck">
-      <div class="kl">
-        <button class="kb on" type="button" data-k="launcher"><span class="kk"><kbd>Win</kbd></span><b>App menu</b><i class="kp"></i></button>
-        <button class="kb" type="button" data-k="controls"><span class="kk"><kbd>Win</kbd><kbd>N</kbd></span><b>Quick settings</b><i class="kp"></i></button>
-        <button class="kb" type="button" data-k="clipboard"><span class="kk"><kbd>Win</kbd><kbd>V</kbd></span><b>Clipboard</b><i class="kp"></i></button>
-        <button class="kb" type="button" data-k="stopwatch"><span class="kk"><kbd>Win</kbd><kbd>Shift</kbd><kbd>T</kbd></span><b>Timer</b><i class="kp"></i></button>
-        <button class="kb" type="button" data-k="wallpaper"><span class="kk"><kbd>Win</kbd><kbd>Shift</kbd><kbd>W</kbd></span><b>Wallpapers</b><i class="kp"></i></button>
+    <div class="kboard">
+      <div class="kcap" aria-live="polite"><b id="kname">App menu</b><span id="kcombo">Win</span><code id="kcmd">eidos.sh launcher</code></div>
+      <div class="kbd" aria-hidden="true">
+        <div class="kr"><i class="k " style="--w:1" data-key="q">Q</i><i class="k mk" style="--w:1" data-key="w">W</i><i class="k " style="--w:1" data-key="e">E</i><i class="k " style="--w:1" data-key="r">R</i><i class="k mk" style="--w:1" data-key="t">T</i><i class="k " style="--w:1" data-key="y">Y</i><i class="k " style="--w:1" data-key="u">U</i><i class="k " style="--w:1" data-key="i">I</i><i class="k " style="--w:1" data-key="o">O</i><i class="k " style="--w:1" data-key="p">P</i></div>
+        <div class="kr ind"><i class="k " style="--w:1">A</i><i class="k " style="--w:1">S</i><i class="k " style="--w:1">D</i><i class="k " style="--w:1">F</i><i class="k " style="--w:1">G</i><i class="k " style="--w:1">H</i><i class="k " style="--w:1">J</i><i class="k " style="--w:1">K</i><i class="k " style="--w:1">L</i></div>
+        <div class="kr"><i class="k mod" style="--w:1.6" data-key="shift">Shift</i><i class="k " style="--w:1" data-key="z">Z</i><i class="k " style="--w:1" data-key="x">X</i><i class="k " style="--w:1" data-key="c">C</i><i class="k mk" style="--w:1" data-key="v">V</i><i class="k " style="--w:1" data-key="b">B</i><i class="k mk" style="--w:1" data-key="n">N</i><i class="k " style="--w:1" data-key="m">M</i><i class="k sp" style="--w:1.4"></i></div>
+        <div class="kr"><i class="k " style="--w:1.3">Ctrl</i><i class="k mk" style="--w:1.3" data-key="win">Win</i><i class="k " style="--w:1.3">Alt</i><i class="k " style="--w:4.8"></i><i class="k " style="--w:1.3">Alt</i></div>
       </div>
-      <div class="kstage">
-        <div class="screen">
-          <i class="win"></i>
-          <div class="xp xmn on" data-k="launcher"><div class="xsr"><em>calc</em></div><span></span><span class="h"></span><span></span></div>
-          <div class="xp" data-k="controls"><div class="xtg"><i></i><i></i><i></i><i></i></div><div class="xsl"><u></u></div><div class="xsl"><u class="b"></u></div></div>
-          <div class="xp xcl" data-k="clipboard"><span class="n"></span><span></span><span></span><div class="xem"><i></i><i></i><i></i><i></i><i></i></div></div>
-          <div class="xp xtm" data-k="stopwatch"><svg viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="24" class="t"/><circle cx="30" cy="30" r="24" class="r" pathLength="1"/></svg><div><b>Focus</b><span>25 min</span></div></div>
-          <div class="xp xwp" data-k="wallpaper"><i></i><i></i><i></i><i></i></div>
-        </div>
-        <p class="kcmd" aria-live="polite"><span>$</span> <code id="kcmd">eidos.sh launcher</code></p>
-      </div>
+      <div class="kchips"><button type="button" class="kc on" data-k="launcher">App menu</button><button type="button" class="kc" data-k="controls">Quick settings</button><button type="button" class="kc" data-k="clipboard">Clipboard</button><button type="button" class="kc" data-k="stopwatch">Timer</button><button type="button" class="kc" data-k="wallpaper">Wallpapers</button></div>
     </div>
-    <p class="fine">Try it: click a shortcut, or press <b>N</b>, <b>V</b>, <b>T</b>, <b>W</b> or <b>Shift</b> on your keyboard.</p>
+    <p class="fine">Try it: click a shortcut, or press <b>N</b>, <b>V</b>, <b>T</b> or <b>W</b> on your keyboard.</p>
     <a class="deep" href="engineering.html#shortcut">See how a shortcut reaches the shell</a>
   </section>
 
