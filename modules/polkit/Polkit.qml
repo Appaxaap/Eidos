@@ -41,8 +41,14 @@ Scope {
         active: root.ready
         sourceComponent: Scope {
             PolkitAgent { id: agent }
+            // Stays a moment after the request ends, so the box can leave.
+            Timer { id: linger; interval: 900 }
+            Connections {
+                target: agent
+                function onIsActiveChanged() { if (!agent.isActive) linger.restart() }
+            }
             LazyLoader {
-                active: agent.isActive && agent.flow !== null
+                active: (agent.isActive && agent.flow !== null) || linger.running
                 PolkitPrompt { flow: agent.flow; screen: root.screen }
             }
         }
