@@ -624,3 +624,20 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .gv b{font-size:40px}
   .kcap{min-height:0}
 }
+
+/* hero on phones */
+@media(max-width:860px){
+  .hero{padding-top:104px}
+  .hero .meta{display:block;font-size:13px;line-height:1.5}
+  .hero .meta b{display:block;margin-bottom:2px}
+  .hero h1{font-size:clamp(44px,13.5vw,72px)}
+  .hero-row{gap:22px;margin-top:18px}
+  .hero .side{max-width:none;padding-bottom:0}
+  .hero .cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .hero .cta .btn{justify-content:center;text-align:center;padding-left:12px;padding-right:12px}
+  .stage{margin-top:36px;grid-template-columns:1fr 1fr;gap:10px}
+  .stage .col{display:contents}
+  .stage .c1 img{grid-column:1/-1}
+  .stage img,.stage .col img+img{border-radius:18px}
+  .stage .c1 img:first-child{border-radius:0 0 22px 22px}
+}
