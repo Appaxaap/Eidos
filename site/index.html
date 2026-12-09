@@ -24,6 +24,7 @@
       <a href="#features"><span class="roll"><span>Features</span><span>Features</span></span></a>
       <a href="#stack"><span class="roll"><span>Under the hood</span><span>Under the hood</span></span></a>
       <a href="#install"><span class="roll"><span>Install</span><span>Install</span></span></a>
+      <a href="engineering.html"><span class="roll"><span>Engineering</span><span>Engineering</span></span></a>
     </nav>
     <a class="gh" href="https://github.com/Appaxaap/eidos" aria-label="Eidos on GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
   </div>
@@ -77,32 +78,7 @@
       <article class="tile t6 b"><div class="cap"><h3>App menu</h3><p>Search apps, do sums, find KDE settings, pin four favourites.</p></div><img src="img/ui-app-menu.png" alt="App menu" loading="lazy"></article>
       <article class="tile t6 c"><div class="cap"><h3>Clipboard</h3><p>A searchable history, and an emoji picker that stays out of the way.</p></div><img src="img/ui-clipboard.png" alt="Clipboard" loading="lazy"></article>
     </div>
-<figure class="fig" id="flow"><div class="scroll"><svg viewBox="0 0 1000 600" role="img" aria-label="What happens, step by step, when you drag the brightness slider">
-<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1d1b1c"/></marker>
-<marker id="od" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7"><circle cx="4" cy="4" r="3" fill="#1d1b1c"/></marker>
-<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#e3e0db" stroke-width="1"/></pattern></defs>
-<rect width="1000" height="600" fill="url(#grid)"/>
-<path class="ln life" pathLength="1" style="--d:0" d="M100 84L100 585"/>
-<path class="ln life" pathLength="1" style="--d:0" d="M290 84L290 585"/>
-<path class="ln life" pathLength="1" style="--d:0" d="M500 84L500 585"/>
-<path class="ln life" pathLength="1" style="--d:0" d="M710 84L710 585"/>
-<path class="ln life" pathLength="1" style="--d:0" d="M900 84L900 585"/>
-<rect class="bx dk" x="24" y="22" width="152" height="60" rx="14"/><text class="bt w" x="100" y="49" text-anchor="middle">You</text><text class="bs w" x="100" y="67" text-anchor="middle">at the keyboard</text>
-<rect class="bx dk" x="214" y="22" width="152" height="60" rx="14"/><text class="bt w" x="290" y="49" text-anchor="middle">Eidos</text><text class="bs w" x="290" y="67" text-anchor="middle">QML, in Quickshell</text>
-<rect class="bx dk" x="424" y="22" width="152" height="60" rx="14"/><text class="bt w" x="500" y="49" text-anchor="middle">qdbus6</text><text class="bs w" x="500" y="67" text-anchor="middle">short-lived</text>
-<rect class="bx dk" x="634" y="22" width="152" height="60" rx="14"/><text class="bt w" x="710" y="49" text-anchor="middle">PowerDevil</text><text class="bs w" x="710" y="67" text-anchor="middle">KDE power service</text>
-<rect class="bx dk" x="824" y="22" width="152" height="60" rx="14"/><text class="bt w" x="900" y="49" text-anchor="middle">Kernel</text><text class="bs w" x="900" y="67" text-anchor="middle">sysfs</text>
-<path class="ln" pathLength="1" style="--d:1" d="M100 128L290 128" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:1" x="195.0" y="119" text-anchor="middle">drag the slider</text><text class="sub" style="--d:1" x="195.0" y="145" text-anchor="middle">onMoved(value)</text>
-<path class="ln" pathLength="1" style="--d:2" d="M290 168H326V190H294" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:2" x="338" y="172">clamp to 1-100%, keep as pending</text><text class="sub" style="--d:2" x="338" y="188">setBrightness()</text>
-<path class="ln" pathLength="1" style="--d:3" d="M290 246L500 246" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:3" x="395.0" y="237" text-anchor="middle">start one Process</text><text class="sub" style="--d:3" x="395.0" y="263" text-anchor="middle">flush(): only one runs at a time</text>
-<path class="ln" pathLength="1" style="--d:4" d="M500 300L710 300" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:4" x="605.0" y="291" text-anchor="middle">D-Bus: setBrightnessSilent</text><text class="sub" style="--d:4" x="605.0" y="317" text-anchor="middle">KDE stays in sync</text>
-<text class="sub" style="--d:4" x="506" y="334">Without PowerDevil:</text><text class="sub" style="--d:4" x="506" y="347">brightnessctl set N%</text>
-<path class="ln" pathLength="1" style="--d:5" d="M710 368L900 368" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:5" x="805.0" y="359" text-anchor="middle">write brightness file</text><text class="sub" style="--d:5" x="805.0" y="385" text-anchor="middle">the screen dims</text>
-<path class="ln rt" pathLength="1" style="--d:6" d="M500 420L290 420" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:6" x="395.0" y="411" text-anchor="middle">exits; send the next value</text><text class="sub" style="--d:6" x="395.0" y="437" text-anchor="middle">if you kept dragging</text>
-<path class="ln rt" pathLength="1" style="--d:7" d="M900 472L290 472" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:7" x="595.0" y="463" text-anchor="middle">file watch: file changed</text><text class="sub" style="--d:7" x="595.0" y="489" text-anchor="middle">FileView, watchChanges</text>
-<path class="ln" pathLength="1" style="--d:8" d="M290 512H326V534H294" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:8" x="338" y="516">reload(): value = n / max</text><text class="sub" style="--d:8" x="338" y="532">the slider settles</text>
-<path class="ln rt" pathLength="1" style="--d:9" d="M290 570L100 570" marker-start="url(#od)" marker-end="url(#ah)"/><text class="msg" style="--d:9" x="195.0" y="561" text-anchor="middle">slider and on-screen level update</text>
-</svg></div><figcaption>Dragging the brightness slider, step by step. Volume skips the process: Eidos talks to PipeWire directly.</figcaption></figure>
+    <a class="deep" href="engineering.html#brightness">See how a slider click becomes a change</a>
     <p class="more">And also <b>wallpapers</b> that set the look, <b>screenshots</b> with copy-text and recording, <b>Alt+Tab</b> cards, an optional <b>weather</b> card, and a <b>power menu</b>.</p>
   </section>
 
@@ -117,6 +93,7 @@
       <li><span><kbd>Win</kbd><kbd>Shift</kbd><kbd>W</kbd></span><b>Wallpapers</b></li>
     </ul>
     <p class="fine">Try it: press <b>N</b>, <b>V</b>, <b>T</b>, <b>W</b> or <b>Shift</b> on your keyboard.</p>
+    <a class="deep" href="engineering.html#shortcut">See how a shortcut reaches the shell</a>
   </section>
 
   <section id="stack" class="sec">
@@ -129,22 +106,7 @@
       <li><b></b><h3>The shell appears</h3><p>Notch, island or bar, ready in about 0.3 s.</p></li>
       <li><b></b><h3>Edit, and it reloads</h3><p>Change a file and the shell updates live.</p></li>
     </ol>
-    <figure class="fig" id="cut"><div class="scroll"><svg viewBox="0 0 1000 400" role="img" aria-label="Cutaway of what runs on what"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1d1b1c"/></marker>
-<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#e3e0db" stroke-width="1"/></pattern>
-<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="#1d1b1c" stroke-width="1"/></pattern></defs>
-<rect width="1000" height="400" fill="url(#grid)"/>
-<rect class="bx dk" x="300" y="70" width="400" height="72" rx="14"/><text class="bt w" x="500" y="102" text-anchor="middle">EIDOS</text><text class="bs w" x="500" y="124" text-anchor="middle">notch, island, bar, panels</text>
-<rect class="bx " x="300" y="152" width="400" height="58" rx="14"/><text class="bt" x="500" y="178" text-anchor="middle">QUICKSHELL 0.3</text><text class="bs" x="500" y="198" text-anchor="middle">runs the QML</text>
-<rect class="bx " x="300" y="220" width="400" height="58" rx="14"/><text class="bt" x="500" y="246" text-anchor="middle">KDE PLASMA 6 + KWIN</text><text class="bs" x="500" y="266" text-anchor="middle">your normal session</text>
-<rect class="bx " x="300" y="288" width="400" height="50" rx="14"/><text class="bt" x="500" y="320" text-anchor="middle">WAYLAND</text>
-<rect class="bx " x="40" y="152" width="190" height="58" rx="14" stroke-dasharray="6 6"/><text class="bt" x="135" y="178" text-anchor="middle">EIDOS.SERVICE</text><text class="bs" x="135" y="198" text-anchor="middle">systemd user service</text>
-<path class="fl" d="M232 181H298" marker-end="url(#ah)"/><text class="bs" x="265" y="172" text-anchor="middle">STARTS</text>
-<rect class="bx " x="780" y="70" width="190" height="58" rx="14" stroke-dasharray="6 6"/><text class="bt" x="875" y="96" text-anchor="middle">OPEN-METEO</text><text class="bs" x="875" y="116" text-anchor="middle">optional, off by default</text>
-<path class="fl" d="M778 99H702" marker-end="url(#ah)"/><text class="bs" x="740" y="90" text-anchor="middle">WEATHER</text>
-<text class="lbl" style="--d:1" x="500" y="34" text-anchor="middle">Edit a QML file and the shell reloads</text><path class="ln" pathLength="1" style="--d:1" d="M500 44L500 66" marker-end="url(#ah)"/>
-<text class="lbl" style="--d:2" x="770" y="262" text-anchor="start">Part of the normal session</text><path class="ln" pathLength="1" style="--d:2" d="M762 258L706 252" marker-end="url(#ah)"/>
-<text class="lbl" style="--d:3" x="770" y="320" text-anchor="start">The display protocol</text><path class="ln" pathLength="1" style="--d:3" d="M762 316L706 316" marker-end="url(#ah)"/>
-</svg></div><figcaption>Cutaway: what runs on what. Dashed boxes are separate from the shell.</figcaption></figure>
+    <a class="deep" href="engineering.html#startup">See the full cutaway of what runs on what</a>
     <div class="dirs">
       <div><b>modules/</b><span>notch, island, bar, panels</span></div>
       <div><b>services/</b><span>notifications, weather</span></div>
@@ -163,15 +125,7 @@
       <div><b data-to="0.3" data-dec="1" data-suf=" s">0</b><div class="track"><i data-p="0.3"></i></div><em>0 – 1 s</em><span>to start</span></div>
       <div><b data-to="99.98" data-dec="2" data-suf="%">0</b><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" data-p="0.9998"/></svg><span>frames within 8 ms</span></div>
     </div>
-    <figure class="fig" id="rule"><div class="scroll"><svg viewBox="0 0 1000 190" role="img" aria-label="Ruler showing the 8 millisecond frame window"><defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L8 4L0 8z" fill="#1d1b1c"/></marker>
-<pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#e3e0db" stroke-width="1"/></pattern>
-<pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="#1d1b1c" stroke-width="1"/></pattern></defs>
-<rect width="1000" height="190" fill="url(#grid)"/>
-<rect x="60" y="62" width="440" height="38" fill="url(#hatch)" opacity=".55"/><rect x="60" y="62" width="440" height="38" fill="none" stroke="#1d1b1c" stroke-width="1.2"/>
-<path d="M60 100H940" stroke="#1d1b1c" stroke-width="1.2"/><path d="M60 100v18" stroke="#1d1b1c" stroke-width="1.2"/><path d="M115 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M170 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M225 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M280 100v18" stroke="#1d1b1c" stroke-width="1.2"/><path d="M335 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M390 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M445 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M500 100v18" stroke="#1d1b1c" stroke-width="1.2"/><path d="M555 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M610 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M665 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M720 100v18" stroke="#1d1b1c" stroke-width="1.2"/><path d="M775 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M830 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M885 100v9" stroke="#1d1b1c" stroke-width="1.2"/><path d="M940 100v18" stroke="#1d1b1c" stroke-width="1.2"/><text class="bs" x="60" y="140" text-anchor="middle">0 MS</text><text class="bs" x="280" y="140" text-anchor="middle">4 MS</text><text class="bs" x="500" y="140" text-anchor="middle">8 MS</text><text class="bs" x="720" y="140" text-anchor="middle">12 MS</text><text class="bs" x="940" y="140" text-anchor="middle">16 MS</text>
-<text class="lbl" style="--d:1" x="60" y="30" text-anchor="start">8 ms window</text><path class="ln" pathLength="1" style="--d:1" d="M300 36L300 60" marker-end="url(#ah)"/>
-<text class="lbl" style="--d:2" x="940" y="36" text-anchor="end">99.98% of frames finish inside it</text><path class="ln" pathLength="1" style="--d:2" d="M760 46L520 80" marker-end="url(#ah)"/>
-</svg></div><figcaption>The frame ruler. Hatched is the 8 ms window.</figcaption></figure>
+    <a class="deep" href="engineering.html#frames">See how the frame time was measured</a>
     <p class="fine">Measured on one laptop, idle. Your numbers will differ a little.</p>
   </section>
 
@@ -199,7 +153,7 @@ cd eidos &amp;&amp; bash scripts/install.sh</code></pre><button class="cp" data-
         <a class="fbtn" href="#top">Back to top</a>
       </div>
       <nav class="fcols">
-        <div><h4>Project</h4><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://github.com/Appaxaap/eidos/issues">Issues</a></div>
+        <div><h4>Project</h4><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://github.com/Appaxaap/eidos/issues">Issues</a><a href="engineering.html">Engineering</a></div>
         <div><h4>Built on</h4><a href="https://quickshell.org">Quickshell</a><a href="https://kde.org/plasma-desktop/">KDE Plasma 6</a></div>
         <div><h4>Legal</h4><a href="terms.html">Terms</a><a href="privacy.html">Privacy</a><span>GPL-3.0-or-later</span></div>
       </nav>
