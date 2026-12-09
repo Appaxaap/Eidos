@@ -481,7 +481,7 @@ Scope {
                     width: parent.width
                     height: theme.notch.idleHeight
                     now: root.now
-                    visible: opacity > 0
+                    visible: opacity > 0 && !root.barred   // the bar has its own
                     opacity: root.mode === "idle" ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
                 }
