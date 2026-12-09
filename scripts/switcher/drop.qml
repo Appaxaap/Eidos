@@ -133,6 +133,41 @@ KWin.TabBoxSwitcher {
                             hoverEnabled: true
                             onClicked: tabBox.model.activate(index)
                         }
+
+                        // Closes that window. Drawn by hand so no icon theme is needed.
+                        Rectangle {
+                            id: closer
+                            visible: model.closeable && typeof tabBox.model.close !== "undefined" && (parent.ListView.isCurrentItem || mouse.containsMouse || closeMouse.containsMouse)
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.rightMargin: 4
+                            anchors.topMargin: 4
+                            width: 20
+                            height: 20
+                            radius: 10
+                            color: closeMouse.containsMouse ? "#e5484d" : "#d9000000"
+                            border.width: 1
+                            border.color: "#33ffffff"
+                            Repeater {
+                                model: 2
+                                Rectangle {
+                                    required property int index
+                                    anchors.centerIn: parent
+                                    width: 10
+                                    height: 1.6
+                                    radius: 1
+                                    color: "#ffffff"
+                                    rotation: index === 0 ? 45 : -45
+                                }
+                            }
+                            MouseArea {
+                                id: closeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: tabBox.model.close(index)
+                            }
+                        }
                     }
 
                     Keys.onLeftPressed: decrementCurrentIndex()
