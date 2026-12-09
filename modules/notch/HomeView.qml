@@ -11,6 +11,7 @@ Item {
     required property var workspaces
     required property var prefs
     property var weather: null
+    property var keeper: null
     signal pageRequested(string page)
     implicitHeight: 108
     Theme { id: theme }
@@ -44,6 +45,35 @@ Item {
                 font.pixelSize: theme.typography.status
             }
         }
+    }
+    // The timer: a small button, which shows what is left while one runs.
+    Rectangle {
+        id: timerButton
+        readonly property bool busy: root.keeper !== null && root.keeper.busy
+        x: 140
+        y: 14
+        height: 28
+        width: busy ? timerLine.width + 20 : 28
+        radius: 14
+        color: timerMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+        Behavior on width { NumberAnimation { duration: theme.animation.normal; easing.type: Easing.OutCubic } }
+        Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+        Row {
+            id: timerLine
+            anchors.centerIn: parent
+            spacing: 5
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: "timer"; size: 15; color: timerButton.busy ? theme.colors.accent : theme.colors.primaryText }
+            StyledText {
+                visible: timerButton.busy
+                anchors.verticalCenter: parent.verticalCenter
+                text: !root.keeper ? "" : root.keeper.timerRunning ? root.keeper.clock(root.keeper.timerLeft, true) : root.keeper.clock(root.keeper.watchElapsed, false)
+                color: theme.colors.primaryText
+                font.pixelSize: theme.typography.caption
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+            }
+        }
+        MouseArea { id: timerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("timer") }
     }
     MouseArea {
         width: 200; height: parent.height
