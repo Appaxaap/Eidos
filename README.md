@@ -232,6 +232,7 @@ bash scripts/install-lockscreen.sh --remove
 | `Windows + V` | Clipboard history |
 | `Windows + .` | Emoji picker |
 | `Windows + Shift + W` | Wallpaper switcher |
+| `Windows + Shift + T` | Timer and stopwatch |
 | `Print Screen` or `Windows + Shift + S` | Screenshot |
 | `Windows + X` | Power menu |
 | `Windows + Alt + 1…4` | Pinned apps |
