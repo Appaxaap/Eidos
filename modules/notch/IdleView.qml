@@ -10,10 +10,10 @@ Item {
     property int pending: 0
     // What apps are busy with, as a ring or, on the bar, a thin bar.
     property var progress: null
-    readonly property bool hasProgress: progress !== null && progress.count > 0
+    readonly property bool hasProgress: prefs.values.appProgress && progress !== null && progress.count > 0
     readonly property bool showProgress: (part === "" || part === "progress") && hasProgress
     // While something is in progress, the player shrinks to its picture.
-    readonly property bool compact: showMedia && hasProgress
+    readonly property bool compact: showMedia && hasProgress && prefs.values.progressShrinksPlayer
     readonly property bool overProgress: showProgress && progressHover.hovered
     readonly property Item progressItem: progressRow
     signal progressClicked()
