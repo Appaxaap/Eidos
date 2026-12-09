@@ -285,17 +285,29 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
                     StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
-                    Row {
-                        visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
-                        spacing: 4
-                        topPadding: 2
-                        Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.weather ? root.weather.kind.icon : "cloud"; size: 14; color: theme.colors.accent }
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: root.weather ? root.weather.degrees + root.weather.unit + "  " + root.weather.kind.text : ""
-                            color: theme.colors.secondaryText
-                            font.pixelSize: theme.typography.caption
-                        }
+                }
+                // The weather fills the right side of the card.
+                Column {
+                    visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
+                    anchors.right: parent.right; anchors.rightMargin: theme.spacing.lg
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 1
+                    Glyph { anchors.right: parent.right; code: root.weather ? root.weather.kind.icon : "cloud"; size: 28; color: theme.colors.accent }
+                    StyledText {
+                        anchors.right: parent.right
+                        text: root.weather ? root.weather.degrees + root.weather.unit : ""
+                        color: theme.colors.primaryText
+                        font.pixelSize: 20
+                        font.weight: Font.Bold
+                    }
+                    StyledText {
+                        anchors.right: parent.right
+                        width: Math.min(implicitWidth, 80)
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                        text: root.weather ? root.weather.kind.text : ""
+                        color: theme.colors.secondaryText
+                        font.pixelSize: theme.typography.caption
                     }
                 }
                 MouseArea { id: clockMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("calendar") }
