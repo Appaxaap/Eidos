@@ -246,6 +246,7 @@ Scope {
         function emoji(): void { root.toggle("emoji") }
         function wallpaper(): void { root.toggle("wallpaper") }
         function timer(): void { root.toggle("timer") }
+    function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
         function app2(): void { root.openPinned(1) }
         function app3(): void { root.openPinned(2) }
