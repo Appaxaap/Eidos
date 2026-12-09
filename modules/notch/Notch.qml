@@ -59,6 +59,13 @@ Scope {
         settingsOpen = false
         if (!front) Qt.callLater(() => settingsOpen = true)
     }
+    Timer {
+        id: giveBack
+        interval: 150   // after the shell lets go; a program just started takes the focus later
+        onTriggered: Quickshell.execDetached(["sh", "-c",
+            'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; k unloadScript eidos-restore-focus; k loadScript "$1" eidos-restore-focus && k start',
+            "sh", Quickshell.shellPath("scripts/restore-focus.js")])
+    }
     function show(next) {
         if (next === "settings") {
             openSettings()
@@ -66,6 +73,8 @@ Scope {
         }
         leaveTimer.stop()
         keyboard = false
+        // The panel may have held the keyboard: give it back to the window behind.
+        if (next === "idle" && view !== "idle") giveBack.restart()
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
