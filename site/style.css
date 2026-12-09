@@ -684,3 +684,17 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .feats .shape p:not(.tag){grid-column:2;margin:4px 0 4px;font-size:14px;line-height:1.4}
 }
 @media(max-width:860px){.feats .xp{zoom:.82}.feats .xhm span{display:none}}
+
+/* keys on phones: bigger keys, shortcut buttons in a tidy grid */
+@media(max-width:700px){
+  .kboard{margin-top:28px;padding:16px 14px 14px}
+  .kcap{gap:8px 12px;margin-bottom:16px}
+  .kcap b{font-size:28px}
+  .kcap code{font-size:12.5px}
+  .kbd{gap:6px}.kr{gap:5px}
+  .k{height:42px;font-size:12px;border-radius:9px}
+  .kchips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
+  .kc{padding:13px 10px;text-align:center;font-size:14.5px}
+  .kc:last-child{grid-column:1/-1}
+}
+@media(hover:none){.kboard+.fine{display:none}}
