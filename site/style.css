@@ -305,3 +305,10 @@ body{counter-reset:sec}.sec{counter-increment:sec}
 .fig .w{fill:#fff}.fig .bs.w{fill:#a8a3a6}
 @keyframes dash{to{stroke-dashoffset:-20}}
 .fig image{filter:grayscale(1)}
+
+/* no numbering anywhere */
+.sec .kicker::before{content:none}
+.bento .tile::before{content:none}
+.bento .tile .cap{padding-top:22px}
+.pipe b::after{content:"";width:9px;height:9px;border-radius:50%;background:#fff}
+
