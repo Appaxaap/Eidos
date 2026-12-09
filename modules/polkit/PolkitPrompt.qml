@@ -288,7 +288,7 @@ PanelWindow {
                     // Never red: like the lock screen, a wrong password only shakes.
                     StyledText {
                         width: parent.width
-                        height: window.problem !== "" ? implicitHeight : 0
+                        height: window.problem !== "" ? contentHeight : 0
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.Wrap
                         text: window.problem

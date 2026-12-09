@@ -40,15 +40,19 @@ Scope {
     Loader {
         active: root.ready
         sourceComponent: Scope {
+            id: session
             PolkitAgent { id: agent }
-            // Stays a moment after the request ends, so the box can leave.
-            Timer { id: linger; interval: 900 }
-            Connections {
-                target: agent
-                function onIsActiveChanged() { if (!agent.isActive) linger.restart() }
+            // The box is kept a moment after the request ends, so it can leave.
+            // Decided here, not by a binding, so it is never torn down and rebuilt empty.
+            property bool shown: false
+            readonly property bool asking: agent.isActive && agent.flow !== null
+            onAskingChanged: {
+                if (asking) { hide.stop(); shown = true }
+                else hide.restart()
             }
+            Timer { id: hide; interval: 900; onTriggered: session.shown = false }
             LazyLoader {
-                active: (agent.isActive && agent.flow !== null) || linger.running
+                active: session.shown
                 PolkitPrompt { flow: agent.flow; screen: root.screen }
             }
         }
