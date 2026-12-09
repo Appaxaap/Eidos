@@ -17,7 +17,7 @@
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
 Status, apps and system controls in one clean surface at the top of your screen.
 
-[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [App progress](#show-your-apps-progress) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
+[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
 
 </div>
 
@@ -51,7 +51,6 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **App menu** with search, calculator, KDE settings search and four pinned apps
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
-- **App progress:** any program can show a task in the notch, island or bar (a [short guide](docs/PROGRESS.md) with examples for many languages)
 - **Clipboard history** and **emoji picker**
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
@@ -72,17 +71,6 @@ Status, apps and system controls in one clean surface at the top of your screen.
 </table>
 
 <img src="docs/screenshots/bar.png" alt="Bar style">
-
-### App progress
-
-Rings in the notch and island, a thin bar in the bar. Hover or click to see the details. While something runs, the music player shrinks to its picture. Try it with `eidos-progress demo`.
-
-<table>
-<tr><th>Notch</th><th>Island</th></tr>
-<tr><td align="center" valign="top"><img src="docs/screenshots/progress-notch.png" alt="Notch showing two tasks in progress"></td><td align="center" valign="top"><img src="docs/screenshots/progress-island.png" alt="Island showing two tasks in progress"></td></tr>
-</table>
-
-<img src="docs/screenshots/progress-bar.png" alt="Bar showing progress in the middle, with the details card open">
 
 ### Panels from the bar
 
@@ -262,7 +250,6 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `search <text>` | open the app menu with a search typed in |
 | `app1` … `app4` | start a pinned app |
 | `style` | cycle notch, island, bar |
-| `progress` | open or close the app progress card |
 | `close` | close any panel |
 
 ## Configuration
@@ -270,20 +257,6 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 Use the Settings window (`Windows + Shift + N`). Choices are saved to `settings.json` in Quickshell's state folder (`~/.local/state/quickshell/by-shell/<id>/`). The available keys and their defaults are listed in [`services/Prefs.qml`](services/Prefs.qml).
 
 Colours, spacing, corner radius, text sizes and animation timings live in [`ui/Theme.qml`](ui/Theme.qml).
-
-## Show your app's progress
-
-Building an app that copies, downloads or exports something? It can show its progress in the notch, island or bar, in any language, with no library: run the `eidos-progress` command, or send one line of JSON to a local socket.
-
-```bash
-eidos-progress set backup --title "Backing up" --percent 40
-eidos-progress done backup
-```
-
-Try it on your own screen with `eidos-progress demo`. Examples for Rust, Python, Go, C, Node, Tauri and shell (and how to do it in any other language) are in the **[full guide](docs/PROGRESS.md)**. Turn it off in Settings, under *Show or hide*.
-
-> [!NOTE]
-> Progress is shown by Eidos itself. If Eidos is not installed (or you uninstall it), your app still runs normally and its progress is simply not shown.
 
 ## Use the design in your own project
 
