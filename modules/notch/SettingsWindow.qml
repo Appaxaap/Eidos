@@ -73,7 +73,7 @@ FloatingWindow {
             { key: "reserveSpace", icon: "window", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
-    readonly property string version: "0.1.0"
+    readonly property string version: "1.0.0"
     readonly property string repository: "github.com/Appaxaap/eidos"
     // What the keyboard does, for the About page.
     readonly property var shortcuts: [
