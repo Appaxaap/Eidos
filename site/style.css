@@ -339,3 +339,21 @@ body{counter-reset:sec}.sec{counter-increment:sec}
 .needs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .needs span{font:500 12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin-right:6px}
 .needs u{text-decoration:none;font-size:14px;padding:6px 13px;border:1px solid var(--rule);border-radius:999px;background:#fff}
+
+/* footer: a black slab, like the shell's panels */
+footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0a;color:#a8a3a6;border-radius:44px 44px 0 0;overflow:hidden;font-size:15px}
+.fwrap{max-width:1180px;margin:0 auto;padding:72px 24px 28px}
+.ftop{display:flex;justify-content:space-between;gap:48px;flex-wrap:wrap}
+.fq{font-size:clamp(30px,4vw,52px);line-height:1;letter-spacing:-.045em;font-weight:500;color:#f5f5f5}
+.fbtn{display:inline-flex;margin-top:26px;padding:13px 24px;border-radius:999px;background:#f5f5f5;color:#0a0a0a;font-weight:500;border:1px solid #f5f5f5;transition:background .3s,color .3s}
+.fbtn::after{content:"\2191";display:inline-block;max-width:0;opacity:0;overflow:hidden;margin-left:0;transition:max-width .4s var(--ease),opacity .3s,margin .4s var(--ease)}
+.fbtn:hover{background:#0a0a0a;color:#f5f5f5}.fbtn:hover::after{max-width:1.4em;opacity:1;margin-left:8px}
+.fcols{display:flex;gap:64px;flex-wrap:wrap}
+.fcols div{display:flex;flex-direction:column;gap:12px;min-width:120px}
+.fcols h4{font:500 12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:#6b6b6b;margin-bottom:4px}
+.fcols a{position:relative;width:max-content;color:#d6d3d0;transition:color .3s}
+.fcols a::after{content:"";position:absolute;left:0;right:100%;bottom:-3px;height:1px;background:#f5f5f5;transition:right .45s var(--ease)}
+.fcols a:hover{color:#fff}.fcols a:hover::after{right:0}
+.fmark{margin-top:70px;font-size:clamp(120px,27vw,360px);line-height:.72;letter-spacing:-.07em;font-weight:600;color:#161616;white-space:nowrap;text-align:center;user-select:none;margin-bottom:-.04em}
+.fnote{margin-top:26px;padding-top:18px;border-top:1px solid #1c1c1c;font-size:13.5px;color:#6b6b6b}
+@media(max-width:860px){footer{border-radius:30px 30px 0 0}.fwrap{padding-top:52px}.fcols{gap:36px}}
