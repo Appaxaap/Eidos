@@ -642,12 +642,17 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .stage .c1 img:first-child{border-radius:0 0 22px 22px}
 }
 
-/* navbar on phones: a full-width bar, brand left, buttons right */
+/* navbar on phones: the notch itself opens downward to show the links */
 @media(max-width:860px){
-  .nav .in{width:100%;justify-content:flex-start;padding:8px 10px 8px 18px;border-radius:0 0 26px 26px}
-  .nav .in::before,.nav .in::after{display:none}
-  .nav.stuck .in{width:calc(100% - 20px);margin:10px 10px 0;border-radius:999px;padding:6px 8px 6px 18px}
-  .nav .links{top:68px;left:10px;right:10px}
-  .nav.stuck .links{top:64px}
-  .mb{margin-left:auto;margin-right:6px}
+  .nav .in{flex-wrap:wrap;justify-content:center;align-content:flex-start;width:224px;padding:8px 10px 8px 18px;border-radius:0 0 28px 28px;transition:width .6s var(--ease),border-radius .6s var(--ease),margin .6s var(--ease),padding .6s var(--ease)}
+  .nav.open .in{width:min(340px,calc(100vw - 52px));border-radius:0 0 30px 30px}
+  .nav.stuck .in{width:224px;margin-top:10px;border-radius:999px;padding:6px 8px 6px 18px}
+  .nav.stuck.open .in{width:min(340px,calc(100vw - 52px));border-radius:30px}
+  .nav .brand{margin-right:auto;order:0}
+  .mb{margin:0 0 0 auto;order:1}
+  .nav .gh{order:2}
+  .nav .links{order:3}
+  .nav .links{display:grid;position:static;flex:0 0 100%;width:100%;gap:2px;background:none;border-radius:0;padding:0;box-shadow:none;max-height:0;opacity:0;overflow:hidden;pointer-events:none;transition:max-height .6s var(--ease),opacity .35s,padding .6s var(--ease);animation:none}
+  .nav.open .links{max-height:320px;opacity:1;padding:10px 0 6px;pointer-events:auto;animation:none}
+  .nav .links a{padding:13px 16px;font-size:17px;border-radius:16px}
 }
