@@ -176,24 +176,18 @@
   </section>
 
   <section id="install" class="sec">
-    <div class="split">
-      <div class="side">
-        <p class="kicker">Install</p>
-        <h2>Ready in a minute.</h2>
-        <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
-      </div>
-      <div class="deck">
-        <div class="warn"><h3>Back up first</h3><p>The installer changes things outside its own folder: it takes over a few KDE shortcuts (Windows key, Windows + V, Print Screen), adds a systemd user service, and writes files under <code>~/.config</code>. Eidos is young software and comes with no warranty, so copy your config before you run it.</p></div>
-        <div class="cmds">
-          <div class="cmd"><code><i>$</i> cp -r ~/.config ~/.config.backup</code><button class="cp" data-c="cp -r ~/.config ~/.config.backup">Copy</button></div>
-          <div class="cmd"><code><i>$</i> git clone https://github.com/Appaxaap/eidos.git</code><button class="cp" data-c="git clone https://github.com/Appaxaap/eidos.git">Copy</button></div>
-          <div class="cmd"><code><i>$</i> cd eidos &amp;&amp; bash scripts/install.sh</code><button class="cp" data-c="cd eidos &amp;&amp; bash scripts/install.sh">Copy</button></div>
-          <div class="cmd"><code><i>$</i> systemctl --user start eidos.service<span class="caret"></span></code><button class="cp" data-c="systemctl --user start eidos.service">Copy</button></div>
-        </div>
-        <p class="needs"><span>Needs</span><u>quickshell</u><u>Python with GObject</u><u>wl-clipboard</u><u>qt6-tools</u><u>spectacle</u><u>libnotify</u></p>
-        <p class="fine">The README lists every change the installer makes, and how to <a href="https://github.com/Appaxaap/eidos#uninstall"><u>uninstall</u></a>. Full requirements are there too.</p>
-      </div>
+    <p class="kicker">Install</p>
+    <h2>Ready in a minute.</h2>
+    <p class="sub">The installer checks everything first and changes nothing if something is missing.</p>
+    <div class="warn dk"><h3>Back up first</h3><p>The installer changes things outside its own folder: it takes over a few KDE shortcuts (Windows key, Windows + V, Print Screen), adds a systemd user service, and writes files under <code>~/.config</code>. Eidos is young software and comes with no warranty, so copy your config before you run it.</p></div>
+    <div class="tri">
+      <article class="stp"><h3>Back up</h3><p>Copy your settings somewhere safe.</p><pre><code>cp -r ~/.config ~/.config.backup</code></pre><button class="cp" data-c="cp -r ~/.config ~/.config.backup">Copy</button></article>
+      <article class="stp"><h3>Install</h3><p>Get the code and run the installer.</p><pre><code>git clone https://github.com/Appaxaap/eidos.git
+cd eidos &amp;&amp; bash scripts/install.sh</code></pre><button class="cp" data-c="git clone https://github.com/Appaxaap/eidos.git&#10;cd eidos &amp;&amp; bash scripts/install.sh">Copy</button></article>
+      <article class="stp"><h3>Start</h3><p>Start it now, or log out and back in.</p><pre><code>systemctl --user start eidos.service<span class="caret"></span></code></pre><button class="cp" data-c="systemctl --user start eidos.service">Copy</button></article>
     </div>
+    <p class="needs"><span>Needs</span><u>quickshell</u><u>Python with GObject</u><u>wl-clipboard</u><u>qt6-tools</u><u>spectacle</u><u>libnotify</u></p>
+    <p class="fine">The README lists every change the installer makes, and how to <a href="https://github.com/Appaxaap/eidos#uninstall"><u>uninstall</u></a>. Full requirements are there too.</p>
   </section>
 
 </main>

@@ -431,3 +431,24 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .nav .gh svg{width:18px;height:18px;transition:none}
 .nav .gh:hover svg{transform:none}
 .nav .gh::after{display:none}
+
+/* install: back-up strip and three step cards */
+.warn.dk{margin-top:40px;background:#0a0a0a;border:0;border-radius:24px;padding:26px 30px;color:#f5f5f5}
+.warn.dk h3::before{background:#f5f5f5;color:#0a0a0a}
+.warn.dk p{color:#a8a3a6;max-width:820px}
+.warn.dk code{background:#1c1c1c;color:#f5f5f5}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.stp{display:flex;flex-direction:column;background:#fff;border:1px solid var(--rule);border-radius:20px;padding:24px}
+.stp h3{font-size:22px;font-weight:500;letter-spacing:-.025em}
+.stp p{margin-top:6px;color:var(--mut);font-size:15px}
+.stp pre{margin:20px 0 16px;background:#0a0a0a;border-radius:14px;padding:16px 18px;flex:1;overflow-x:auto}
+.stp code{font:500 13.5px/1.7 ui-monospace,monospace;color:#f5f5f5;white-space:pre;background:none;padding:0}
+.stp .cp{align-self:flex-start;background:var(--s1);color:var(--ink);border:1px solid var(--rule)}
+.stp .cp:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+.needs{margin-top:28px}
+@media(max-width:900px){.tri{grid-template-columns:1fr}}
+.stp{min-width:0}
+.stp code{white-space:pre-wrap;word-break:break-all}.stp pre{overflow:visible}
+.tri{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr) minmax(0,1fr)}
+.stp code{font-size:13px;word-break:normal;overflow-wrap:anywhere}
+@media(max-width:900px){.tri{grid-template-columns:1fr}}
