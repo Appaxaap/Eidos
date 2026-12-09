@@ -10,7 +10,7 @@ const io = new IntersectionObserver(es => es.forEach(e => {
   if (e.target.matches(".nums")) $$("b", e.target).forEach(count);
   io.unobserve(e.target);
 }), { threshold: .15 });
-$$(".sec > *, .tile").forEach(el => { el.classList.add("rv"); io.observe(el); });
+$$(".sec > *, .tile, .keys li, .nums div").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });
 
 function count(b) {
   const to = +b.dataset.to, dec = +(b.dataset.dec || 0), pre = b.dataset.pre || "", suf = b.dataset.suf || "";
