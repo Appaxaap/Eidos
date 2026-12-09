@@ -585,7 +585,6 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
 .gb.cells{background:none;gap:5px}
 .gb.cells s{flex:1;border-radius:5px;background:#1f1f1f;overflow:hidden;text-decoration:none}
 .gb.cells s i{border-radius:0}
-.gb:has(.two){background:repeating-linear-gradient(135deg,#1f1f1f 0 6px,#161616 6px 12px)}
 .gs{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font:12px ui-monospace,monospace;color:#6f6b6d}
 .gs.two span:first-child{margin-left:calc(47.9% - 22px);color:#d6d3d0}
 .gs.two{justify-content:flex-start;gap:0}.gs.two span:last-child{margin-left:auto}
