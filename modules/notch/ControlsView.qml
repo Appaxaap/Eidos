@@ -291,8 +291,8 @@ Item {
                     visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
                     anchors.right: parent.right; anchors.rightMargin: theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 1
-                    Glyph { anchors.right: parent.right; code: root.weather ? root.weather.kind.icon : "cloud"; size: 28; color: theme.colors.accent }
+                    spacing: 0
+                    Glyph { anchors.right: parent.right; code: root.weather ? root.weather.kind.icon : "cloud"; size: 24; color: theme.colors.accent }
                     StyledText {
                         anchors.right: parent.right
                         text: root.weather ? root.weather.degrees + root.weather.unit : ""
@@ -306,6 +306,15 @@ Item {
                         elide: Text.ElideRight
                         horizontalAlignment: Text.AlignRight
                         text: root.weather ? root.weather.kind.text : ""
+                        color: theme.colors.secondaryText
+                        font.pixelSize: theme.typography.caption
+                    }
+                    StyledText {
+                        anchors.right: parent.right
+                        width: Math.min(implicitWidth, 90)
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignRight
+                        text: root.weather ? root.weather.place : ""
                         color: theme.colors.secondaryText
                         font.pixelSize: theme.typography.caption
                     }
