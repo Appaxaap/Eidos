@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy · Eidos</title>
+<meta name="description" content="What Eidos and this website do and do not collect.">
+<meta name="theme-color" content="#f2f0ed">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="page">
+<header class="nav" id="nav">
+  <div class="in">
+    <a class="brand" href="/"><i></i>Eidos</a>
+    <nav class="links"><a href="/">Home</a><a href="/terms.html">Terms</a><a href="/privacy.html" class="on">Privacy</a></nav>
+    <a class="gh" href="https://github.com/Appaxaap/eidos"><span class="roll"><span>GitHub</span></span><svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9l6-6M4 3h5v5"/></svg></a>
+  </div>
+</header>
+<main class="doc">
+  <p class="kicker">Legal</p>
+  <h1>Privacy</h1>
+  <p class="upd">Last updated 9 December 2026</p>
+  <p class="lead">Short version: Eidos does not collect anything, and this website does not track you.</p>
+
+  <h2>The Eidos shell</h2>
+  <p>Eidos runs on your computer and has no account, no analytics and no crash reporting. It does not send data to the authors. Its settings and history stay on your machine.</p>
+  <ul>
+    <li><b>Clipboard history</b> is stored in <code>~/.local/share/eidos/clipboard</code>. It never leaves your computer. You can clear it from the clipboard panel or delete that folder. Be aware that anything you copy, including passwords, is kept there while the history is on.</li>
+    <li><b>Settings</b> are stored in your user configuration.</li>
+    <li><b>Passwords</b> typed on the lock screen or in the keyring prompt are handled by the system, through PAM and your keyring. Eidos only draws the box.</li>
+    <li><b>Weather</b> is off by default. If you turn it on, Eidos sends the city name you typed to Open-Meteo to find its location and temperature. Nothing else is sent. Turn it off in Settings and the requests stop. See <a href="https://open-meteo.com/en/terms">Open-Meteo</a> for how they handle requests.</li>
+  </ul>
+
+  <h2>This website</h2>
+  <p>The website is a static page. It sets no cookies, runs no analytics and has no forms. Two things load from other servers:</p>
+  <ul>
+    <li><b>Fonts</b> come from Google Fonts, so Google receives your IP address and browser details when the page loads, as described in its own policy.</li>
+    <li><b>Hosting</b> is on Vercel, which keeps normal server logs such as IP address and requested page. See its privacy policy for details.</li>
+  </ul>
+  <p>The Copy buttons use your browser clipboard only when you press them. Nothing is sent anywhere.</p>
+
+  <h2>GitHub</h2>
+  <p>Links to GitHub leave this site. Anything you do there, such as opening an issue, is public and covered by GitHub's policy, not this one.</p>
+
+  <h2>Changes</h2>
+  <p>If this changes, the date above changes with it, and the history is public in the repository.</p>
+
+  <h2>Contact</h2>
+  <p>Questions: open an issue at <a href="https://github.com/Appaxaap/eidos/issues">github.com/Appaxaap/eidos/issues</a>.</p>
+</main>
+<footer>
+  <div class="fwrap">
+    <div class="ftop">
+      <div class="fl"><p class="fq">Your desktop,<br>given form.</p><a class="fbtn" href="/">Back to home</a></div>
+      <nav class="fcols">
+        <div><h4>Project</h4><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://github.com/Appaxaap/eidos/issues">Issues</a></div>
+        <div><h4>Legal</h4><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><span>GPL-3.0-or-later</span></div>
+      </nav>
+    </div>
+    <div class="fmark" aria-hidden="true">Eidos</div>
+    <p class="fnote">Eidos, from the Greek εἶδος: form, shape.</p>
+  </div>
+</footer>
+</body>
+</html>

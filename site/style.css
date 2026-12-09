@@ -406,3 +406,21 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .warn h3::before{content:"!";display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;font:600 13px ui-monospace,monospace}
 .warn p{margin-top:8px;font-size:15px;color:var(--mut)}
 .warn code{font:500 13.5px ui-monospace,monospace;color:var(--ink);background:var(--plate);border-radius:6px;padding:1px 6px}
+
+/* sub pages: terms, privacy, 404 */
+.page .nav .links a.on{color:#fff}
+.doc{max-width:760px;margin:0 auto;padding:150px 24px 40px}
+.doc h1{font-size:clamp(44px,7vw,84px);margin-top:10px}
+.doc .upd{margin-top:14px;font:500 12px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.doc .lead{margin-top:28px;font-size:20px;line-height:1.5}
+.doc h2{font-size:26px;letter-spacing:-.03em;margin:46px 0 10px;padding-top:26px;border-top:1px solid var(--rule)}
+.doc p{margin-top:12px;color:#3a3638}
+.doc ul{margin:12px 0 0 20px;color:#3a3638;display:flex;flex-direction:column;gap:10px}
+.doc a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--rule)}.doc a:hover{text-decoration-color:var(--ink)}
+.doc code{font:500 14px ui-monospace,monospace;background:var(--plate);border-radius:6px;padding:1px 6px}
+.doc b{font-weight:600;color:var(--ink)}
+.lost{min-height:calc(100vh - 160px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:140px 24px 40px}
+.lost .big{font-size:clamp(120px,26vw,300px);font-weight:600;letter-spacing:-.07em;line-height:.8;color:var(--ink)}
+.lost h1{font-size:clamp(28px,4vw,44px);margin-top:30px}
+.lost p{margin-top:14px;color:var(--mut);max-width:420px}
+.lost .btn{margin-top:28px}
