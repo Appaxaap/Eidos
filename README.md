@@ -17,7 +17,7 @@
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
 Status, apps and system controls in one clean surface at the top of your screen.
 
-[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
+[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [App progress](#show-your-apps-progress) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
 
 </div>
 
@@ -270,6 +270,17 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 Use the Settings window (`Windows + Shift + N`). Choices are saved to `settings.json` in Quickshell's state folder (`~/.local/state/quickshell/by-shell/<id>/`). The available keys and their defaults are listed in [`services/Prefs.qml`](services/Prefs.qml).
 
 Colours, spacing, corner radius, text sizes and animation timings live in [`ui/Theme.qml`](ui/Theme.qml).
+
+## Show your app's progress
+
+Building an app that copies, downloads or exports something? It can show its progress in the notch, island or bar, with no library: send one line of JSON to a local socket, or run the `eidos-progress` command.
+
+```bash
+eidos-progress set backup --title "Backing up" --percent 40
+eidos-progress done backup
+```
+
+Try it on your own screen with `eidos-progress demo`. Examples for Rust, Tauri, Python and shell are in the **[full guide](docs/PROGRESS.md)**. Turn it off in Settings, under *Show or hide*.
 
 ## Use the design in your own project
 
