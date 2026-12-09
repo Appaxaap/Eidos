@@ -354,6 +354,7 @@ Scope {
             audio: audio
             player: root.player
             pending: notifications.count
+            keeper: timekeeper
             now: root.now
             openView: root.view
             stats: systemStats

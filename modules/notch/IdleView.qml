@@ -11,15 +11,15 @@ Item {
     // The timer, so its progress shows while it counts down.
     property var keeper: null
     signal timerClicked()
-    readonly property bool showTimer: part === "" && keeper !== null && keeper.timerStarted && !keeper.timerDone
+    readonly property bool showTimer: (part === "" || part === "timer") && keeper !== null && keeper.timerStarted && !keeper.timerDone
     property date now: new Date()
     required property var workspaces
     required property var prefs
     required property var microphone
-    // The spread-out bar uses this in pieces: "media" in the middle, "status"
+    // The spread-out bar uses this in pieces: "media" in the middle, "timer" beside the clock, "status"
     // (microphone and notifications) on the right. Empty means everything.
     property string part: ""
-    readonly property bool showMedia: part !== "status" && prefs.values.media && player !== null
+    readonly property bool showMedia: part !== "status" && part !== "timer" && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
@@ -47,7 +47,7 @@ Item {
 
         // An app is using the microphone: click the name to go to it.
         Rectangle {
-            visible: root.part !== "media" && root.microphone.indicate
+            visible: root.part !== "media" && root.part !== "timer" && root.microphone.indicate
             anchors.verticalCenter: parent.verticalCenter
             width: micRow.width + 4
             height: 26
@@ -184,7 +184,7 @@ Item {
 
         // Something is waiting in the notification list.
         Row {
-            visible: root.part !== "media" && root.pending > 0 && root.prefs.values.notifications
+            visible: root.part !== "media" && root.part !== "timer" && root.pending > 0 && root.prefs.values.notifications
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }

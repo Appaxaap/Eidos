@@ -17,6 +17,7 @@ Item {
     required property var stats
     property var player: null
     property int pending: 0
+    property var keeper: null
     property string appIcon: ""
     property int appWindows: 0
     // The pointer rests on the app's icon: its windows may show, under appX().
@@ -62,6 +63,8 @@ Item {
         player: root.player
         pending: root.pending
         now: root.now
+        keeper: root.keeper
+        onTimerClicked: root.pageRequested("timer", middle.mapToItem(root, middle.width / 2, 0).x)
         HoverHandler { id: middleHover }
     }
 
@@ -158,6 +161,19 @@ Item {
             font.weight: Font.DemiBold
             HoverHandler { id: clockHover; margin: 8 }
             MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
+        }
+        // The running timer, beside the clock.
+        IdleView {
+            id: timerChip
+            part: "timer"
+            visible: showTimer
+            width: implicitWidth
+            height: parent.height
+            prefs: root.prefs
+            workspaces: root.workspaces
+            microphone: root.microphone
+            keeper: root.keeper
+            onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
         }
     }
 
