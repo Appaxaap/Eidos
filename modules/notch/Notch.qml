@@ -473,6 +473,8 @@ Scope {
                     prefs: prefs
                     player: root.player
                     pending: notifications.count
+                    keeper: timekeeper
+                    onTimerClicked: root.show("timer")
                     enabled: root.mode === "idle"
                     width: parent.width
                     height: theme.notch.idleHeight

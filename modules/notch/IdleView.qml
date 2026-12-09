@@ -8,6 +8,10 @@ Item {
     id: root
     property var player: null
     property int pending: 0
+    // The timer, so its progress shows while it counts down.
+    property var keeper: null
+    signal timerClicked()
+    readonly property bool showTimer: part === "" && keeper !== null && keeper.timerStarted && !keeper.timerDone
     property date now: new Date()
     required property var workspaces
     required property var prefs
@@ -19,7 +23,7 @@ Item {
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -77,6 +81,41 @@ Item {
                     color: hovered ? theme.colors.notchHover : "transparent"
                     onClicked: root.microphone.hide()
                 }
+            }
+        }
+
+        // A timer is counting down: time left, with a thin bar under it.
+        Rectangle {
+            visible: root.showTimer
+            anchors.verticalCenter: parent.verticalCenter
+            width: timerRow.width + 16
+            height: 26
+            radius: 13
+            color: timerHover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
+            opacity: root.keeper && root.keeper.timerRunning ? 1 : 0.6
+            HoverHandler { id: timerHover }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.timerClicked() }
+            Row {
+                id: timerRow
+                anchors.centerIn: parent
+                spacing: 5
+                Glyph { anchors.verticalCenter: parent.verticalCenter; code: "timer"; size: 13; color: theme.colors.accent }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: root.keeper ? root.keeper.clock(root.keeper.timerLeft, true) : ""
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.caption
+                    font.weight: Font.DemiBold
+                    font.features: { "tnum": 1 }
+                }
+            }
+            Rectangle {
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 3
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: 2; radius: 1
+                width: (parent.width - 20) * (root.keeper ? Math.min(1, root.keeper.timerLeft / root.keeper.timerSet) : 0)
+                color: theme.colors.accent
             }
         }
 
