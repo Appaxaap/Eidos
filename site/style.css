@@ -424,3 +424,6 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .lost h1{font-size:clamp(28px,4vw,44px);margin-top:30px}
 .lost p{margin-top:14px;color:var(--mut);max-width:420px}
 .lost .btn{margin-top:28px}
+
+/* no divider above sections */
+.sec{border-top:0}
