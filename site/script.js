@@ -4,38 +4,12 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-/* split headings into words that slide up */
-$$("[data-split]").forEach(el => {
-  let i = 0;
-  const walk = node => {
-    [...node.childNodes].forEach(n => {
-      if (n.nodeType === 3) {
-        const frag = document.createDocumentFragment();
-        n.textContent.split(/(\s+)/).forEach(t => {
-          if (!t) return;
-          if (/^\s+$/.test(t)) { frag.append(" "); return; }
-          const w = document.createElement("span"); w.className = "w";
-          const s = document.createElement("span"); s.style.setProperty("--i", i++); s.textContent = t;
-          w.append(s); frag.append(w);
-        });
-        n.replaceWith(frag);
-      } else if (n.nodeType === 1 && n.tagName !== "BR") walk(n);
-    });
-  };
-  walk(el);
-});
-/* gradient text breaks when split spans are clipped, so give each word its own gradient */
-$$("h1 .w>span,h2 .w>span").forEach(s => {
-  s.style.background = "inherit"; s.style.webkitBackgroundClip = "text"; s.style.backgroundClip = "text"; s.style.color = "transparent";
-});
-
-$$(".card,.stats div,.term,.frame,.rail").forEach((el, k) => { el.classList.add("up"); el.style.setProperty("--d", (k % 3) * 90 + "ms"); });
+$$(".up").forEach((el,k)=>el.style.setProperty("--d",(k%3)*80+"ms"));
 
 const io = new IntersectionObserver(es => es.forEach(e => {
-  if (e.isIntersecting) { e.target.classList.add("in"); if (e.target.matches(".stats div")) count(e.target.querySelector("b")); io.unobserve(e.target); }
+  if (e.isIntersecting) { e.target.classList.add("in"); if (e.target.matches(".stats")) $$("b", e.target).forEach(count); io.unobserve(e.target); }
 }), { threshold: .15, rootMargin: "0px 0px -6% 0px" });
-$$("[data-split],.up").forEach(el => io.observe(el));
-requestAnimationFrame(() => $$(".hero [data-split]").forEach(el => el.classList.add("in")));
+$$(".up").forEach(el => io.observe(el));
 
 function count(b) {
   const to = +b.dataset.to, dec = +(b.dataset.dec || 0), pre = b.dataset.pre || "", suf = b.dataset.suf || "";
@@ -71,17 +45,14 @@ const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting
 $$("main section[id]").forEach(x => so.observe(x));
 
 /* nav hides on scroll down, progress bar, device tilt, canvas fade */
-const prog = $("#progress"), device = $("#device");
-let mx = 0, my = 0;
-addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1; deviceTilt(); }, { passive: true });
+const prog = $("#progress");
 function onScroll() {
   const max = document.documentElement.scrollHeight - innerHeight;
   prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-  deviceTilt(); notchScroll();
+  notchScroll();
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-function deviceTilt() {}
 
 /* spotlight on cards */
 $$(".spot").forEach(c => c.addEventListener("pointermove", e => {
@@ -90,7 +61,7 @@ $$(".spot").forEach(c => c.addEventListener("pointermove", e => {
 }));
 
 /* magnetic buttons */
-if (!reduce) $$(".pill").forEach(b => {
+if (!reduce) $$(".btn").forEach(b => {
   b.addEventListener("pointermove", e => { const r = b.getBoundingClientRect(); b.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * .18}px,${(e.clientY - r.top - r.height / 2) * .28}px)`; });
   b.addEventListener("pointerleave", () => b.style.transform = "");
 });
@@ -117,12 +88,9 @@ $("#copy").addEventListener("click", async e => {
 
 
 
-/* ---------- hero collage parallax ---------- */
-const col = $("#collage");
-if (!reduce) {
-  let tx = 0, ty = 0;
-  addEventListener("pointermove", e => { tx = e.clientX / innerWidth - .5; ty = e.clientY / innerHeight - .5; col.style.setProperty("--px", tx.toFixed(3)); col.style.setProperty("--py", ty.toFixed(3)); }, { passive: true });
-}
+/* hero screenshot tilts a little with the mouse */
+const shot = $("#shot");
+if (!reduce && shot) addEventListener("pointermove", e => { const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5; shot.style.transform = `rotate(${-4 + x * 2}deg) translate(${x * -14}px,${y * -10}px)`; }, { passive: true });
 
 /* sliding highlight under the nav links */
 const lk = $("#links"), sld = $("#slider");
