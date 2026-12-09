@@ -52,6 +52,8 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
 - **Clipboard history** and **emoji picker**
+- **Wallpaper switcher:** a carousel of the pictures in a folder; the colours follow the one you pick
+- **Password box** for programs that ask for more rights (off by default: Settings → Password box. Switching it off gives KDE's box back, and KDE's box also returns by itself if Eidos stops)
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
 
@@ -375,7 +377,7 @@ Quickshell reloads when files change and prints QML errors to the terminal. To u
 bash scripts/uninstall.sh
 ```
 
-It asks first, then stops Eidos, gives KDE its shortcuts, Alt + Tab, overview and lock screen back, and removes what the installer added, including the clipboard history. Your Eidos settings are kept, and it tells you where. If you no longer have the cloned folder, run `bash ~/.config/quickshell/eidos/scripts/uninstall.sh`.
+It asks first, then stops Eidos, gives KDE its shortcuts, Alt + Tab, overview, lock screen and password box back, and removes what the installer added, including the clipboard history. Your Eidos settings are kept, and it tells you where. If you no longer have the cloned folder, run `bash ~/.config/quickshell/eidos/scripts/uninstall.sh`.
 
 ## Credits
 
