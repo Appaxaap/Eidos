@@ -9,7 +9,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="/style.css?v=20261209x">
+<link rel="stylesheet" href="/style.css?v=20261210a">
 </head>
 <body class="page">
 <header class="nav" id="nav">
@@ -19,13 +19,32 @@
     <a class="gh" href="https://github.com/Appaxaap/eidos" aria-label="Eidos on GitHub" title="GitHub"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
   </div>
 </header>
-<main class="doc">
-  <p class="kicker">Legal</p>
-  <h1>Privacy</h1>
-  <p class="upd">Last updated 9 December 2026</p>
-  <p class="lead">Short version: Eidos does not collect anything, and this website does not track you.</p>
-
-  <h2>The Eidos shell</h2>
+<main class="doc legal">
+  <header class="dhead">
+    <p class="kicker">Legal</p>
+    <h1>Privacy</h1>
+    <p class="upd">Last updated 9 December 2026</p>
+    <p class="lead">Short version: Eidos does not collect anything, and this website does not track you.</p>
+    <div class="dtiles"><div><span>Collected</span><b>Nothing</b></div><div><span>Cookies</span><b>None</b></div><div><span>Analytics</span><b>None</b></div></div>
+  </header>
+  <div class="dgrid">
+    <nav class="toc" aria-label="On this page"></nav>
+    <div class="cls">
+  <section class="cl ledger" id="where-data-goes">
+    <h2>Where your data goes</h2>
+    <p>Every piece of data Eidos or this site touches, and whether it leaves your computer.</p>
+    <div class="lg" role="table">
+      <div class="lr lh" role="row"><span>Item</span><span>Kept in</span><span>Leaves?</span></div>
+      <div class="lr" role="row"><span>Clipboard history</span><span>Your computer</span><em>Stays</em></div>
+      <div class="lr" role="row"><span>Settings</span><span>Your computer</span><em>Stays</em></div>
+      <div class="lr" role="row"><span>Passwords</span><span>PAM and your keyring</span><em>Stays</em></div>
+      <div class="lr" role="row"><span>Weather city (opt-in)</span><span>Open-Meteo</span><em class="go">City name only</em></div>
+      <div class="lr" role="row"><span>Website fonts</span><span>Google Fonts</span><em class="go">IP address</em></div>
+      <div class="lr" role="row"><span>Website hosting</span><span>Vercel</span><em class="go">Server logs</em></div>
+    </div>
+  </section>
+<section class="cl" id="the-eidos-shell">
+    <h2>The Eidos shell</h2>
   <p>Eidos runs on your computer and has no account, no analytics and no crash reporting. It does not send data to the authors. Its settings and history stay on your machine.</p>
   <ul>
     <li><b>Clipboard history</b> is stored in <code>~/.local/share/eidos/clipboard</code>. It never leaves your computer. You can clear it from the clipboard panel or delete that folder. Be aware that anything you copy, including passwords, is kept there while the history is on.</li>
@@ -33,23 +52,30 @@
     <li><b>Passwords</b> typed on the lock screen or in the keyring prompt are handled by the system, through PAM and your keyring. Eidos only draws the box.</li>
     <li><b>Weather</b> is off by default. If you turn it on, Eidos sends the city name you typed to Open-Meteo to find its location and temperature. Nothing else is sent. Turn it off in Settings and the requests stop. See <a href="https://open-meteo.com/en/terms">Open-Meteo</a> for how they handle requests.</li>
   </ul>
-
-  <h2>This website</h2>
+  </section>
+<section class="cl" id="this-website">
+    <h2>This website</h2>
   <p>The website is a static page. It sets no cookies, runs no analytics and has no forms. Two things load from other servers:</p>
   <ul>
     <li><b>Fonts</b> come from Google Fonts, so Google receives your IP address and browser details when the page loads, as described in its own policy.</li>
     <li><b>Hosting</b> is on Vercel, which keeps normal server logs such as IP address and requested page. See its privacy policy for details.</li>
   </ul>
   <p>The Copy buttons use your browser clipboard only when you press them. Nothing is sent anywhere.</p>
-
-  <h2>GitHub</h2>
+  </section>
+<section class="cl" id="github">
+    <h2>GitHub</h2>
   <p>Links to GitHub leave this site. Anything you do there, such as opening an issue, is public and covered by GitHub's policy, not this one.</p>
-
-  <h2>Changes</h2>
+  </section>
+<section class="cl" id="changes">
+    <h2>Changes</h2>
   <p>If this changes, the date above changes with it, and the history is public in the repository.</p>
-
-  <h2>Contact</h2>
+  </section>
+<section class="cl" id="contact">
+    <h2>Contact</h2>
   <p>Questions: open an issue at <a href="https://github.com/Appaxaap/eidos/issues">github.com/Appaxaap/eidos/issues</a>.</p>
+  </section>
+    </div>
+  </div>
 </main>
 <footer>
   <div class="fpanel">
@@ -72,7 +98,8 @@
     <a class="fup" href="#top" aria-label="Back to top">&#8593;</a>
   </div>
 </footer>
-<script src="/footer.js?v=20261209x"></script>
-<script src="/menu.js?v=20261209x"></script>
+<script src="/footer.js?v=20261210a"></script>
+<script src="/doc.js?v=20261210a"></script>
+<script src="/menu.js?v=20261210a"></script>
 </body>
 </html>
