@@ -13,9 +13,9 @@ FloatingWindow {
     property int page: 0
 
     title: "Eidos Settings"
-    implicitWidth: 760
-    implicitHeight: 520
-    minimumSize: Qt.size(680, 480)
+    implicitWidth: 880
+    implicitHeight: 640
+    minimumSize: Qt.size(780, 580)
     color: theme.colors.notch
     onVisibleChanged: if (!visible) dismissed()
 
@@ -41,34 +41,34 @@ FloatingWindow {
     // offBar: hidden while the bar already shows the meters.
     readonly property var pages: [
         { title: "Look", icon: "brightness_6", about: "Choose how the top of your screen looks.", options: [
-            { key: "barSpread", label: "Use the whole width of the bar", hint: "Off puts everything together in the middle", style: "bar" },
-            { key: "corners", label: "Round screen corners", hint: "Makes the corners of the screen curved" },
-            { key: "wallpaperAccent", label: "Match colours to your wallpaper", hint: "Off uses the colour set in KDE" },
-            { key: "pinsAtSide", label: "Favourite apps beside the app menu", hint: "Off puts them above the list of apps" } ] },
+            { key: "barSpread", icon: "monitor", label: "Use the whole width of the bar", hint: "Off puts everything together in the middle", style: "bar" },
+            { key: "corners", icon: "crop", label: "Round screen corners", hint: "Makes the corners of the screen curved" },
+            { key: "wallpaperAccent", icon: "brightness_6", label: "Match colours to your wallpaper", hint: "Off uses the colour set in KDE" },
+            { key: "pinsAtSide", icon: "keep", label: "Favourite apps beside the app menu", hint: "Off puts them above the list of apps" } ] },
         { title: "Show or hide", icon: "apps", about: "Pick what you want to see at the top.", options: [
-            { key: "media", label: "Music and video player", hint: "Shows what is playing" },
-            { key: "mediaTitle", label: "Name of the song or video", needs: ["media"] },
-            { key: "mediaButtons", label: "Previous, play and next buttons", needs: ["media"] },
-            { key: "clock", label: "Clock" },
-            { key: "workspaces", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
-            { key: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
-            { key: "notificationsAside", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },
+            { key: "media", icon: "music_note", label: "Music and video player", hint: "Shows what is playing" },
+            { key: "mediaTitle", icon: "notes", label: "Name of the song or video", needs: ["media"] },
+            { key: "mediaButtons", icon: "play_arrow", label: "Previous, play and next buttons", needs: ["media"] },
+            { key: "clock", icon: "schedule", label: "Clock" },
+            { key: "workspaces", icon: "apps", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
+            { key: "notifications", icon: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
+            { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },
         { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are.", options: [
-            { key: "monitor", label: "Show PC usage", hint: "Off hides it everywhere" },
-            { key: "monitorBar", label: "On the top bar", hint: "Always in view, so the menus leave it out", needs: ["monitor"], style: "bar" },
-            { key: "monitorControls", label: "In quick settings", hint: "The panel with Wi-Fi and volume", offBar: true, needs: ["monitor"] },
-            { key: "monitorLauncher", label: "In the app menu", offBar: true, needs: ["monitor"] },
-            { key: "monitorAtBottom", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
+            { key: "monitor", icon: "monitoring", label: "Show PC usage", hint: "Off hides it everywhere" },
+            { key: "monitorBar", icon: "monitor", label: "On the top bar", hint: "Always in view, so the menus leave it out", needs: ["monitor"], style: "bar" },
+            { key: "monitorControls", icon: "settings", label: "In quick settings", hint: "The panel with Wi-Fi and volume", offBar: true, needs: ["monitor"] },
+            { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
+            { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
         { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
-            { key: "screenshotSound", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
+            { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
-            { key: "notificationSound", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
+            { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
-            { key: "hoverOpen", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
-            { key: "reserveSpace", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
+            { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
+            { key: "reserveSpace", icon: "window", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
     readonly property string version: "0.1.0"
@@ -80,6 +80,16 @@ FloatingWindow {
         ["Windows + Alt + 1 to 4", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
     ]
     readonly property var current: pages[page]
+    property string query: ""
+    readonly property bool searching: query.trim() !== ""
+    // Every switch whose name or hint contains the search words, from all pages.
+    readonly property var matches: {
+        const q = query.trim().toLowerCase()
+        if (q === "") return []
+        return pages.flatMap(p => p.options.map(o => Object.assign({ icon: p.icon }, o)))
+            .filter(o => (o.label + " " + (o.hint || "")).toLowerCase().includes(q))
+    }
+    readonly property var shownOptions: searching ? matches : current.options
 
     Item {
         id: stage
@@ -91,24 +101,54 @@ FloatingWindow {
 
         Rectangle {
             id: sidebar
-            width: 200
-            height: parent.height
+            x: 12; y: 12
+            width: 224
+            height: parent.height - 24
+            radius: 22
             color: theme.colors.card
 
             Column {
-                x: theme.spacing.md
-                y: theme.spacing.lg
-                width: parent.width - theme.spacing.md * 2
-                spacing: theme.spacing.xs
+                x: 12
+                y: 20
+                width: parent.width - 24
+                spacing: 2
 
                 StyledText {
-                    leftPadding: theme.spacing.md
-                    bottomPadding: theme.spacing.md
+                    leftPadding: 14
                     text: "Eidos"
                     color: theme.colors.primaryText
-                    font.pixelSize: 20
+                    font.pixelSize: 22
                     font.weight: Font.Bold
                 }
+                StyledText {
+                    leftPadding: 14
+                    bottomPadding: 10
+                    text: "Settings"
+                    color: theme.colors.secondaryText
+                    font.pixelSize: theme.typography.caption
+                }
+                Rectangle {
+                    width: parent.width
+                    height: 38
+                    radius: 19
+                    color: theme.colors.notchRaised
+                    Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: "search"; size: 18; color: theme.colors.secondaryText }
+                    TextInput {
+                        id: field
+                        x: 38; width: parent.width - 52
+                        anchors.verticalCenter: parent.verticalCenter
+                        clip: true
+                        color: theme.colors.primaryText
+                        font.pixelSize: theme.typography.status
+                        font.family: Fonts.text
+                        selectionColor: theme.colors.accent
+                        onTextChanged: window.query = text
+                        Keys.onEscapePressed: { if (text !== "") text = ""; else window.dismissed() }
+                        Keys.onDownPressed: stage.forceActiveFocus()
+                        StyledText { visible: field.text === "" && !field.activeFocus; text: "Search settings"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
+                    }
+                }
+                Item { width: 1; height: 8 }
                 Repeater {
                     model: window.pages
                     Rectangle {
@@ -117,25 +157,25 @@ FloatingWindow {
                         required property int index
                         readonly property bool chosen: window.page === index
                         width: parent.width
-                        height: 36
+                        height: 38
                         radius: height / 2
-                        color: chosen ? theme.colors.accent : tabMouse.containsMouse ? theme.colors.notchHover : "transparent"
+                        color: chosen && !window.searching ? theme.colors.accent : tabMouse.containsMouse ? theme.colors.notchHover : "transparent"
                         Glyph {
-                            x: theme.spacing.md
+                            x: 16
                             anchors.verticalCenter: parent.verticalCenter
                             code: tab.modelData.icon
-                            size: 15
-                            color: tab.chosen ? theme.colors.background : theme.colors.primaryText
+                            size: 19
+                            color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
                         }
                         StyledText {
-                            x: 40
+                            x: 46
                             anchors.verticalCenter: parent.verticalCenter
                             text: tab.modelData.title
-                            color: tab.chosen ? theme.colors.background : theme.colors.primaryText
+                            color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
                             font.pixelSize: theme.typography.status
                             font.weight: Font.DemiBold
                         }
-                        MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.page = tab.index }
+                        MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { field.text = ""; window.page = tab.index } }
                     }
                 }
             }
@@ -144,6 +184,7 @@ FloatingWindow {
         Flickable {
             id: scroll
             anchors.left: sidebar.right
+            anchors.leftMargin: 4
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
@@ -154,22 +195,23 @@ FloatingWindow {
 
             Column {
                 id: content
-                x: 24
-                y: theme.spacing.lg
-                width: scroll.width - 48
+                x: 28
+                y: 24
+                width: scroll.width - 56
                 spacing: theme.spacing.md
 
                 StyledText {
-                    text: window.current.title
+                    text: window.searching ? "Search results" : window.current.title
                     color: theme.colors.primaryText
-                    font.pixelSize: 20
+                    font.pixelSize: 28
                     font.weight: Font.Bold
                 }
                 StyledText {
                     visible: text !== ""
                     width: parent.width
                     wrapMode: Text.Wrap
-                    text: window.current.about
+                    bottomPadding: 6
+                    text: window.searching ? (window.matches.length === 0 ? "Nothing matches that." : "") : window.current.about
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.status
                 }
@@ -177,7 +219,7 @@ FloatingWindow {
                 // The three styles, each as a small picture of a screen.
                 Row {
                     id: styles
-                    visible: window.page === 0
+                    visible: window.page === 0 && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
                     Repeater {
@@ -237,7 +279,7 @@ FloatingWindow {
                 // What Alt+Tab looks like, each as a small picture.
                 Row {
                     id: switchers
-                    visible: window.current.title === "Alt + Tab"
+                    visible: window.current.title === "Alt + Tab" && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
                     Repeater {
@@ -332,7 +374,7 @@ FloatingWindow {
                 // What the top left corner opens.
                 Row {
                     id: overviews
-                    visible: window.current.title === "Overview"
+                    visible: window.current.title === "Overview" && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
                     Repeater {
@@ -408,7 +450,7 @@ FloatingWindow {
                 // The two lock screen designs.
                 Row {
                     id: locks
-                    visible: window.current.title === "Lock screen"
+                    visible: window.current.title === "Lock screen" && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
                     Repeater {
@@ -493,7 +535,7 @@ FloatingWindow {
                 // Which screenshot tool the keys open.
                 Row {
                     id: tools
-                    visible: window.current.title === "Screenshots"
+                    visible: window.current.title === "Screenshots" && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
                     Repeater {
@@ -562,10 +604,10 @@ FloatingWindow {
                 }
 
                 Rectangle {
-                    visible: window.current.options.length > 0
+                    visible: window.shownOptions.length > 0
                     width: parent.width
                     height: rows.height + theme.spacing.xs * 2
-                    radius: theme.radius.sm
+                    radius: 20
                     color: theme.colors.card
 
                     Column {
@@ -574,21 +616,28 @@ FloatingWindow {
                         y: theme.spacing.xs
                         width: parent.width - theme.spacing.xs * 2
                         Repeater {
-                            model: window.current.options
+                            model: window.shownOptions
                             Rectangle {
                                 id: option
                                 required property var modelData
                                 width: rows.width
-                                height: 48
+                                height: 64
                                 visible: (!modelData.style || window.prefs.style === modelData.style) && !(modelData.offBar && window.prefs.monitorOnBar)
                                 enabled: (modelData.needs || []).every(key => window.prefs.values[key]) && !(modelData.eidosOnly && window.prefs.values.screenshotTool === "kde")
                                 opacity: enabled ? 1 : 0.4
-                                radius: theme.radius.sm
+                                radius: 16
                                 color: mouse.containsMouse ? theme.colors.notchRaised : "transparent"
                                 function flip() { window.prefs.values[modelData.key] = !window.prefs.values[modelData.key] }
                                 MouseArea { id: mouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: option.flip() }
+                                Rectangle {
+                                    x: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 42; height: 42; radius: 14
+                                    color: theme.colors.notchRaised
+                                    Glyph { anchors.centerIn: parent; code: option.modelData.icon || window.current.icon; size: 21; color: theme.colors.accent }
+                                }
                                 Column {
-                                    x: theme.spacing.md
+                                    x: 68
                                     anchors.verticalCenter: parent.verticalCenter
                                     StyledText {
                                         text: option.modelData.label
@@ -603,7 +652,7 @@ FloatingWindow {
                                     }
                                 }
                                 Toggle {
-                                    anchors.right: parent.right; anchors.rightMargin: theme.spacing.md
+                                    anchors.right: parent.right; anchors.rightMargin: 16
                                     anchors.verticalCenter: parent.verticalCenter
                                     checked: window.prefs.values[option.modelData.key]
                                     onToggled: option.flip()
@@ -616,7 +665,7 @@ FloatingWindow {
                 // About: what this is, the keys, and who made the parts.
                 Column {
                     id: about
-                    visible: window.current.title === "About"
+                    visible: window.current.title === "About" && !window.searching
                     width: parent.width
                     spacing: theme.spacing.md
 
@@ -624,7 +673,7 @@ FloatingWindow {
                         default property alias content: inner.data
                         width: about.width
                         height: inner.height + theme.spacing.md * 2
-                        radius: theme.radius.sm
+                        radius: 20
                         color: theme.colors.card
                         Column { id: inner; x: theme.spacing.md; y: theme.spacing.md; width: parent.width - x * 2; spacing: theme.spacing.xs }
                     }
@@ -670,12 +719,12 @@ FloatingWindow {
 
                 // Click a name to use it; the play button only previews.
                 Rectangle {
-                    visible: !!window.current.soundKey
+                    visible: !!window.current.soundKey && !window.searching
                     enabled: !(window.current.soundKey === "shutterSound" && window.prefs.values.screenshotTool === "kde")
                     opacity: enabled ? 1 : 0.4
                     width: parent.width
                     height: soundRows.height + theme.spacing.xs * 2
-                    radius: theme.radius.sm
+                    radius: 20
                     color: theme.colors.card
 
                     Column {
