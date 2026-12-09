@@ -72,6 +72,7 @@ Scope {
         if (next === "launcher") Qt.callLater(() => launcherPage.item?.reset())
         if (next === "clipboard") Qt.callLater(() => clipboardPage.item?.reset())
         if (next === "emoji") Qt.callLater(() => emojiPage.item?.reset())
+        if (next === "wallpaper") Qt.callLater(() => wallpaperPage.item?.reset())
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
@@ -101,7 +102,7 @@ Scope {
         if (view !== next) anchorX = -1   // keyboard shortcuts open in the middle
         show(view === next ? "idle" : next)
         keyboard = view !== "idle"
-        if (keyboard && view !== "launcher" && view !== "power" && view !== "clipboard" && view !== "emoji") Qt.callLater(island.forceActiveFocus)
+        if (keyboard && view !== "launcher" && view !== "power" && view !== "clipboard" && view !== "emoji" && view !== "wallpaper") Qt.callLater(island.forceActiveFocus)
     }
     // A pinned app's shortcut. An empty place opens the menu to fill it.
     function openPinned(slot) {
@@ -398,7 +399,7 @@ Scope {
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 440, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, controls: root.controlsWidth,
                 calendar: 336, power: 404, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -574,7 +575,7 @@ Scope {
                     id: wallpaperPage
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: theme.spacing.lg
-                    width: 440 - theme.spacing.lg * 2
+                    width: 520 - theme.spacing.lg * 2
                     visible: opacity > 0
                     enabled: root.mode === "wallpaper"
                     opacity: enabled ? 1 : 0
