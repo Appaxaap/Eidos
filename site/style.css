@@ -641,3 +641,13 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .stage img,.stage .col img+img{border-radius:18px}
   .stage .c1 img:first-child{border-radius:0 0 22px 22px}
 }
+
+/* navbar on phones: a full-width bar, brand left, buttons right */
+@media(max-width:860px){
+  .nav .in{width:100%;justify-content:flex-start;padding:8px 10px 8px 18px;border-radius:0 0 26px 26px}
+  .nav .in::before,.nav .in::after{display:none}
+  .nav.stuck .in{width:calc(100% - 20px);margin:10px 10px 0;border-radius:999px;padding:6px 8px 6px 18px}
+  .nav .links{top:68px;left:10px;right:10px}
+  .nav.stuck .links{top:64px}
+  .mb{margin-left:auto;margin-right:6px}
+}
