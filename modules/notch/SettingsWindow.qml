@@ -663,7 +663,7 @@ FloatingWindow {
                     Card {
                         Heading { text: "Built with" }
                         Line { name: "Quickshell"; value: "Runs Eidos" }
-                        Line { name: "Solar icons"; value: "480 Design, CC BY 4.0" }
+                        Line { name: "Material Symbols"; value: "Google, Apache 2.0" }
                         Line { name: "Google Sans Flex font"; value: "Open Font License" }
                     }
                 }

@@ -379,7 +379,7 @@ It asks first, then stops Eidos, gives KDE its shortcuts, Alt + Tab, overview an
 ## Credits
 
 - [Quickshell](https://quickshell.org), which runs the shell
-- [Solar icons](https://www.figma.com/community/file/1166831539721848736) by 480 Design, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- [Material Symbols](https://fonts.google.com/icons) (Rounded) by Google, [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0)
 - Google Sans Flex font, SIL Open Font License 1.1 ([license](ui/fonts/LICENSE))
 - The lock screen builds on KDE Plasma's lock screen code (GPL-2.0-or-later); authors are named in the file headers
 - Emoji names and search words come from KDE's emoji list
