@@ -224,3 +224,28 @@ a:hover>.roll>span,a:focus-visible>.roll>span{transform:translateY(-100%)}
 .keys li:hover kbd{background:#2a2527;color:#fff;border-color:#2a2527}
 .pipe::before{background:var(--rule)}.pipe::after{background:var(--ink)}
 .stage{margin-top:56px}
+
+/* navbar stays a notch; links share one sliding pill */
+.nav .links{position:relative}
+.nav .links a{position:relative;z-index:1}
+.nav .links a:hover,.nav .links a.on{background:none;color:#fff}
+.nav .slide{position:absolute;z-index:0;left:0;top:0;height:100%;width:0;border-radius:999px;background:#262626;opacity:0;pointer-events:none;transition:transform .5s var(--ease),width .5s var(--ease),opacity .3s}
+
+/* buttons: a fill rises from below on hover, press nudges down */
+.btn,.nav .gh,.term .bar2 button{position:relative;overflow:hidden;isolation:isolate}
+.btn::before,.nav .gh::before{content:"";position:absolute;inset:0;z-index:-1;transform:translateY(101%);transition:transform .5s var(--ease)}
+.btn::before{background:var(--ink)}.btn.solid::before{background:var(--s1)}
+.btn:hover::before,.nav .gh:hover::before{transform:none}
+.btn,.btn:hover,.btn:not(.solid):hover,.btn.solid:hover{transform:none}
+.btn{transition:color .35s,border-color .35s}
+.btn:not(.solid):hover{background:var(--s1);border-color:var(--ink);color:#fff}
+.btn.solid:hover{background:var(--ink);color:var(--ink)}
+.nav .gh::before{background:#3a3a3a}
+.nav .gh,.nav .gh:hover{transform:none}
+.nav .gh{transition:color .35s}
+.nav .gh:hover{background:#f5f5f5;color:#fff}
+.btn:active,.nav .gh:active,.tabs button:active,.term .bar2 button:active{translate:0 1px}
+.tabs button:not(.on):hover{background:#dcd8d2;color:var(--ink)}
+.term .bar2 button{transition:background .3s,color .3s,border-color .3s}
+.term .bar2 button:hover{background:#f5f5f5;color:#0a0a0a;border-color:#f5f5f5}
+.nav .links a.on{color:#a8a3a6}.nav .links:not(:hover) a.on,.nav .links a:hover{color:#fff}

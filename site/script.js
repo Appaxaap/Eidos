@@ -23,7 +23,6 @@ function count(b) {
 const nav = $("#nav");
 let lastY = 0;
 function navScroll() {
-  nav.classList.toggle("stuck", scrollY > 40);
   nav.classList.toggle("hide", scrollY > 500 && scrollY > lastY + 2);
   if (scrollY < lastY - 2) nav.classList.remove("hide");
   lastY = scrollY;
@@ -32,7 +31,12 @@ const clock = $("#clock");
 const tick = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true }); };
 tick(); setInterval(tick, 10000);
 const links = $$("#links a");
-const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+const slide = document.createElement("i"); slide.className = "slide"; $("#links").prepend(slide);
+const park = a => { if (!a) { slide.style.opacity = 0; return; } slide.style.width = a.offsetWidth + "px"; slide.style.transform = `translateX(${a.offsetLeft}px)`; slide.style.opacity = 1; };
+const rest = () => park($("#links a.on"));
+links.forEach(a => a.addEventListener("mouseenter", () => park(a)));
+$("#links").addEventListener("mouseleave", rest);
+const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); if (!$("#links:hover")) rest(); }), { rootMargin: "-45% 0px -50% 0px" });
 $$("main section[id]").forEach(x => so.observe(x));
 
 /* progress bar and hero screenshot growing as you scroll */
