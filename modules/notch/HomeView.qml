@@ -22,13 +22,24 @@ Item {
         StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
         StyledText { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
         Row {
+            // The player sits to the right, so the city is cut short before it gets there.
+            readonly property real room: 236
             visible: root.weather !== null && root.prefs.values.weather && root.weather.ready
             spacing: 5
             topPadding: 2
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.weather ? root.weather.kind.icon : "cloud"; size: 16; color: theme.colors.accent }
             StyledText {
+                id: summary
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.weather ? root.weather.degrees + root.weather.unit + "  " + root.weather.kind.text + " · " + root.weather.place : ""
+                text: root.weather ? root.weather.degrees + root.weather.unit + "  " + root.weather.kind.text : ""
+                color: theme.colors.secondaryText
+                font.pixelSize: theme.typography.status
+            }
+            StyledText {
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(0, Math.min(implicitWidth, parent.room - 21 - summary.width - 10))
+                elide: Text.ElideRight
+                text: root.weather ? "· " + root.weather.place : ""
                 color: theme.colors.secondaryText
                 font.pixelSize: theme.typography.status
             }
