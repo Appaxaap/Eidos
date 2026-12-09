@@ -37,7 +37,6 @@ const prog = $("#progress"), stage = $("#stage");
 function onScroll() {
   const max = document.documentElement.scrollHeight - innerHeight;
   prog.style.transform = `scaleX(${max > 0 ? scrollY / max : 0})`;
-  if (!reduce) stage.style.transform = `scale(${.96 + .04 * clamp(scrollY / 300)})`;
   navScroll();
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
