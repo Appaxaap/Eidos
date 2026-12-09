@@ -762,3 +762,22 @@ footer{max-width:none;margin:120px 0 0;padding:0 16px 16px;display:block;backgro
   .needs u{font-size:13px;padding:5px 11px}
   .needs span{flex:0 0 100%;margin:0 0 2px}
 }
+
+/* install on phones: one command at a time */
+.stabs{display:none}
+@media(max-width:900px){
+  .stabs{display:flex;gap:4px;margin-top:14px;padding:4px;background:#0a0a0a;border-radius:999px}
+  .stabs button{flex:1;font:inherit;font-size:14.5px;font-weight:500;padding:11px 8px;border:0;border-radius:999px;background:none;color:#a8a3a6;cursor:pointer;transition:background .3s,color .3s}
+  .stabs button.on{background:#f5f5f5;color:#0a0a0a}
+  .tri{margin-top:10px}
+  .tri .stp:not(.show){display:none}
+  .tri .stp.show{animation:stp .45s var(--ease)}
+  .stp h3{display:none}
+  .tri .stp{padding:18px 18px 18px}
+  .stp p{font-size:15px;margin-top:0;padding-right:84px;min-height:24px}
+  .stp pre{margin-top:14px;padding:16px 16px}
+  .stp code{font-size:13px}
+  .stp .cp{top:12px;right:12px}
+  @keyframes stp{from{opacity:0;transform:translateY(6px)}}
+}
+@media(max-width:900px){.stp code{white-space:pre-wrap;overflow-wrap:anywhere}}
