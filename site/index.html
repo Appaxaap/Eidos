@@ -22,12 +22,15 @@
   <div class="body">
     <div class="idle"><svg viewBox="0 0 18 18" width="18" height="18"><circle cx="9" cy="9" r="7" fill="none" stroke="#333" stroke-width="2"/><circle id="nring" cx="9" cy="9" r="7" fill="none" stroke="#dc93aa" stroke-width="2" stroke-linecap="round" stroke-dasharray="44" stroke-dashoffset="44" transform="rotate(-90 9 9)"/></svg><b id="nclock">00:00</b></div>
     <nav class="open">
-      <a class="brand" href="#top"><i></i>Eidos</a>
-      <a href="#features">Features</a>
-      <a href="#looks">Looks</a>
-      <a href="#light">Speed</a>
-      <a href="#install">Install</a>
-      <a class="go" href="https://github.com/Appaxaap/eidos">GitHub</a>
+      <a class="brand" href="#top"><i></i><span class="roll"><span>Eidos</span><span>Eidos</span></span></a>
+      <div class="links" id="links">
+        <span class="slider" id="slider"></span>
+        <a href="#features"><span class="roll"><span>Features</span><span>Features</span></span></a>
+        <a href="#looks"><span class="roll"><span>Looks</span><span>Looks</span></span></a>
+        <a href="#light"><span class="roll"><span>Speed</span><span>Speed</span></span></a>
+        <a href="#install"><span class="roll"><span>Install</span><span>Install</span></span></a>
+      </div>
+      <a class="go" href="https://github.com/Appaxaap/eidos"><span class="roll"><span>GitHub</span><span>GitHub</span></span><svg viewBox="0 0 12 12" width="11" height="11"><path d="M2.5 9.5l7-7M4 2.5h5.5V8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
     </nav>
   </div>
 </header>
@@ -48,9 +51,9 @@
       <div class="wall"></div>
       <div class="topbar"><span class="dotgrid"></span><span class="tb">CPU 14%  RAM 39%</span><span class="tb r">82%</span></div>
       <div class="dnotch" id="dnotch" data-s="idle">
-        <div class="sc s-idle"><b id="dclock">16:06</b></div>
+        <div class="sc s-idle"><b id="dclock">4:06 PM</b></div>
         <div class="sc s-home">
-          <div><div class="big">15:36</div><div class="sub">Wednesday, December 9</div><div class="sub">35°C Cloudy</div></div>
+          <div><div class="big" id="dbig">3:36 PM</div><div class="sub">Wednesday, December 9</div><div class="sub">35°C Cloudy</div></div>
           <div class="np"><span>Nothing playing</span><i>♪</i></div>
         </div>
         <div class="sc s-timer">

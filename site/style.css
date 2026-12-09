@@ -13,17 +13,33 @@ img{display:block;max-width:100%;height:auto}
 .notch .body{position:relative;background:rgba(8,6,7,.55);backdrop-filter:blur(22px) saturate(1.6);-webkit-backdrop-filter:blur(22px) saturate(1.6);border:1px solid var(--line2);border-radius:26px;overflow:hidden;height:46px;width:46px;box-shadow:0 14px 50px -10px var(--accg),0 0 0 1px #000;transition:width .7s var(--ease),height .7s var(--ease),border-radius .7s var(--ease)}
 .notch .idle,.notch .open{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;transition:opacity .35s,transform .6s var(--ease),filter .35s}
 .notch .idle b{font-weight:500;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:.01em}
-.notch .open{gap:6px;padding:0 8px 0 18px;justify-content:flex-start}
-.notch .open a{font-size:14px;color:var(--dim);padding:8px 14px;border-radius:999px;transition:color .2s,background .2s}
-.notch .open a:hover,.notch .open a.on{color:var(--acc);background:#161316}
-.notch .open a.brand{color:#fff;padding:8px 14px 8px 0;margin-right:6px;background:none}
-.notch .open a.go{background:var(--acc);color:#1a0b11;margin-left:8px;font-weight:500}
-.notch .open a.go:hover{background:#e9a9bd}
+.notch .open{gap:4px;padding:0 6px 0 20px;justify-content:flex-start}
+.notch .open a{font-size:14px;color:#a8a3a6;text-decoration:none}
+.roll{display:inline-flex;flex-direction:column;height:1.25em;line-height:1.25em;overflow:hidden;transition:transform .5s var(--ease)}
+.roll>span{display:block;height:1.25em;transition:transform .5s var(--ease)}
+.roll>span+span{color:var(--acc)}
+a:hover>.roll>span,a:focus-visible>.roll>span{transform:translateY(-100%)}
+.notch .links{position:relative;display:flex;align-items:center;gap:2px;padding:4px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.05)}
+.notch .links a{position:relative;z-index:1;padding:7px 15px;border-radius:999px;transition:color .25s}
+.notch .links a:hover{color:#fff}
+.notch .links a.on{color:#fff}
+.notch .links a.on::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--acc);box-shadow:0 0 8px var(--acc)}
+.slider{position:absolute;z-index:0;top:4px;bottom:4px;left:0;width:0;border-radius:999px;background:linear-gradient(180deg,rgba(220,147,170,.22),rgba(138,107,209,.16));border:1px solid rgba(220,147,170,.28);opacity:0;transition:transform .55s cubic-bezier(.34,1.5,.5,1),width .55s cubic-bezier(.34,1.5,.5,1),opacity .25s}
+.slider.show{opacity:1}
+.notch .open a.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;margin-right:8px;padding:6px 0}
+.notch .brand i{transition:width .5s cubic-bezier(.34,1.5,.5,1),border-radius .5s}
+.notch .brand:hover i{width:30px}
+.notch .open a.go{display:inline-flex;align-items:center;gap:7px;margin-left:8px;padding:9px 16px;border-radius:999px;background:var(--acc);color:#1a0b11;font-weight:500;overflow:hidden;transition:background .25s,transform .4s var(--ease),box-shadow .3s}
+.notch .open a.go .roll>span+span{color:#1a0b11}
+.notch .open a.go svg{transition:transform .45s var(--ease)}
+.notch .open a.go:hover{background:#ecaec2;box-shadow:0 0 24px -2px rgba(220,147,170,.6);transform:translateY(-1px)}
+.notch .open a.go:hover svg{transform:translate(2px,-2px) rotate(8deg)}
+.notch .open a.go:active{transform:scale(.96)}
 .notch[data-s=dot] .body{width:14px;height:14px;margin:16px;border-radius:50%}
 .notch[data-s=dot] .idle,.notch[data-s=dot] .open,.notch[data-s=idle] .open{opacity:0;transform:scale(.92);filter:blur(5px);pointer-events:none}
 .notch[data-s=dot] .idle{opacity:0}
 .notch[data-s=idle] .body{width:128px;height:42px;border-radius:21px}
-.notch[data-s=open] .body{width:min(508px,calc(100vw - 28px));height:54px;border-radius:27px}
+.notch[data-s=open] .body{width:min(560px,calc(100vw - 28px));height:56px;border-radius:27px}
 .notch[data-s=open] .idle{opacity:0;transform:scale(.92);filter:blur(5px)}
 .notch[data-s=open] .open{opacity:1}
 .brand{display:inline-flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em}
@@ -107,7 +123,7 @@ footer{max-width:1180px;margin:200px auto 0;padding:34px 24px 50px;border-top:1p
 footer nav{display:flex;gap:26px}footer nav a:hover{color:#fff}
 
 @media(max-width:860px){
- .notch .open a:not(.brand):not(.go){display:none}.notch[data-s=open] .body{width:min(300px,calc(100vw - 28px))}
+ .notch .links{display:none}.notch[data-s=open] .body{width:min(300px,calc(100vw - 28px))}
  .bento{grid-template-columns:1fr}.card.wide{grid-column:auto}
  .stats{grid-template-columns:1fr 1fr}
  .block{padding-top:120px}

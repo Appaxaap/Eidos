@@ -57,7 +57,8 @@ notch.addEventListener("pointerenter", () => { hov = true; setNotch(); });
 notch.addEventListener("pointerleave", () => { hov = false; setNotch(); });
 notch.addEventListener("focusin", () => { hov = true; setNotch(); });
 notch.addEventListener("focusout", () => { hov = false; setNotch(); });
-function tick() { const d = new Date(); clockEl.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+const t12 = d => ((d.getHours() % 12) || 12) + ":" + String(d.getMinutes()).padStart(2, "0") + (d.getHours() < 12 ? " AM" : " PM");
+function tick() { clockEl.textContent = t12(new Date()); }
 tick(); setInterval(tick, 1000);
 /* the little timer ring in the idle notch follows page progress */
 function ringUpdate() { const max = document.documentElement.scrollHeight - innerHeight; ring.style.strokeDashoffset = String(44 * (1 - (max > 0 ? scrollY / max : 0))); }
@@ -129,9 +130,15 @@ btns.forEach((b, k) => b.addEventListener("click", () => { scene(k); play(); }))
 $("#demo").addEventListener("click", () => { scene(cur + 1); play(); });
 const dc = $("#dclock"), dt = $("#dtime"), db = $("#dbar");
 setInterval(() => {
-  const d = new Date(); dc.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  const d = new Date(); dc.textContent = t12(d); $("#dbig").textContent = t12(d);
   left = left > 0 ? left - 1 : 589;
   dt.textContent = String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
   db.style.width = (left / 600 * 100) + "%";
 }, 1000);
 play();
+
+/* sliding highlight under the nav links */
+const lk = $("#links"), sld = $("#slider");
+function slideTo(a) { if (!a) { sld.classList.remove("show"); return; } sld.style.width = a.offsetWidth + "px"; sld.style.transform = `translateX(${a.offsetLeft}px)`; sld.classList.add("show"); }
+$$("#links a").forEach(a => { a.addEventListener("pointerenter", () => slideTo(a)); a.addEventListener("focus", () => slideTo(a)); });
+lk.addEventListener("pointerleave", () => sld.classList.remove("show"));
