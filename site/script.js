@@ -7,7 +7,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const io = new IntersectionObserver(es => es.forEach(e => {
   if (!e.isIntersecting) return;
   e.target.classList.add("in");
-  if (e.target.matches(".nums")) $$("b", e.target).forEach(count);
+  if (e.target.matches(".nums,.gauge")) $$("b", e.target).forEach(count);
   io.unobserve(e.target);
 }), { threshold: .15 });
 $$(".sec > *, .tile, .keys li, .nums>div, .check").forEach((el, i) => { el.classList.add("rv"); el.style.setProperty("--i", el.matches(".tile,.keys li,.nums>div") ? [...el.parentNode.children].indexOf(el) : 0); io.observe(el); });

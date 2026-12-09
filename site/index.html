@@ -12,7 +12,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='10' rx='5' fill='%231d1b1c'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="style.css?v=20261209">
+<link rel="stylesheet" href="style.css?v=20261209b">
 </head>
 <body>
 <div class="bar" id="progress" aria-hidden="true"></div>
@@ -144,11 +144,27 @@
   <section id="light" class="sec">
     <p class="kicker">Speed</p>
     <h2>Small on purpose.</h2>
-    <div class="nums">
-      <div><b data-to="120" data-suf=" MB">0</b><span>memory, whole shell</span><div class="chips"><u>QML</u><u>no web view</u></div></div>
-      <div><b data-to="1" data-pre="~" data-suf="%">0</b><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" data-p="0.01"/></svg><span>of one core, idle</span></div>
-      <div><b data-to="0.3" data-dec="1" data-suf=" s">0</b><div class="track"><i data-p="0.3"></i></div><em>0 – 1 s</em><span>to start</span></div>
-      <div><b data-to="99.98" data-dec="2" data-suf="%">0</b><svg class="ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18"/><circle class="v" cx="22" cy="22" r="18" data-p="0.9998"/></svg><span>frames within 8 ms</span></div>
+    <div class="gauge">
+      <div class="gr">
+        <div class="gl"><h3>Memory</h3><p>The whole shell. It is QML, with no web view.</p></div>
+        <div class="gm"><div class="gb"><i style="--p:.008"></i></div><div class="gs"><span>0</span><span>laptop RAM, 15 GB</span></div></div>
+        <div class="gv"><b data-to="120" data-suf=" MB">0</b></div>
+      </div>
+      <div class="gr">
+        <div class="gl"><h3>Processor</h3><p>Sitting idle, with nothing open.</p></div>
+        <div class="gm"><div class="gb cells"><s><i style="--p:.01"></i></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s><s></s></div><div class="gs"><span>12 threads</span></div></div>
+        <div class="gv"><b data-to="1" data-pre="~" data-suf="%">0</b><span>of one thread</span></div>
+      </div>
+      <div class="gr">
+        <div class="gl"><h3>Start</h3><p>From the service starting to a shell you can use.</p></div>
+        <div class="gm"><div class="gb"><i style="--p:.3"></i></div><div class="gs"><span>0</span><span>1 s</span></div></div>
+        <div class="gv"><b data-to="0.3" data-dec="1" data-suf=" s">0</b></div>
+      </div>
+      <div class="gr">
+        <div class="gl"><h3>Frames</h3><p>Share of frames drawn within 8 ms.</p></div>
+        <div class="gm"><div class="gb"><i class="two" style="--p:.479"></i></div><div class="gs two"><span>8 ms</span><span>16.7 ms, one frame at 60 Hz</span></div></div>
+        <div class="gv"><b data-to="99.98" data-dec="2" data-suf="%">0</b></div>
+      </div>
     </div>
     <a class="deep" href="engineering.html#frames">See how the frame time was measured</a>
     <p class="fine">Measured on one laptop, idle. Your numbers will differ a little.</p>
@@ -191,9 +207,9 @@ cd eidos &amp;&amp; bash scripts/install.sh</code></pre><button class="cp" data-
     <a class="fup" href="#top" aria-label="Back to top">&#8593;</a>
   </div>
 </footer>
-<script src="lenis.min.js?v=20261209"></script>
-<script src="smooth.js?v=20261209"></script>
-<script type="module" src="script.js?v=20261209"></script>
-<script src="footer.js?v=20261209"></script>
+<script src="lenis.min.js?v=20261209b"></script>
+<script src="smooth.js?v=20261209b"></script>
+<script type="module" src="script.js?v=20261209b"></script>
+<script src="footer.js?v=20261209b"></script>
 </body>
 </html>
