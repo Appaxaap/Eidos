@@ -45,7 +45,23 @@ $$(".cp").forEach(btn => btn.addEventListener("click", async () => {
 
 /* shortcut keycaps light up when you press the real key */
 const keyName = k => ({ meta: "win", os: "win" }[k.toLowerCase()] || k.toLowerCase());
-addEventListener("keydown", e => $$(".keys kbd").forEach(k => { if (k.textContent.toLowerCase() === keyName(e.key)) { k.classList.add("hit"); setTimeout(() => k.classList.remove("hit"), 260); } }));
+// keys: live shortcut demo
+{
+  const kb = $$(".kb"), pn = $$(".kstage .xp"), cmd = $("#kcmd"), deck = $(".kdeck");
+  let cur = 0, timer, hover = false;
+  const show = k => {
+    cur = Math.max(0, kb.findIndex(b => b.dataset.k === k));
+    kb.forEach((b, n) => { b.classList.remove("on"); if (n === cur) { void b.offsetWidth; b.classList.add("on"); } });
+    pn.forEach(p => p.classList.toggle("on", p.dataset.k === kb[cur].dataset.k));
+    cmd.textContent = "eidos.sh " + kb[cur].dataset.k;
+  };
+  const run = () => { clearInterval(timer); if (!reduce) timer = setInterval(() => { if (!hover) show(kb[(cur + 1) % kb.length].dataset.k); }, 3600); };
+  kb.forEach(b => b.addEventListener("click", () => { show(b.dataset.k); run(); }));
+  deck.addEventListener("pointerenter", () => hover = true); deck.addEventListener("pointerleave", () => hover = false);
+  const map = { n: "controls", v: "clipboard", t: "stopwatch", w: "wallpaper", shift: "launcher", meta: "launcher" };
+  addEventListener("keydown", e => { if (e.ctrlKey || e.altKey || e.metaKey && e.key !== "Meta") return; const k = map[e.key.toLowerCase()]; if (k) { show(k); run(); } });
+  run();
+}
 
 /* feed each gauge its value as a CSS variable */
 $$("[data-p]").forEach(el => { el.style.setProperty("--p", el.dataset.p); el.style.setProperty("--o", (113.1 * (1 - el.dataset.p)).toFixed(2)); });
