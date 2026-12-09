@@ -18,7 +18,7 @@ play_arrow power_settings_new restart_alt schedule search settings signal_wifi_0
 signal_wifi_4_bar skip_next skip_previous smartphone speaker sports_esports sports_soccer
 volume_off volume_up waving_hand wifi wifi_off battery_full battery_charging person lock_open
 crop window monitor record copy save edit timer fingerprint switch_user snowflake visibility eco
-balanced turbo folder wallpaper wb_sunny cloud rainy thunderstorm foggy partly_cloudy_day location_on
+balanced turbo folder wallpaper wb_sunny cloud rainy thunderstorm foggy partly_cloudy_day location_on add remove
 """.split()
 
 # Eidos names that are drawn by a different Material icon (the horizontal battery, for one).
