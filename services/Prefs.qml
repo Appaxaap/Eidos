@@ -44,8 +44,6 @@ Scope {
             property bool mediaTitle: true
             property bool mediaButtons: true
             property bool clock: true
-            property bool appProgress: true       // what other apps are busy with
-            property bool progressShrinksPlayer: true   // the player keeps only its picture meanwhile
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true

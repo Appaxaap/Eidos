@@ -50,8 +50,6 @@ FloatingWindow {
             { key: "mediaTitle", icon: "notes", label: "Name of the song or video", needs: ["media"] },
             { key: "mediaButtons", icon: "play_arrow", label: "Previous, play and next buttons", needs: ["media"] },
             { key: "clock", icon: "schedule", label: "Clock" },
-            { key: "appProgress", icon: "download", label: "App progress", hint: "Shows what other apps are doing, like a file transfer" },
-            { key: "progressShrinksPlayer", icon: "music_note", label: "Shrink the player meanwhile", hint: "Only its picture stays while something is in progress", needs: ["appProgress", "media"] },
             { key: "workspaces", icon: "apps", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
             { key: "notifications", icon: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
             { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },

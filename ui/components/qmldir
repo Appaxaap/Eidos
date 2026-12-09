@@ -12,5 +12,3 @@ WorkspaceDots 1.0 WorkspaceDots.qml
 NotificationIcon 1.0 NotificationIcon.qml
 StyledText 1.0 StyledText.qml
 PromptCard 1.0 PromptCard.qml
-ProgressRing 1.0 ProgressRing.qml
-ProgressBar 1.0 ProgressBar.qml
