@@ -1,6 +1,6 @@
 # Show your app's progress in Eidos
 
-Any program can put a task in the notch, the island or the bar, in any language.
+Any program can put a task in the notch, the island or the bar. There is nothing to link against: it is one line of JSON, so it works from Rust, Tauri, Python, Go, Node or a shell script.
 
 What it looks like:
 
@@ -9,71 +9,25 @@ What it looks like:
 - A task that is done shows **Done** for a moment and goes away. A task that has not been updated for two minutes is dropped, so a crashed program never leaves one behind.
 
 > [!NOTE]
-> **Eidos shows progress only while it is installed and running.** If someone uses your app without Eidos, or after they uninstall it, Eidos shows nothing and your app keeps working normally. Never make your app depend on it.
+> **This only works while Eidos is installed and running.** The progress area is part of the shell, not of your app or of Linux. If someone uses your app without Eidos, or after they uninstall it, nothing shows and nothing breaks: your app's messages are quietly ignored. Never make your app depend on it.
 
-## The standard way (recommended)
+## Quick start (any language)
 
-Apps on Linux already have a standard way to show progress on a dock or taskbar: the **Unity launcher signal** (`com.canonical.Unity.LauncherEntry`). Eidos listens to it, so:
+It does not matter what your app is written in. If it runs on Linux (Rust, Python, Go, C, C++, Qt, Node, Electron, Tauri, Java, Kotlin, Flutter, shell, anything) it can show progress. There are two ways, and both do the same thing:
 
-- **Add it once and it works everywhere:** Eidos, KDE's taskbar, the GNOME dock and others. Your users do not need Eidos.
-- **Apps that already send it** appear in Eidos with no work from their developers. Not every app does: on the developer's own computer, Brave, Zen (Firefox) and GNOME Files sent nothing, so do not count on it for those.
+- **Run a command.** Start `eidos-progress` from your app, the way you would start any program. The easiest way if your language can run a command.
+- **Write to the socket.** Send one line of JSON to a local file-like address. No command to start, a little faster. [Details below](#the-socket).
 
-Your app needs a `.desktop` file (the entry that makes it appear in an app menu). The signal names the app by it, for example `application://myapp.desktop`. Send `progress` (0 to 1) and `progress-visible` (`true` while working, `false` when finished):
+Steps:
 
-**Ready-made in some toolkits**
+1. **Check it works on your computer.** Run `eidos-progress demo`. Two pretend transfers should appear at the top of your screen. If the command is not found, run the Eidos installer again, or see [Install](../README.md#install).
+2. **Pick your language** in [Examples](#examples) below and copy it into your app.
+3. **Call it when the numbers change** (a few times a second is plenty) and once more with `done` at the end. If a transfer fails, call `done` too, or let it go quiet: a task that is not updated for two minutes is dropped.
+4. **Run your app** and look at the top of your screen.
 
-- **Electron:** `win.setProgressBar(0.3)`, and `win.setProgressBar(-1)` to hide it.
-- **Tauri:** `window.set_progress_bar(...)` from the window API.
-- **Qt and KDE apps, GTK apps:** their launcher or taskbar progress features use the same signal.
+Nothing breaks without Eidos: if it is not running, the connection simply fails and you ignore the error, as the examples do.
 
-**Shell**
-
-```bash
-gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 \
-  --signal com.canonical.Unity.LauncherEntry.Update \
-  "application://myapp.desktop" "{'progress': <0.3>, 'progress-visible': <true>}"
-gdbus emit --session --object-path /com/canonical/unity/launcherentry/1 \
-  --signal com.canonical.Unity.LauncherEntry.Update \
-  "application://myapp.desktop" "{'progress-visible': <false>}"
-```
-
-**Python**
-
-```python
-import gi
-from gi.repository import Gio, GLib
-
-bus = Gio.bus_get_sync(Gio.BusType.SESSION)
-
-def launcher_progress(app, value=None):
-    """value 0 to 1 shows progress; None hides it (finished)."""
-    props = {"progress-visible": GLib.Variant("b", value is not None)}
-    if value is not None:
-        props["progress"] = GLib.Variant("d", value)
-    bus.emit_signal(None, "/com/canonical/unity/launcherentry/1",
-                    "com.canonical.Unity.LauncherEntry", "Update",
-                    GLib.Variant("(sa{sv})", (f"application://{app}.desktop", props)))
-
-launcher_progress("myapp", 0.3)
-launcher_progress("myapp", None)
-```
-
-Any language with a D-Bus library can send this (Rust: `zbus`, Go: `godbus`, C and C++: `GDBus` or `sd-bus`, Node: `dbus-next`, Java: `dbus-java`). It is one signal on the session bus.
-
-The signal has no title or details line, so Eidos shows your app's name from its `.desktop` file.
-
-> [!NOTE]
-> **This shows in Eidos while Eidos is running.** Without Eidos your signal is ignored by it, but any dock or taskbar that supports the standard still shows it. If someone uninstalls Eidos, your app keeps working normally.
-
-## The simple way: the `eidos-progress` command
-
-If you want a custom **title and detail line** (a speed, a file name), or you do not want to use D-Bus, Eidos has its own small channel. It works only in Eidos, and quietly does nothing without it, so use it as an extra, not as your only way.
-
-It works in any language: run the command, or write one line of JSON to a socket. Try it first with `eidos-progress demo`: two pretend transfers should appear at the top of your screen. If the command is not found, run the Eidos installer again, or see [Install](../README.md#install).
-
-Call it when the numbers change (a few times a second is plenty) and once more with `done` at the end. A task that is not updated for two minutes is dropped, so a crashed app never leaves one behind.
-
-### The command
+## The command
 
 ```bash
 eidos-progress set copy --title "Sending photos" --detail "Pixel 8 · 3.2 MB/s" --percent 42 --icon download
@@ -85,7 +39,7 @@ eidos-progress demo                         # two pretend transfers, to see it
 
 The installer links it into `~/.local/bin`. Leave out `--percent` when the total is not known and the ring and bar keep moving.
 
-### The socket
+## The socket
 
 Write one JSON object per line to the Unix socket `$XDG_RUNTIME_DIR/eidos-progress.sock`. Only your user can write to it.
 
@@ -101,7 +55,7 @@ Write one JSON object per line to the Unix socket `$XDG_RUNTIME_DIR/eidos-progre
 
 Text is shown as plain text and cut to a safe length.
 
-### Examples
+## Examples
 
 Each example sends the same two messages: a task at 30%, then done. Names with quotes or backslashes need escaping, so use your language's JSON library where it has one.
 
