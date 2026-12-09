@@ -19,6 +19,7 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("clipboard", "Eidos clipboard", "Meta+V", [META | 0x56]),
     ("emoji", "Eidos emoji picker", "Meta+.", [META | 0x2E]),
     ("wallpaper", "Eidos wallpaper switcher", "Meta+Shift+W", [META | SHIFT | 0x57]),
+    ("timer", "Eidos timer", "Meta+Shift+T", [META | SHIFT | 0x54]),
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 5)]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
