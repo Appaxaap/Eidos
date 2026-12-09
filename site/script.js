@@ -48,6 +48,27 @@ function count(b) {
   })(t0);
 }
 
+/* ---------- the notch navbar ---------- */
+const notch = $("#notch"), clockEl = $("#nclock"), ring = $("#nring");
+let hov = false, atTop = true, lastY = 0, up = false;
+function setNotch() { notch.dataset.s = (hov || atTop || up) ? "open" : "idle"; }
+function notchScroll() { atTop = scrollY < 120; up = scrollY < lastY && scrollY > 120; lastY = scrollY; setNotch(); }
+notch.addEventListener("pointerenter", () => { hov = true; setNotch(); });
+notch.addEventListener("pointerleave", () => { hov = false; setNotch(); });
+notch.addEventListener("focusin", () => { hov = true; setNotch(); });
+notch.addEventListener("focusout", () => { hov = false; setNotch(); });
+function tick() { const d = new Date(); clockEl.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+tick(); setInterval(tick, 1000);
+/* the little timer ring in the idle notch follows page progress */
+function ringUpdate() { const max = document.documentElement.scrollHeight - innerHeight; ring.style.strokeDashoffset = String(44 * (1 - (max > 0 ? scrollY / max : 0))); }
+addEventListener("scroll", ringUpdate, { passive: true }); ringUpdate();
+/* intro: dot, pill, then open */
+notch.dataset.s = "dot"; setTimeout(() => notch.dataset.s = "idle", 350); setTimeout(setNotch, 1500);
+/* current section highlight */
+const links = $$("#notch nav a");
+const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
+$$("main section[id]").forEach(x => so.observe(x));
+
 /* nav hides on scroll down, progress bar, device tilt, canvas fade */
 const prog = $("#progress"), device = $("#device");
 let mx = 0, my = 0;
@@ -100,23 +121,3 @@ $("#copy").addEventListener("click", async e => {
 });
 
 
-/* ---------- the notch navbar ---------- */
-const notch = $("#notch"), clockEl = $("#nclock"), ring = $("#nring");
-let hov = false, atTop = true, lastY = 0, up = false;
-function setNotch() { notch.dataset.s = (hov || atTop || up) ? "open" : "idle"; }
-function notchScroll() { atTop = scrollY < 120; up = scrollY < lastY && scrollY > 120; lastY = scrollY; setNotch(); }
-notch.addEventListener("pointerenter", () => { hov = true; setNotch(); });
-notch.addEventListener("pointerleave", () => { hov = false; setNotch(); });
-notch.addEventListener("focusin", () => { hov = true; setNotch(); });
-notch.addEventListener("focusout", () => { hov = false; setNotch(); });
-function tick() { const d = new Date(); clockEl.textContent = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
-tick(); setInterval(tick, 1000);
-/* the little timer ring in the idle notch follows page progress */
-function ringUpdate() { const max = document.documentElement.scrollHeight - innerHeight; ring.style.strokeDashoffset = String(44 * (1 - (max > 0 ? scrollY / max : 0))); }
-addEventListener("scroll", ringUpdate, { passive: true }); ringUpdate();
-/* intro: dot, pill, then open */
-notch.dataset.s = "dot"; setTimeout(() => notch.dataset.s = "idle", 350); setTimeout(setNotch, 1500);
-/* current section highlight */
-const links = $$("#notch nav a");
-const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "-45% 0px -50% 0px" });
-$$("main section[id]").forEach(x => so.observe(x));
