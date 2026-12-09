@@ -45,16 +45,6 @@ function onScroll() {
 }
 addEventListener("scroll", onScroll, { passive: true }); onScroll();
 
-/* look tabs */
-const look = $("#look"), lookText = $("#lookText");
-$$(".tabs button").forEach(b => b.addEventListener("click", () => {
-  if (b.classList.contains("on")) return;
-  $$(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  lookText.textContent = b.dataset.t;
-  look.classList.add("sw");
-  setTimeout(() => { look.src = `img/${b.dataset.img}.png`; look.alt = `The ${b.textContent.toLowerCase()} look`; look.onload = () => look.classList.remove("sw"); }, 230);
-}));
-
 $$(".cp").forEach(btn => btn.addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(btn.dataset.c); btn.textContent = "Copied"; } catch { btn.textContent = "Press Ctrl+C"; }
   setTimeout(() => btn.textContent = "Copy", 1600);

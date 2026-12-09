@@ -357,3 +357,37 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .fmark{margin-top:70px;font-size:clamp(120px,27vw,360px);line-height:.72;letter-spacing:-.07em;font-weight:600;color:#161616;white-space:nowrap;text-align:center;user-select:none;margin-bottom:-.04em}
 .fnote{margin-top:26px;padding-top:18px;border-top:1px solid #1c1c1c;font-size:13.5px;color:#6b6b6b}
 @media(max-width:860px){footer{border-radius:30px 30px 0 0}.fwrap{padding-top:52px}.fcols{gap:36px}}
+
+/* looks: three miniature screens that play on their own */
+.shapes{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:40px}
+.shape{background:#fff;border:1px solid var(--rule);border-radius:20px;padding:14px 14px 24px}
+.shape h3{font-size:22px;font-weight:500;letter-spacing:-.025em;margin:4px 10px 0}
+.shape p:not(.tag){color:var(--mut);font-size:15px;margin:6px 10px 0}
+.shape .tag{font:500 11.5px ui-monospace,monospace;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:18px 10px 8px}
+.screen{position:relative;aspect-ratio:16/10;background:var(--plate);border-radius:12px;overflow:hidden;border:1px solid var(--rule)}
+.screen .win{position:absolute;left:14%;right:14%;top:26%;bottom:14%;border:1.5px solid #cbc7c1;border-radius:8px;background:#f5f4f1}
+.screen .win::before{content:"";position:absolute;left:8%;top:14%;width:34%;height:8%;border-radius:4px;background:#d9d5cf}
+.screen .win::after{content:"";position:absolute;left:8%;top:34%;width:60%;height:30%;border-radius:6px;background:#e6e3de}
+.notch,.island,.topbar{position:absolute;background:#0a0a0a;color:#f5f5f5;overflow:hidden}
+.screen b{font:500 clamp(9px,1.1vw,13px) var(--font,inherit);white-space:nowrap}
+.rows{display:flex;flex-direction:column;gap:7%;padding:0 10%;opacity:0;margin-top:5%}
+.rows span{height:11px;border-radius:6px;background:rgba(255,255,255,.14)}.rows .s{width:55%;background:#f5f5f5}
+.notch{top:0;left:50%;width:24%;height:11%;transform:translateX(-50%);border-radius:0 0 12px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:nOpen 7s var(--ease) infinite}
+.island{top:7%;left:50%;width:24%;height:12%;transform:translateX(-50%);border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;animation:iOpen 7s var(--ease) infinite}
+.notch .rows,.island .rows{width:100%;animation:rowsIn 7s infinite}
+.notch>b,.island>b{animation:timeOut 7s infinite}
+@keyframes nOpen{0%,12%{width:24%;height:11%;border-radius:0 0 12px 12px}28%,70%{width:60%;height:58%;border-radius:0 0 22px 22px}88%,100%{width:24%;height:11%;border-radius:0 0 12px 12px}}
+@keyframes iOpen{0%,12%{width:24%;height:12%;border-radius:999px;top:7%}28%,70%{width:52%;height:34%;border-radius:20px;top:7%}88%,100%{width:24%;height:12%;border-radius:999px;top:7%}}
+@keyframes rowsIn{0%,26%{opacity:0}34%,66%{opacity:1}74%,100%{opacity:0}}
+@keyframes timeOut{0%,14%{opacity:1;display:block}24%,70%{opacity:0;height:0}86%,100%{opacity:1}}
+.topbar{top:0;left:0;right:0;height:9%;display:flex;align-items:center;justify-content:space-between;padding:0 3%}
+.topbar u{width:7%;height:30%;border-radius:3px;background:#f5f5f5;opacity:.5;text-decoration:none}.topbar u.r{width:4%}
+.topbar>b{position:absolute;left:50%;transform:translateX(-50%);font-size:clamp(8px,.9vw,11px)}
+.topbar u:nth-child(2){animation:blink2 7s infinite}
+@keyframes blink2{0%,20%{opacity:.5}30%,60%{opacity:1}70%,100%{opacity:.5}}
+.drop{position:absolute;top:9%;left:50%;transform:translateX(-50%);width:30%;height:0;background:#0a0a0a;border-radius:0 0 16px 16px;overflow:hidden;display:flex;flex-direction:column;gap:7%;padding:0 8%;animation:dOpen 7s var(--ease) infinite}
+.drop span{flex:none;height:11px;border-radius:6px;background:rgba(255,255,255,.14)}.drop .s{width:55%;background:#f5f5f5}
+.drop span:first-child{margin-top:8%}
+@keyframes dOpen{0%,26%{height:0}38%,66%{height:46%}78%,100%{height:0}}
+.shape:nth-child(2) .screen *{animation-delay:-2.3s}.shape:nth-child(3) .screen *{animation-delay:-4.6s}
+@media(max-width:860px){.shapes{grid-template-columns:1fr}}
