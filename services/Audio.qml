@@ -19,6 +19,24 @@ Item {
     onVolumeChanged: if (ready && !settle.running) feedback()
     onMutedChanged: if (ready && !settle.running) feedback()
 
+    // Headphones win as soon as they connect. When they go, the system falls back
+    // to the speaker by itself, and the next connect puts them back in charge.
+    function isBluetoothOutput(node) {
+        return !!node && node.isSink && !node.isStream && (node.name || "").startsWith("bluez_output.")
+    }
+    function preferBluetooth() {
+        if (isBluetoothOutput(sink)) return
+        const found = Pipewire.nodes.values.find(n => isBluetoothOutput(n))
+        if (found) Pipewire.preferredDefaultAudioSink = found
+    }
+    Connections {
+        target: Pipewire.nodes
+        // The node's name arrives just after it appears, so look a moment later.
+        function onObjectInsertedPost() { pick.restart() }
+    }
+    Timer { id: pick; interval: 600; onTriggered: root.preferBluetooth() }
+    Component.onCompleted: pick.start()
+
     function setVolume(value) {
         if (!ready) return
         sink.audio.muted = false
