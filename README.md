@@ -55,6 +55,8 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Wallpaper switcher:** a carousel of the pictures in a folder; the colours follow the one you pick
 - **Password box** for programs that ask for more rights (off by default: Settings → Password box. Switching it off gives KDE's box back, and KDE's box also returns by itself if Eidos stops)
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
+- **Timer and stopwatch:** a small panel (the timer button in the Home card, or Quick settings); the timer opens it and plays a sound when time is up
+- **Weather** in the Home card and Quick settings, for a city you type in Settings → Weather (off by default; only the city name is sent, to Open-Meteo)
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
 
 ### Windows and locking
@@ -247,7 +249,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 |---|---|
 | `launcher`, `controls`, `settings` | toggle app menu, quick settings, settings |
 | `home`, `calendar`, `power` | toggle those panels |
-| `clipboard`, `emoji`, `wallpaper`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
+| `clipboard`, `emoji`, `wallpaper`, `timer`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `search <text>` | open the app menu with a search typed in |
