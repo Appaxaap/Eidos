@@ -2,9 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// What apps are busy with, for the notch, island and bar to show. Apps that
-// already show progress on a dock (the Unity launcher API) appear by themselves;
-// any other program can add to it, with the command `scripts/eidos-progress` or by writing one
+// What apps are busy with, for the notch, island and bar to show. Any program
+// can add to it, with the command `scripts/eidos-progress` or by writing one
 // line of JSON to the socket in the runtime folder (see docs/PROGRESS.md).
 Scope {
     id: root
@@ -74,37 +73,6 @@ Scope {
         set(data.id, typeof data.title === "string" ? data.title : "", typeof data.detail === "string" ? data.detail : "", value,
             typeof data.icon === "string" ? data.icon : "")
     }
-    // The standard way apps already show progress on a dock or taskbar (the Unity
-    // launcher API, used by browsers, file managers and many others). The signal
-    // carries an app and its fields; progress-visible false means it is finished.
-    function handleUnity(line) {
-        let data
-        try { data = JSON.parse(line).payload.data } catch (e) { return }
-        if (!Array.isArray(data) || typeof data[0] !== "string" || !data[1]) return
-        const app = clean(data[0], 100).replace(/^application:\/\//, "")
-        const visible = data[1]["progress-visible"], progress = data[1]["progress"]
-        const id = "unity:" + app
-        if (visible && visible.data === false) { finish(id); return }
-        if (!progress || typeof progress.data !== "number") {
-            if (visible && visible.data === true) {
-                if (!tasks.find(t => t.id === id)) set(id, name(app), "", -1, "")
-                else set(id, "", "", -2, "")
-            }
-            return
-        }
-        const first = !tasks.find(t => t.id === id)
-        set(id, first ? name(app) : "", "", progress.data, first ? "download" : "")
-    }
-    function name(app) {
-        const entry = DesktopEntries.heuristicLookup(app.replace(/\.desktop$/, ""))
-        return entry ? entry.name : app.replace(/\.desktop$/, "")
-    }
-    Process {
-        running: true
-        command: ["busctl", "--user", "monitor", "--json=short", "--match", "type='signal',interface='com.canonical.Unity.LauncherEntry'"]
-        stdout: SplitParser { onRead: line => root.handleUnity(line) }
-    }
-
     SocketServer {
         active: true
         path: root.socketPath
