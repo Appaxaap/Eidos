@@ -286,3 +286,22 @@ body{counter-reset:sec}.sec{counter-increment:sec}
 .sec .kicker::before{content:"\00a7 0" counter(sec);margin-right:12px;padding:3px 8px;border:1px solid var(--rule);border-radius:6px;color:var(--ink)}
 .keys kbd.hit{background:#fff;color:#0a0a0a;border:2px solid #0a0a0a;border-bottom-width:2px;transform:translateY(3px)}
 .keys+.fine b{font:500 .9em ui-monospace,monospace;background:var(--plate);padding:1px 6px;border-radius:5px;color:var(--ink)}
+
+/* engineering figures */
+.fig{margin-top:30px;background:#fff;border:1px solid var(--rule);border-radius:20px;overflow:hidden}
+.fig .scroll{overflow-x:auto}.fig svg{display:block;width:100%;min-width:720px;height:auto}
+.fig figcaption{border-top:1px solid var(--rule);padding:13px 22px;font-size:13.5px;color:var(--mut)}
+.fig figcaption b{font:500 12px ui-monospace,monospace;letter-spacing:.1em;color:var(--ink);margin-right:10px}
+.fig figcaption kbd{font:500 12px ui-monospace,monospace;background:#0a0a0a;color:#fff;border-radius:5px;padding:2px 6px}
+.fig text{font-family:ui-monospace,monospace}
+.fig .lbl{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;fill:var(--ink);opacity:0;transition:opacity .6s calc(var(--d)*.25s + .4s)}
+.fig.in .lbl{opacity:1}
+.fig .ln{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .9s var(--ease) calc(var(--d)*.25s)}
+.fig.in .ln{stroke-dashoffset:0}
+.fig .fl{fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:5 5;animation:dash 1s linear infinite}
+.fig .bx{fill:#fff;stroke:var(--ink);stroke-width:1.2}.fig .bx.dk{fill:#0a0a0a}
+.fig .bt{font-size:13px;letter-spacing:.09em;fill:var(--ink);font-weight:600}
+.fig .bs{font-size:11px;letter-spacing:.06em;fill:var(--mut);text-transform:uppercase}
+.fig .w{fill:#fff}.fig .bs.w{fill:#a8a3a6}
+@keyframes dash{to{stroke-dashoffset:-20}}
+.fig image{filter:grayscale(1)}
