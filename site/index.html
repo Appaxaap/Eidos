@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eidos: your desktop, given form</title>
+<meta name="description" content="Eidos is a desktop shell for KDE Plasma 6, built with Quickshell. Status, apps and system controls in one clean surface at the top of your screen. About 120 MB of memory.">
+<meta property="og:title" content="Eidos: your desktop, given form">
+<meta property="og:description" content="A desktop shell for KDE Plasma 6 (Wayland), built with Quickshell.">
+<meta property="og:image" content="img/banner.png">
+<meta name="theme-color" content="#08080a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%2308080a'/%3E%3Crect x='6' y='11' width='20' height='10' rx='5' fill='%23dc93aa'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="nav">
+  <a class="brand" href="#top"><span class="mark"></span>Eidos</a>
+  <nav>
+    <a href="#features">Features</a>
+    <a href="#looks">Looks</a>
+    <a href="#light">Performance</a>
+    <a href="#install">Install</a>
+    <a class="gh" href="https://github.com/Appaxaap/eidos">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<section class="hero">
+  <div class="screen" aria-hidden="true">
+    <div class="notch" id="notch">
+      <div class="scene on" data-scene="idle"><span class="dot"></span><b>15:16</b><i></i><span class="ws"><u class="cur"></u><u></u><u></u></span></div>
+      <div class="scene" data-scene="home">
+        <div class="home-l"><b class="big">15:16</b><small>Wednesday, December 9</small><small class="w">☁ 35°C Cloudy</small></div>
+        <div class="home-r"><span>Nothing playing</span><em>♪</em></div>
+      </div>
+      <div class="scene" data-scene="timer">
+        <div class="seg"><span class="sel">Timer</span><span>Stopwatch</span></div>
+        <b class="huge" id="count">09:49</b>
+        <div class="track"><div id="fill"></div></div>
+        <div class="btns"><span>Reset</span><span class="go">Pause</span></div>
+      </div>
+      <div class="scene" data-scene="qs">
+        <div class="qs-row"><span class="chip a">Wi-Fi</span><span class="chip a">Bluetooth</span></div>
+        <div class="qs-row"><span class="chip">Focus</span><span class="chip">Night</span></div>
+        <div class="slider"><div style="width:68%"></div></div>
+      </div>
+    </div>
+  </div>
+  <p class="eyebrow reveal">KDE Plasma 6 · Wayland · Quickshell</p>
+  <h1 class="reveal">Your desktop,<br><span class="grad">given form.</span></h1>
+  <p class="lead reveal">One clean surface at the top of your screen for status, apps and system controls. Notch, island or bar. Light on memory, calm to look at.</p>
+  <div class="cta reveal">
+    <a class="btn primary" href="#install">Install Eidos</a>
+    <a class="btn" href="https://github.com/Appaxaap/eidos">View on GitHub</a>
+  </div>
+  <p class="note reveal">Plasma 6 on Wayland only. Developed on CachyOS; other Arch-based systems should work.</p>
+</section>
+
+<section class="shot reveal">
+  <div class="frame tilt" id="tilt">
+    <img src="img/desktop.png" alt="Eidos quick settings with notifications, opened from the top bar" width="1600" height="600">
+  </div>
+</section>
+
+<section id="features" class="block">
+  <h2 class="reveal">Everything one click away</h2>
+  <p class="sub reveal">Small panels that open under your pointer and leave when you are done.</p>
+  <div class="grid">
+    <article class="card reveal"><h3>Quick settings</h3><p>Wi-Fi, Bluetooth, Focus, Night Light, brightness and volume, with notifications beside them. <kbd>Win</kbd> <kbd>N</kbd></p></article>
+    <article class="card reveal"><h3>Timer and stopwatch</h3><p>A running timer lives in the bar with a progress ring, and chimes when time is up. <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>T</kbd></p></article>
+    <article class="card reveal"><h3>Wallpaper switcher</h3><p>A carousel of your pictures. The accent colour follows the one you pick. <kbd>Win</kbd> <kbd>Shift</kbd> <kbd>W</kbd></p></article>
+    <article class="card reveal"><h3>App menu</h3><p>Search apps, do sums, find KDE settings, and pin four favourites. <kbd>Win</kbd></p></article>
+    <article class="card reveal"><h3>Clipboard and emoji</h3><p>History you can search, and an emoji picker that stays out of the way. <kbd>Win</kbd> <kbd>V</kbd></p></article>
+    <article class="card reveal"><h3>Weather</h3><p>Your city on the Home card, from Open-Meteo. Off by default; only the city name is sent.</p></article>
+    <article class="card reveal"><h3>Screenshots</h3><p>Drag an area, then copy, save, edit, or copy the text in it. Recording too.</p></article>
+    <article class="card reveal"><h3>Two lock screens</h3><p>Classic or Island, with a password box that matches. Eidos can also ask for your password when a program needs more rights.</p></article>
+    <article class="card reveal"><h3>Alt+Tab and overview</h3><p>Cards or a drop-down switcher, with a close button on each window.</p></article>
+  </div>
+</section>
+
+<section id="looks" class="block">
+  <h2 class="reveal">Three looks, one shell</h2>
+  <p class="sub reveal">Pick the one that fits your screen. Switch any time in Settings.</p>
+  <div class="tabs reveal" role="tablist">
+    <button class="tab on" data-img="notch" role="tab">Notch</button>
+    <button class="tab" data-img="island" role="tab">Island</button>
+    <button class="tab" data-img="bar" role="tab">Bar</button>
+  </div>
+  <div class="stage reveal"><img id="stage" src="img/notch.png" alt="The notch style" width="560" height="80"></div>
+  <div class="duo">
+    <figure class="reveal"><img src="img/home.png" alt="Home card with clock, date and weather"><figcaption>Home</figcaption></figure>
+    <figure class="reveal"><img src="img/timer.png" alt="Timer counting down"><figcaption>Timer</figcaption></figure>
+    <figure class="reveal"><img src="img/lock-island.png" alt="Island lock screen"><figcaption>Island lock screen</figcaption></figure>
+    <figure class="reveal"><img src="img/settings.png" alt="Settings window"><figcaption>Settings</figcaption></figure>
+  </div>
+</section>
+
+<section id="light" class="block">
+  <h2 class="reveal">Small on purpose</h2>
+  <p class="sub reveal">Measured on one laptop, idle. Your numbers will differ a little.</p>
+  <div class="stats">
+    <div class="stat reveal"><b data-to="120" data-suffix=" MB">120 MB</b><span>memory, whole shell</span></div>
+    <div class="stat reveal"><b data-to="1" data-prefix="~" data-suffix="%">~1%</b><span>of one core, idle</span></div>
+    <div class="stat reveal"><b data-to="0.3" data-dec="1" data-suffix=" s">0.3 s</b><span>to start</span></div>
+    <div class="stat reveal"><b data-to="99.98" data-dec="2" data-suffix="%">99.98%</b><span>frames within 8 ms</span></div>
+  </div>
+</section>
+
+<section id="install" class="block">
+  <h2 class="reveal">Install in a minute</h2>
+  <p class="sub reveal">The installer checks everything first and changes nothing if something is missing.</p>
+  <div class="term reveal">
+    <div class="bar"><i></i><i></i><i></i></div>
+    <pre><code id="cmd">git clone https://github.com/Appaxaap/eidos.git
+cd eidos
+bash scripts/install.sh
+systemctl --user start eidos.service</code></pre>
+    <button class="copy" id="copy">Copy</button>
+  </div>
+  <p class="note reveal">Needs <code>quickshell</code>, Python with GObject, <code>wl-clipboard</code>, <code>qt6-tools</code>, <code>spectacle</code> and <code>libnotify</code>. See the <a href="https://github.com/Appaxaap/eidos#install">full list</a> and what the installer changes.</p>
+</section>
+
+</main>
+
+<footer>
+  <div><span class="mark"></span> Eidos <small>(Greek εἶδος, “AY-doss”: form, shape)</small></div>
+  <div class="links"><a href="https://github.com/Appaxaap/eidos">GitHub</a><a href="https://github.com/Appaxaap/eidos/releases">Releases</a><a href="https://quickshell.org">Quickshell</a><span>GPL-3.0-or-later</span></div>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
