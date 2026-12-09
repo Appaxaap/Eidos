@@ -1,6 +1,6 @@
 :root{--bg:#f2f0ed;--s1:#faf9f7;--ink:#1d1b1c;--mut:#58535a;--line:#e2ded9;--acc:#1d1b1c;--acc2:#6f6a6c;--line2:rgba(255,255,255,.1);--dim:#8a8a8a;--ease:cubic-bezier(.16,1,.3,1)}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:smooth;background:var(--bg)}
+html{background:var(--bg)}
 body{background:var(--bg);color:var(--ink);font:400 17px/1.6 "Google Sans Flex","Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%;height:auto}
@@ -471,3 +471,7 @@ footer{max-width:none;margin:120px 0 0;padding:0;display:block;background:#0a0a0
 .deep{display:inline-flex;align-items:center;gap:8px;margin-top:26px;font-weight:500;font-size:15.5px;padding:11px 20px;border-radius:999px;border:1px solid var(--ink);transition:background .3s,color .3s}
 .deep::after{content:"\2192";transition:transform .4s var(--ease)}
 .deep:hover{background:var(--ink);color:#fff}.deep:hover::after{transform:translateX(4px)}
+
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-stopped{overflow:hidden}
