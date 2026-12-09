@@ -105,7 +105,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 </table>
 
 <details>
-<summary><b>More screenshots</b>: calendar, home, player, notifications, power menu, Alt+Tab, settings</summary>
+<summary><b>More screenshots</b>: calendar, home, timer, player, notifications, power menu, Alt+Tab, settings</summary>
 <br>
 
 <table>
@@ -119,6 +119,8 @@ Status, apps and system controls in one clean surface at the top of your screen.
 <tr><td align="center" valign="top"><img src="docs/screenshots/alt-tab-cards.png" alt="Alt+Tab: Cards"></td><td align="center" valign="top"><img src="docs/screenshots/alt-tab-drop.png" alt="Alt+Tab: Drop down"></td></tr>
 <tr><th>Settings</th><th>About</th></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/settings.png" alt="Settings"></td><td align="center" valign="top"><img src="docs/screenshots/about.png" alt="About"></td></tr>
+<tr><th colspan="2">Timer</th></tr>
+<tr><td align="center" valign="top" colspan="2"><img src="docs/screenshots/timer.png" alt="Timer, counting down"></td></tr>
 </table>
 
 </details>
