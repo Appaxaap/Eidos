@@ -60,6 +60,7 @@ Scope {
             property bool screenshotSound: true
             property string shutterSound: "shutter"   // "shutter" or "camera"
             property string recentEmoji: ""
+            property string wallpaperFolder: ""   // empty = Pictures/Wallpapers
             property int skinTone: 0
             property bool pinsAtSide: false
             property bool monitor: true           // main switch for the system meters

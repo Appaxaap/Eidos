@@ -233,6 +233,7 @@ Scope {
         function power(): void { root.toggle("power") }
         function clipboard(): void { root.toggle("clipboard") }
         function emoji(): void { root.toggle("emoji") }
+        function wallpaper(): void { root.toggle("wallpaper") }
         function app1(): void { root.openPinned(0) }
         function app2(): void { root.openPinned(1) }
         function app3(): void { root.openPinned(2) }
@@ -392,11 +393,12 @@ Scope {
                 : root.mode === "launcher" ? launcherPage.item
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
+                : root.mode === "wallpaper" ? wallpaperPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 440, controls: root.controlsWidth,
                 calendar: 336, power: 404, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -564,6 +566,21 @@ Scope {
                     Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
                     active: root.mode === "emoji" || opacity > 0
                     sourceComponent: EmojiView {
+                        prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
+                }
+                Loader {
+                    id: wallpaperPage
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: theme.spacing.lg
+                    width: 440 - theme.spacing.lg * 2
+                    visible: opacity > 0
+                    enabled: root.mode === "wallpaper"
+                    opacity: enabled ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                    active: root.mode === "wallpaper" || opacity > 0
+                    sourceComponent: WallpaperView {
                         prefs: root.prefsService
                         onDismissed: root.show("idle")
                     }

@@ -335,7 +335,7 @@ Item {
                 anchors.right: parent.right
                 spacing: theme.spacing.sm
                 Repeater {
-                    model: [["crop", "screenshot"], ["settings", "settings"], ["power_settings_new", "power"]]
+                    model: [["wallpaper", "wallpaper"], ["crop", "screenshot"], ["settings", "settings"], ["power_settings_new", "power"]]
                     IconButton {
                         required property var modelData
                         implicitWidth: 34; implicitHeight: 34
