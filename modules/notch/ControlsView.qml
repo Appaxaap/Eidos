@@ -283,7 +283,7 @@ Item {
                 Column {
                     x: theme.spacing.lg
                     anchors.verticalCenter: parent.verticalCenter
-                    StyledText { text: Qt.formatTime(root.now, "HH:mm"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
+                    StyledText { text: Qt.formatTime(root.now, "h:mm AP"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Black }
                     StyledText { text: Qt.formatDate(root.now, "ddd, d MMMM"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
                     // The city has a line of its own, so a long name is not squeezed beside the date.
                     Row {
