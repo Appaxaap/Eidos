@@ -72,6 +72,11 @@ Scope {
     function say(title, text, image) {
         Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-h", "boolean:suppress-sound:true", "-i", image, title, text])
     }
+    // Deletes a rendered picture once it is used. The wait lets the notification,
+    // which shows it for 2.5 s and is not kept, finish loading it first.
+    function discard(path, seconds) {
+        Quickshell.execDetached(["sh", "-c", 'sleep "$2"; rm -f "$1"', "sh", path, String(seconds)])
+    }
     // what: "copy", "text" (the words in it), "save" or "edit".
     function keep(what) {
         if (step !== "picking" || !picked) return
@@ -80,11 +85,13 @@ Scope {
             if (what === "copy") {
                 Quickshell.execDetached(["sh", "-c", 'wl-copy --type image/png < "$1"', "sh", path])
                 root.say("Screenshot copied", "Paste it anywhere", path)
+                root.discard(path, 10)
             } else if (what === "text") {
                 reader.picture = path
                 reader.command = [Quickshell.shellPath("scripts/read-text.sh"), path]
                 reader.running = true
             } else {
+                saver.source = path
                 saver.target = root.pictures + "/" + root.fileName()
                 saver.edit = what === "edit"
                 saver.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && cp "$1" "$2"', "sh", path, saver.target]
@@ -126,13 +133,16 @@ Scope {
             if (code === 0) root.say("Text copied", start, reader.picture)
             else if (code === 2) root.say("Can't read text yet", "Install tesseract and tesseract-data-eng", "dialog-error")
             else root.say("No text found", "Try a bigger or sharper area", reader.picture)
+            root.discard(reader.picture, 10)
         }
     }
     Process {
         id: saver
+        property string source: ""
         property string target: ""
         property bool edit: false
         onExited: code => {
+            root.discard(source, 0)
             if (code !== 0) root.say("Screenshot not saved", target, "dialog-error")
             else if (edit) Launch.run(["spectacle", "-E", target])
             else root.say("Screenshot saved", "Pictures › Screenshots", target)
@@ -184,7 +194,9 @@ Scope {
             // Hands the chosen picture, as a file, to `done`.
             function render(done) {
                 const ratio = frozen.sourceSize.width / frozen.width
-                const path = root.folder + "eidos-shot.png"
+                // Its own name each time, so a later shot never changes an earlier
+                // notification's picture.
+                const path = root.folder + "eidos-shot-" + Date.now() + ".png"
                 // A window is written out again too: its own file goes when this closes.
                 const whole = root.mode === "window"
                 const target = whole ? single : cut
