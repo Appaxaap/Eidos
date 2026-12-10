@@ -29,6 +29,21 @@ Scope {
     onStyleChanged: followStyle()
     Component.onCompleted: followStyle()
 
+    // The design can also be picked from the command line (install-lockscreen.sh),
+    // so Settings shows the one KDE actually uses rather than the saved choice.
+    FileView {
+        path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
+            + "/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/Panel.qml"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const design = text().indexOf("IslandPanel") >= 0 ? "island"
+                : text().indexOf("LockPanel") >= 0 ? "classic" : ""
+            if (design && adapter.lockScreen !== design) adapter.lockScreen = design
+        }
+    }
+
     FileView {
         path: Quickshell.statePath("settings.json")
         blockLoading: true
