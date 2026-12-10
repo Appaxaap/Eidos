@@ -46,6 +46,8 @@ if [ -e "$vendors/10_nvidia.json" ] && [ -e "$vendors/50_mesa.json" ]; then
 fi
 
 # KillMode=process: anything Eidos started stays open when the shell restarts.
+# Quickshell is found wherever it is installed (/usr/bin, /usr/local/bin, ...).
+qs="$(command -v qs)"
 cat > "$units/eidos.service" <<UNIT
 [Unit]
 Description=Eidos shell
@@ -54,7 +56,7 @@ After=plasma-core.target plasma-plasmashell.service
 
 [Service]
 $settings
-ExecStart=/usr/bin/qs -n -p "$target"
+ExecStart=$qs -n -p "$target"
 Restart=on-failure
 RestartSec=1
 KillMode=process

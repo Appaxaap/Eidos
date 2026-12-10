@@ -6,7 +6,7 @@ missing=() optional=()
 need() { command -v "$1" >/dev/null || missing+=("$2"); }
 want() { command -v "$1" >/dev/null || optional+=("$2|$3"); }
 
-[ -x /usr/bin/qs ] || missing+=(quickshell)
+need qs quickshell
 need plasmashell plasma-workspace
 need python3 python
 python3 -c 'from gi.repository import Gio' 2>/dev/null || missing+=(python-gobject)
