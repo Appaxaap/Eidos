@@ -228,7 +228,7 @@ FloatingWindow {
                 width: 3
                 height: tabs.visibleArea.heightRatio * tabs.height
                 radius: 2
-                color: theme.colors.secondaryText
+                color: "#83838C"   // secondaryText
                 opacity: tabs.moving ? 0.6 : 0.25
                 Behavior on opacity { NumberAnimation { duration: 200 } }
             }
