@@ -26,11 +26,18 @@ Column {
     spacing: theme.spacing.md
     Theme { id: theme }
 
-    // Discover only while this page is open.
-    function discover() { if (powered && !adapter.discovering) adapter.discovering = true }
+    // Discover only while this page is open, and stop only a scan this page started,
+    // never one another program (KDE's Bluetooth settings) is running.
+    property bool scanning: false
+    function discover() {
+        if (!powered) { scanning = false; return }
+        if (scanning || adapter.discovering) return
+        scanning = true
+        adapter.discovering = true
+    }
     onPoweredChanged: discover()
     Component.onCompleted: discover()
-    Component.onDestruction: if (powered && adapter.discovering) adapter.discovering = false
+    Component.onDestruction: if (scanning && powered && adapter.discovering) adapter.discovering = false
 
     function sorted() {
         if (!powered) return []
