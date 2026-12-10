@@ -94,4 +94,11 @@ if fc-list ':family=Apple Color Emoji' | grep -q .; then
 else
     rm -f "$emoji"
 fi
+# Eidos shows its own volume and brightness popups, so KDE's are turned off.
+# What was there before is kept, and uninstall.sh puts it back.
+if [ -z "$(kreadconfig6 --file plasmarc --group OSD --key EidosSaved)" ]; then
+    was="$(kreadconfig6 --file plasmarc --group OSD --key Enabled)"
+    kwriteconfig6 --file plasmarc --group OSD --key EidosSaved "${was:-unset}"
+fi
+kwriteconfig6 --file plasmarc --group OSD --key Enabled --type bool false
 echo "Installed to $target"

@@ -208,6 +208,7 @@ Read this before running it.
 - Takes over **Print Screen** and **Windows + Shift + S** from Spectacle (its other shortcuts stay)
 - Sends notifications from sandboxed apps (Flatpak) to Eidos, through `~/.config/xdg-desktop-portal/kde-portals.conf`, only if you don't already have that file
 - If *Apple Color Emoji* is already installed, makes it your emoji font
+- Turns off KDE's own volume and brightness popups, since Eidos shows its own (`~/.config/plasmarc`; the uninstaller puts back what you had)
 - Gives the "unlock your keyring" password box the Eidos look (only that program uses the theme)
 
 When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher, and gives the top-left screen corner to its own overview instead of KDE's. Choose **KDE's own** in Settings to give either one back.

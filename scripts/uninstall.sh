@@ -72,6 +72,17 @@ if [ -e "$config/fontconfig/conf.d/99-eidos-emoji.conf" ]; then
     fc-cache -f >/dev/null 2>&1
 fi
 
+# KDE's volume and brightness popups: back to what they were before Eidos.
+saved="$(kreadconfig6 --file plasmarc --group OSD --key EidosSaved)"
+if [ -n "$saved" ]; then
+    if [ "$saved" = unset ]; then
+        kwriteconfig6 --file plasmarc --group OSD --key Enabled --delete
+    else
+        kwriteconfig6 --file plasmarc --group OSD --key Enabled "$saved"
+    fi
+    kwriteconfig6 --file plasmarc --group OSD --key EidosSaved --delete
+fi
+
 settings="$state/quickshell/by-shell/$(printf '%s' "$target/shell.qml" | md5sum | cut -d' ' -f1)"
 rm -rf "$data/eidos"   # clipboard history
 step systemctl --user daemon-reload
