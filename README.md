@@ -9,7 +9,7 @@
   <a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-0.3-41cd52?style=for-the-badge&labelColor=0e0e11&logo=qt&logoColor=white" alt="Quickshell: 0.3"></a>
 </p>
 <p>
-  <img src="https://img.shields.io/badge/version-1.0.0-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="version: 1.0.0">
+  <a href="https://github.com/Appaxaap/Eidos/releases/latest"><img src="https://img.shields.io/github/v/release/Appaxaap/Eidos?label=version&style=for-the-badge&labelColor=0e0e11&color=6a4c78" alt="Latest version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="license: GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/status-stable-5aa66b?style=for-the-badge&labelColor=0e0e11" alt="status: stable">
 </p>
