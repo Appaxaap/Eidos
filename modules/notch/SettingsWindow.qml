@@ -17,7 +17,10 @@ FloatingWindow {
     title: "Eidos Settings"
     implicitWidth: 880
     implicitHeight: 640
-    minimumSize: Qt.size(780, 580)
+    // One fixed size: with the smallest and largest the same, KDE offers no
+    // resizing and no maximize button.
+    minimumSize: Qt.size(880, 640)
+    maximumSize: Qt.size(880, 640)
     color: theme.colors.notch
     onVisibleChanged: visible ? prefs.checkLockScreen() : dismissed()
 
