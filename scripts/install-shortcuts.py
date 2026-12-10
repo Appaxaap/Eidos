@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Registers Eidos's global shortcuts with KDE Plasma. Pass --remove to undo."""
-import pathlib, subprocess, sys
+import os, pathlib, subprocess, sys
 from gi.repository import Gio, GLib
 
 META, SHIFT, ALT = 0x10000000, 0x02000000, 0x08000000
@@ -23,7 +23,7 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 5)]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
-apps = pathlib.Path.home() / ".local/share/applications"
+apps = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "applications"
 remove = "--remove" in sys.argv
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
