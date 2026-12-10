@@ -18,7 +18,7 @@ FloatingWindow {
     implicitHeight: 640
     minimumSize: Qt.size(780, 580)
     color: theme.colors.notch
-    onVisibleChanged: if (!visible) dismissed()
+    onVisibleChanged: visible ? prefs.checkLockScreen() : dismissed()
 
     Theme { id: theme }
 
