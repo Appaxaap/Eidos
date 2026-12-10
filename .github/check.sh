@@ -3,7 +3,7 @@
 #   bash .github/check.sh
 # Needs shellcheck, python3 and qmllint (Qt 6) with Quickshell installed.
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 failed=0
 step() { printf '\n== %s\n' "$1"; }
 
