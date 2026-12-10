@@ -101,4 +101,8 @@ if [ -z "$(kreadconfig6 --file plasmarc --group OSD --key EidosSaved)" ]; then
     kwriteconfig6 --file plasmarc --group OSD --key EidosSaved "${was:-unset}"
 fi
 kwriteconfig6 --file plasmarc --group OSD --key Enabled --type bool false
+# A running Eidos reloads by itself while files are copied, and a reload that
+# catches a half-written file fails and keeps the old version. Restart it once
+# everything is in place (only if it is running; a first install starts it later).
+systemctl --user try-restart eidos.service
 echo "Installed to $target"
