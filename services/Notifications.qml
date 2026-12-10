@@ -26,7 +26,9 @@ Scope {
         const found = entry(n)
         const name = n.appIcon || (found ? found.icon : "")
         if (!name) return ""
-        return name.startsWith("/") || name.includes(":") ? name : Quickshell.iconPath(name, true)
+        // Local files only; a web address would be fetched (see NotificationIcon).
+        if (name.startsWith("/") || name.includes(":")) return /^(\/|file:|image:)/.test(name) ? name : ""
+        return Quickshell.iconPath(name, true)
     }
     // Bring a listed notification back as a popup, to answer it.
     function reply(n) { toast = n }

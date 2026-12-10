@@ -13,11 +13,14 @@ ClippingRectangle {
     radius: width * 0.3
     color: theme.colors.notchRaised
 
+    // Pictures from this computer only: a web address would be fetched, telling
+    // the sender when and where the notification was seen.
+    function local(source) { return /^(\/|file:|image:)/.test(source) ? source : "" }
     function resolve(name) {
         if (!name) return ""
-        return name.startsWith("/") || name.includes(":") ? name : Quickshell.iconPath(name, true)
+        return name.startsWith("/") || name.includes(":") ? local(name) : Quickshell.iconPath(name, true)
     }
-    readonly property string picture: notification ? notification.image : ""
+    readonly property string picture: notification ? local(notification.image) : ""
     readonly property string appIcon: {
         if (!notification) return ""
         const entry = DesktopEntries.heuristicLookup(notification.desktopEntry || notification.appName)
