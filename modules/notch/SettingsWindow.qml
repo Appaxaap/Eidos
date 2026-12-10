@@ -74,8 +74,8 @@ FloatingWindow {
         { title: "Weather", icon: "partly_cloudy_day", about: "The temperature in the Home card. Only the city name is sent, to Open-Meteo. Nothing is sent while this is off.", cityKey: "weatherCity", options: [
             { key: "weather", icon: "partly_cloudy_day", label: "Show the weather", hint: "In the Home card, beside the clock" },
             { key: "weatherFahrenheit", icon: "partly_cloudy_day", label: "Use Fahrenheit", hint: "Off shows Celsius" } ] },
-        { title: "Clipboard", icon: "content_paste_search", about: "The things you copied, shown with Windows + V. Kept for a day, pinned ones until you unpin them. Passwords from password managers are never kept.", options: [
-            { key: "clipboardMemory", icon: "delete_sweep", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out. Switching moves what is there now" } ] },
+        { title: "Clipboard", icon: "content_paste", about: "The things you copied, shown with Windows + V. Kept for a day, pinned ones until you unpin them. Passwords from password managers are never kept.", options: [
+            { key: "clipboardMemory", icon: "memory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out. Switching moves what is there now" } ] },
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "About", icon: "person", about: "", options: [] }
