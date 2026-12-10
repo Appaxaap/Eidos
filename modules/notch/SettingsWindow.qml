@@ -65,7 +65,7 @@ FloatingWindow {
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
-        { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen.", options: [] },
+        { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
         { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
             { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
@@ -91,7 +91,7 @@ FloatingWindow {
     // What the keyboard does, for the About page.
     readonly property var shortcuts: [
         ["Windows key", "App menu"], ["Windows + N", "Quick settings"], ["Windows + Shift + N", "These settings"],
-        ["Windows + V", "Things you copied"], ["Windows + .", "Emoji"], ["Windows + X", "Shut down, restart, sleep"],
+        ["Windows + V", "Things you copied"], ["Windows + .", "Emoji"], ["Windows + X", "Shut down, restart, sleep"], ["Windows + W", "Overview"],
         ["Windows + Alt + 1 to 4", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
     ]
     readonly property var current: pages[page]

@@ -61,7 +61,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems only, see below)
 
 ### Windows and locking
-- **Overview:** push the mouse into the top-left corner to see desktops and windows; click, close, drag or type to find
+- **Overview** (`Windows + W`): push the mouse into the top-left corner, or press the keys, to see desktops and windows; click, close, drag or type to find
 - **Alt+Tab switchers:** *Cards* and *Drop down*
 - **Two lock screens:** *Classic* and *Island*
 - **Settings window** written in plain language, with search
@@ -216,7 +216,7 @@ Read this before running it.
 - Turns off KDE's own volume and brightness popups, since Eidos shows its own (`~/.config/plasmarc`; the uninstaller puts back what you had)
 - Gives the "unlock your keyring" password box the Eidos look (only that program uses the theme)
 
-When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher, and gives the top-left screen corner to its own overview instead of KDE's. Choose **KDE's own** in Settings to give either one back.
+When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher, and gives the top-left screen corner and `Windows + W` to its own overview instead of KDE's. Choose **KDE's own** in Settings to give either one back.
 
 Only one program can show notifications. If Plasma's own notification widget is running, disable it so Eidos can receive them.
 
@@ -243,6 +243,7 @@ bash scripts/install-lockscreen.sh --remove
 | `Windows + Shift + T` | Timer and stopwatch |
 | `Print Screen` or `Windows + Shift + S` | Screenshot |
 | `Windows + X` | Power menu |
+| `Windows + W` | Overview |
 | `Windows + Alt + 1…4` | Pinned apps |
 | `Alt + Tab` | Window switcher |
 

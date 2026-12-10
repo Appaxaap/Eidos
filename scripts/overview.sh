@@ -71,4 +71,28 @@ if [ -n "$id" ] && [ "$(qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.is
     kwin /Scripting org.kde.kwin.Scripting.loadDeclarativeScript "$scripts/$id/contents/ui/main.qml" "$id"
     kwin /Scripting org.kde.kwin.Scripting.start
 fi
+
+# Meta+W follows the corner: it opens ours while ours is in use, and KDE's
+# gets it back afterwards. Done once, so a key chosen later is left alone.
+meta_w=268435543
+acc() { gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
+    --method "org.kde.KGlobalAccel.$1" "${@:2}" 2> /dev/null; }
+has_w() { acc shortcut "$1" | grep -qw "$meta_w"; }
+kde_ov="['kwin','Overview','KWin','Toggle Overview']"
+eidos_ov="['kwin','Eidos Overview','KWin','Open the Eidos overview']"
+took="$(get Effect-overview EidosTookMetaW)"
+if [ "$want" = eidos ] && [ -z "$took" ]; then
+    had=no
+    if has_w "$kde_ov"; then
+        had=yes
+        acc setForeignShortcut "$kde_ov" "@ai []" > /dev/null
+    fi
+    acc setForeignShortcut "$eidos_ov" "[$meta_w]" > /dev/null
+    # KWin may not have the action yet: then the next run tries again.
+    if has_w "$eidos_ov"; then set_ Effect-overview EidosTookMetaW "$had"; fi
+elif [ "$want" != eidos ] && [ -n "$took" ]; then
+    acc setForeignShortcut "$eidos_ov" "@ai []" > /dev/null
+    [ "$took" = yes ] && acc setForeignShortcut "$kde_ov" "[$meta_w]" > /dev/null
+    unset_ Effect-overview EidosTookMetaW
+fi
 echo "Top left corner: ${id:-KDE overview}"
