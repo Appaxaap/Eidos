@@ -7,7 +7,7 @@ scripts="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts"
 want="${1:-eidos}"
 top=0
 [ "${2:-bar}" = bar ] && top=32
-changed= corner=
+changed='' corner=''
 
 get() { kreadconfig6 --file kwinrc --group "$1" --key "$2"; }
 set_() { kwriteconfig6 --file kwinrc --group "$1" --key "$2" "$3"; }

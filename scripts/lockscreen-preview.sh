@@ -10,7 +10,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 pkg="$tmp/plasma/shells/org.eidos.lockpreview"
 mkdir -p "$pkg/contents"
-cp -r "$src" "$pkg/contents/lockscreen"
+cp -R "$src" "$pkg/contents/lockscreen"
 cat > "$pkg/metadata.json" <<'JSON'
 { "KPackageStructure": "Plasma/Shell", "X-Plasma-APIVersion": "2", "KPlugin": { "Id": "org.eidos.lockpreview", "Name": "Eidos lock preview" } }
 JSON

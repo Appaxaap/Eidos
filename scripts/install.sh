@@ -13,7 +13,7 @@ bash "$source/scripts/check-requirements.sh"
 mkdir -p "$target" "$units"
 # --remove-destination replaces each file with a new one instead of writing into
 # it, so a running Eidos keeps reading its old files (fonts, images) safely.
-cp -r --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
+cp -R --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
 # The release it came from, for Settings (for example 1.0.2, or 1.0.2-4-g956bf46
 # between releases). Outside a git clone there is none, and Settings says "development".
 if version="$(git -C "$source" describe --tags 2>/dev/null)"; then

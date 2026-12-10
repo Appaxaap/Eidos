@@ -19,7 +19,7 @@ copy_system() {
         name=$(basename "$item")
         [ "$name" = lockscreen ] && continue
         rm -rf "$pkg/contents/${name:?}"   # removes a link itself, not what it points to
-        cp -rL "$item" "$pkg/contents/$name"
+        cp -RL "$item" "$pkg/contents/$name"
     done
 }
 if [ "$1" = "--refresh" ]; then
@@ -59,7 +59,7 @@ fi
 mkdir -p "$pkg/contents" "$(dirname "$unit")"
 touch "$mark"
 copy_system
-cp -r "$(cd "$(dirname "$0")/.." && pwd)/lockscreen" "$pkg/contents/lockscreen"
+cp -R "$(cd "$(dirname "$0")/.." && pwd)/lockscreen" "$pkg/contents/lockscreen"
 write_design
 
 cp "$0" "$pkg/refresh.sh"

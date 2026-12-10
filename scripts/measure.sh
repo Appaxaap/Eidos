@@ -19,10 +19,10 @@ total=0
 printf "%-18s %8s MB\n" "Shell (qs)" "$(pss "$main")"
 total=$(pss "$main")
 helpers=0
-for p in $(cat "/sys/fs/cgroup$cg/cgroup.procs"); do
+while read -r p; do
     [ "$p" = "$main" ] && continue
     helpers=$(awk -v a="$helpers" -v b="$(pss "$p")" 'BEGIN{print a+b}')
-done
+done < "/sys/fs/cgroup$cg/cgroup.procs"
 printf "%-18s %8.1f MB\n" "Helpers" "$helpers"
 printf "%-18s %8.1f MB   (PSS)\n" "Total memory" "$(awk -v a="$total" -v b="$helpers" 'BEGIN{print a+b}')"
 printf "%-18s %8s MB   (RSS)\n" "Shell, RSS" "$(rss "$main")"
