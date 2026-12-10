@@ -393,11 +393,11 @@ Item {
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
     Component {
         id: wifiList
-        WifiView { listHeight: root.listHeight; onBack: root.detail = "" }
+        WifiView { listHeight: root.listHeight; onBack: root.detail = ""; onDismissed: root.dismissed() }
     }
     Component {
         id: bluetoothList
-        BluetoothView { listHeight: root.listHeight; onBack: root.detail = "" }
+        BluetoothView { listHeight: root.listHeight; onBack: root.detail = ""; onDismissed: root.dismissed() }
     }
 
     Component {

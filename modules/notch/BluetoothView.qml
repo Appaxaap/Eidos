@@ -4,6 +4,7 @@ import Quickshell.Bluetooth
 import Quickshell.Io
 import "../../ui"
 import "../../ui/components"
+import "../../services"
 
 Column {
     id: root
@@ -12,6 +13,7 @@ Column {
     property int listHeight: 280
     property bool backable: true   // off when opened on its own from the bar
     signal back()
+    signal dismissed()   // the page is done and the panel can close
     readonly property var entries: sorted()
     // The device being paired and what it is asking: "wait", "confirm", "show",
     // "pin", "passkey" or "failed".
@@ -87,6 +89,8 @@ Column {
         backable: root.backable
         width: parent.width
         title: "Bluetooth"
+        settable: true
+        onSettingsRequested: { Launch.run(["kcmshell6", "kcm_bluetooth"]); root.dismissed() }
         checked: root.powered
         onToggled: if (root.adapter) root.adapter.enabled = !root.adapter.enabled
         onBack: root.back()

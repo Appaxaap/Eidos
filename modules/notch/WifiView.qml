@@ -19,6 +19,7 @@ Column {
     property int listHeight: 280
     property bool backable: true   // off when opened on its own from the bar
     signal back()
+    signal dismissed()   // the page is done and the panel can close
     spacing: theme.spacing.md
     Theme { id: theme }
 
@@ -80,6 +81,8 @@ Column {
         backable: root.backable
         width: parent.width
         title: "Wi-Fi"
+        settable: true
+        onSettingsRequested: { Launch.run(["kcmshell6", "kcm_networkmanagement"]); root.dismissed() }
         checked: Networking.wifiEnabled
         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         onBack: root.back()

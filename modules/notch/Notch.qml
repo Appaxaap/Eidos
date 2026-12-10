@@ -681,8 +681,8 @@ Scope {
                         NumberAnimation { target: rise; property: "y"; to: 0; duration: theme.animation.slow; easing.type: Easing.OutCubic }
                     }
                 }
-                Component { id: wifiOnly; WifiView { backable: false; onBack: root.show("idle") } }
-                Component { id: bluetoothOnly; BluetoothView { backable: false } }
+                Component { id: wifiOnly; WifiView { backable: false; onBack: root.show("idle"); onDismissed: root.show("idle") } }
+                Component { id: bluetoothOnly; BluetoothView { backable: false; onDismissed: root.show("idle") } }
                 Component { id: batteryOnly; BatteryView { backable: false } }
                 Component { id: soundOnly; SoundView { audio: root.audioService; onBack: root.show("idle") } }
             }
