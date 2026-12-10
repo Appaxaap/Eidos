@@ -8,11 +8,15 @@ Item {
     id: root
     property var player: null
     property int pending: 0
-    // The timer, so its progress shows while it counts down.
+    // The timer or the stopwatch, so its progress shows while it runs.
+    // When both are going, the countdown wins: it is the one that ends.
     property var keeper: null
     signal timerClicked()
     readonly property bool timerShown: showTimer || timerBox.width > 0
-    readonly property bool showTimer: (part === "" || part === "timer") && keeper !== null && keeper.timerStarted && !keeper.timerDone
+    readonly property bool timerActive: keeper !== null && keeper.timerStarted && !keeper.timerDone
+    readonly property bool watchActive: keeper !== null && keeper.watchElapsed > 0
+    readonly property bool chipIsWatch: !timerActive && watchActive
+    readonly property bool showTimer: (part === "" || part === "timer") && (timerActive || watchActive)
     property date now: new Date()
     required property var workspaces
     required property var prefs
@@ -86,6 +90,7 @@ Item {
         }
 
         // A timer is counting down: a ring around its icon and the time left.
+        // A stopwatch: the time so far, and a ring that fills once a minute.
         // It grows in and out instead of popping.
         Item {
             id: timerBox
@@ -109,14 +114,16 @@ Item {
                     id: timerRow
                     anchors.centerIn: parent
                     spacing: 6
-                    opacity: root.keeper && root.keeper.timerRunning ? 1 : 0.6
+                    opacity: root.keeper && (root.chipIsWatch ? root.keeper.watchRunning : root.keeper.timerRunning) ? 1 : 0.6
                     Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 18; height: 18
                         Canvas {
                             id: ring
                             anchors.fill: parent
-                            readonly property real fraction: root.keeper ? Math.min(1, root.keeper.timerLeft / Math.max(1, root.keeper.timerSet)) : 0
+                            readonly property real fraction: !root.keeper ? 0
+                                : root.chipIsWatch ? (root.keeper.watchElapsed % 60000) / 60000
+                                : Math.min(1, root.keeper.timerLeft / Math.max(1, root.keeper.timerSet))
                             readonly property color tint: theme.colors.accent
                             onFractionChanged: requestPaint()
                             onTintChanged: requestPaint()
@@ -131,11 +138,11 @@ Item {
                                 c.beginPath(); c.arc(9, 9, 7.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction); c.stroke()
                             }
                         }
-                        Glyph { anchors.centerIn: parent; code: "timer"; size: 9; color: theme.colors.primaryText }
+                        Glyph { anchors.centerIn: parent; code: root.chipIsWatch ? "schedule" : "timer"; size: 9; color: theme.colors.primaryText }
                     }
                     StyledText {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.keeper ? root.keeper.clock(root.keeper.timerLeft, true) : ""
+                        text: !root.keeper ? "" : root.chipIsWatch ? root.keeper.clock(root.keeper.watchElapsed, false) : root.keeper.clock(root.keeper.timerLeft, true)
                         color: theme.colors.primaryText
                         font.pixelSize: theme.typography.caption
                         font.weight: Font.DemiBold

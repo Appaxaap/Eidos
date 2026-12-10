@@ -17,7 +17,11 @@ Column {
     readonly property bool running: isTimer ? keeper.timerRunning : keeper.watchRunning
     readonly property bool started: isTimer ? keeper.timerStarted : keeper.watchElapsed > 0
 
-    function reset() { forceActiveFocus() }
+    // Opens on the stopwatch when only the stopwatch is going.
+    function reset() {
+        if (!keeper.timerStarted && keeper.watchElapsed > 0) tab = "stopwatch"
+        forceActiveFocus()
+    }
     function toggle() { if (isTimer) keeper.timerToggle(); else keeper.watchToggle() }
     function clear() { if (isTimer) keeper.timerReset(); else keeper.watchReset() }
     Keys.onSpacePressed: toggle()
