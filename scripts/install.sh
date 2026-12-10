@@ -53,6 +53,11 @@ systemctl --user enable --quiet eidos.service
 
 python3 "$target/scripts/install-shortcuts.py"
 
+# If the Eidos lock screen is in use, update it too, keeping the chosen design.
+if [ -e "${XDG_DATA_HOME:-$HOME/.local/share}/plasma/shells/org.kde.plasma.desktop/made-by-eidos" ]; then
+    bash "$source/scripts/install-lockscreen.sh" >/dev/null
+fi
+
 # The box that asks to unlock your keyring gets Eidos's look. Only that program
 # uses this theme. Undo: delete the service file and the theme folder.
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
