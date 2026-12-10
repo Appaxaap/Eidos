@@ -8,10 +8,12 @@ languages="$(tesseract --list-langs 2>/dev/null | tail -n +2 | grep -vx osd | se
 [ -n "$languages" ] || exit 2
 
 # Screen text is small for Tesseract: enlarge it, and make dark pictures light.
+# Screenshots carry a see-through layer; it goes first, or making the picture
+# light would make it invisible as well.
 turn=()
 if command -v magick >/dev/null; then
-    [ "$(magick "$1" -colorspace Gray -format '%[fx:mean<0.5?1:0]' info:)" = 1 ] && turn=(-negate)
-    words="$(magick "$1" -colorspace Gray -resize 300% "${turn[@]}" png:- | tesseract - - -l "$languages" 2>/dev/null)"
+    [ "$(magick "$1" -alpha off -colorspace Gray -format '%[fx:mean<0.5?1:0]' info:)" = 1 ] && turn=(-negate)
+    words="$(magick "$1" -alpha off -colorspace Gray -resize 300% "${turn[@]}" png:- | tesseract - - -l "$languages" 2>/dev/null)"
 else
     words="$(tesseract "$1" - -l "$languages" 2>/dev/null)"
 fi
