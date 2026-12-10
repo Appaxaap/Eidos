@@ -119,7 +119,9 @@ FloatingWindow {
             radius: 22
             color: theme.colors.card
 
+            // The title and search stay put; the list of sections scrolls under them.
             Column {
+                id: head
                 x: 12
                 y: 20
                 width: parent.width - 24
@@ -161,35 +163,71 @@ FloatingWindow {
                     }
                 }
                 Item { width: 1; height: 8 }
-                Repeater {
-                    model: window.pages
-                    Rectangle {
-                        id: tab
-                        required property var modelData
-                        required property int index
-                        readonly property bool chosen: window.page === index
-                        width: parent.width
-                        height: 38
-                        radius: height / 2
-                        color: chosen && !window.searching ? theme.colors.accent : tabMouse.containsMouse ? theme.colors.notchHover : "transparent"
-                        Glyph {
-                            x: 16
-                            anchors.verticalCenter: parent.verticalCenter
-                            code: tab.modelData.icon
-                            size: 19
-                            color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
+            }
+            Flickable {
+                id: tabs
+                x: 12
+                anchors.top: head.bottom
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 12
+                width: parent.width - 24
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                contentHeight: tabList.height
+                // Keeps the chosen section in view when the arrow keys move it.
+                function reveal(i) {
+                    const top = i * 40, bottom = top + 38
+                    if (top < contentY) contentY = top
+                    else if (bottom > contentY + height) contentY = bottom - height
+                }
+                Connections { target: window; function onPageChanged() { tabs.reveal(window.page) } }
+
+                Column {
+                    id: tabList
+                    width: parent.width
+                    spacing: 2
+                    Repeater {
+                        model: window.pages
+                        Rectangle {
+                            id: tab
+                            required property var modelData
+                            required property int index
+                            readonly property bool chosen: window.page === index
+                            width: parent.width
+                            height: 38
+                            radius: height / 2
+                            color: chosen && !window.searching ? theme.colors.accent : tabMouse.containsMouse ? theme.colors.notchHover : "transparent"
+                            Glyph {
+                                x: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                                code: tab.modelData.icon
+                                size: 19
+                                color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
+                            }
+                            StyledText {
+                                x: 46
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: tab.modelData.title
+                                color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
+                                font.pixelSize: theme.typography.status
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { field.text = ""; window.page = tab.index } }
                         }
-                        StyledText {
-                            x: 46
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: tab.modelData.title
-                            color: tab.chosen && !window.searching ? theme.colors.background : theme.colors.primaryText
-                            font.pixelSize: theme.typography.status
-                            font.weight: Font.DemiBold
-                        }
-                        MouseArea { id: tabMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { field.text = ""; window.page = tab.index } }
                     }
                 }
+            }
+            // A thin bar at the edge, only when there is more to scroll to.
+            Rectangle {
+                visible: tabs.contentHeight > tabs.height
+                x: parent.width - 7
+                y: tabs.y + tabs.visibleArea.yPosition * tabs.height
+                width: 3
+                height: tabs.visibleArea.heightRatio * tabs.height
+                radius: 2
+                color: theme.colors.secondaryText
+                opacity: tabs.moving ? 0.6 : 0.25
+                Behavior on opacity { NumberAnimation { duration: 200 } }
             }
         }
 
