@@ -150,7 +150,7 @@ Scope {
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
     Microphone { id: microphone }
-    Clipboard { id: clipboard }
+    Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.

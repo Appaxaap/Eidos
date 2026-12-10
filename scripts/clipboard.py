@@ -5,14 +5,23 @@ store                 save what is on the clipboard now (run by wl-paste --watch
 copy|pin|delete <id>  put an entry back on the clipboard, (un)pin it, remove it
 clear                 remove everything that isn't pinned
 prune                 drop expired entries
+adopt                 move the history kept in the other place (disk or memory) into this one
+
+With --memory first, the history is kept in the runtime folder, which is in
+memory and emptied at logout, so nothing copied is written to disk.
 """
-import contextlib, fcntl, hashlib, json, os, pathlib, subprocess, sys, time
+import contextlib, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, time
 
 LIFETIME = 24 * 60 * 60
 LIMIT = 200                      # unpinned entries
 MAX_TEXT, MAX_IMAGE = 1_000_000, 20_000_000
 os.umask(0o077)                  # the history is private
-HOME = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "eidos/clipboard"
+DISK = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "eidos/clipboard"
+MEMORY = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "eidos/clipboard"
+IN_MEMORY = sys.argv[1:2] == ["--memory"]
+if IN_MEMORY:
+    del sys.argv[1]
+HOME, OTHER = (MEMORY, DISK) if IN_MEMORY else (DISK, MEMORY)
 INDEX = HOME / "index.json"
 
 def paste(kind):
@@ -70,7 +79,36 @@ def history():
             temporary.write_text(json.dumps(kept))
             temporary.replace(INDEX)
 
+def adopt(entries):
+    """Moves every entry kept in the other place into this one, then removes it there."""
+    if not OTHER.is_dir():
+        return
+    with open(OTHER / "lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            theirs = json.loads((OTHER / "index.json").read_text())
+        except (OSError, ValueError):
+            theirs = []
+        ours = {e["id"]: e for e in entries}
+        for entry in theirs:
+            source = OTHER / f"{entry['id']}.data"
+            if not source.exists():
+                continue
+            if entry["id"] in ours:
+                mine = ours[entry["id"]]
+                mine["pinned"] = mine["pinned"] or entry["pinned"]
+                mine["time"] = max(mine["time"], entry["time"])
+                continue
+            shutil.copyfile(source, HOME / source.name)
+            entry["file"] = str(HOME / source.name)
+            entries.append(entry)
+    shutil.rmtree(OTHER, ignore_errors=True)
+
 def main(command, key=None):
+    if command == "adopt":
+        with history() as entries:
+            adopt(entries)
+        return
     if command == "store":
         found = current()
         if not found:

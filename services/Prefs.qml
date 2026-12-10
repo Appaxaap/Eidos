@@ -77,6 +77,7 @@ Scope {
             property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property bool screenshotSound: true
             property bool polkitBox: false   // Eidos's own password box instead of KDE's
+            property bool clipboardMemory: false   // clipboard history in memory only, never on disk
             property string shutterSound: "shutter"   // "shutter" or "camera"
             property string recentEmoji: ""
             property string wallpaperFolder: ""   // empty = Pictures/Wallpapers
