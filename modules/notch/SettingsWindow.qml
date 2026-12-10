@@ -1,5 +1,6 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../../ui"
 import "../../ui/components"
 
@@ -77,8 +78,11 @@ FloatingWindow {
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
-    readonly property string version: "1.0.0"
-    readonly property string repository: "github.com/Appaxaap/eidos"
+    // install.sh writes the release it was installed from; running straight from
+    // the project folder there is none.
+    readonly property string version: versionFile.loaded ? versionFile.text().trim().replace(/^v/, "") : "development"
+    FileView { id: versionFile; path: Quickshell.shellPath("version"); printErrors: false }
+    readonly property string repository: "github.com/Appaxaap/Eidos"
     // What the keyboard does, for the About page.
     readonly property var shortcuts: [
         ["Windows key", "App menu"], ["Windows + N", "Quick settings"], ["Windows + Shift + N", "These settings"],

@@ -14,6 +14,13 @@ mkdir -p "$target" "$units"
 # --remove-destination replaces each file with a new one instead of writing into
 # it, so a running Eidos keeps reading its old files (fonts, images) safely.
 cp -r --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
+# The release it came from, for Settings (for example 1.0.2, or 1.0.2-4-g956bf46
+# between releases). Outside a git clone there is none, and Settings says "development".
+if version="$(git -C "$source" describe --tags 2>/dev/null)"; then
+    printf '%s\n' "$version" > "$target/version"
+else
+    rm -f "$target/version"
+fi
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
 
