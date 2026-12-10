@@ -88,7 +88,7 @@ fi
 # If Apple's emoji font is installed (it is not shipped with Eidos), make
 # apps on this computer use it. Undo: delete this file.
 emoji="${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-eidos-emoji.conf"
-if fc-list ':family=Apple Color Emoji' | grep -q .; then
+if [ -n "$(fc-list ':family=Apple Color Emoji')" ]; then
     mkdir -p "$(dirname "$emoji")"
     {
         echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>'
