@@ -190,7 +190,15 @@ Scope {
         active: prefs.values.corners
         ScreenCorners {}
     }
-    Timer { interval: 1000; running: true; repeat: true; onTriggered: root.now = new Date() }
+    // Checks every second, so the clock is right straight after sleep, but only
+    // hands a new time to the views when the minute changes: they show no seconds.
+    Timer {
+        interval: 1000; running: true; repeat: true
+        onTriggered: {
+            const time = new Date()
+            if (Math.floor(time / 60000) !== Math.floor(root.now / 60000)) root.now = time
+        }
+    }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
     Timer { id: enterTimer; interval: 120; onTriggered: if (prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {

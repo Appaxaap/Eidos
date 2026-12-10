@@ -104,3 +104,5 @@ def main(command, key=None):
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])
+    if sys.argv[1:2] == ["store"]:
+        print("stored", flush=True)   # tells Eidos to read the history again

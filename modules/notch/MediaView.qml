@@ -14,12 +14,13 @@ Item {
     implicitHeight: column.implicitHeight
     Theme { id: theme }
 
-    // Players do not announce the passing of time; ask while the card shows.
+    // Players do not announce the passing of time; ask while the card shows and
+    // something plays. Paused, the position stands still.
     Timer {
         interval: 500
         repeat: true
         triggeredOnStart: true
-        running: root.visible && root.timed
+        running: root.visible && root.timed && root.player.isPlaying
         onTriggered: root.player.positionChanged()
     }
 
