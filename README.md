@@ -135,17 +135,18 @@ Eidos is made to stay small and quiet. These are measured numbers, not estimates
 
 | | Result |
 |---|---|
-| **Memory, idle** | about **110 to 135 MB** in total (PSS, the shell plus its helpers) |
-| **Processor, idle** | about **1% of one core** (0.6 to 1.9% in the runs above) |
+| **Memory, idle** | about **100 MB** of its own; **110 to 180 MB** counting its fair share of the libraries it uses alongside KDE (PSS) |
+| **Processor, idle** | about **0.3 to 0.5% of one core**, with the processor and memory meters showing on the bar |
 | **Start-up** | **0.3 s** from launch to a loaded shell |
 | **Smoothness** | **24,097 frames** drawn while opening panels: all were prepared and drawn within **16 ms**, 99.98% within 8 ms (a 60 Hz screen gives 16.7 ms per frame) |
 | **Memory over time** | 330 panel openings in a row: **163 MB at the end**, level for the last 12 rounds, see below |
+| **Leak check** | 360 panel openings and 8 Settings windows in a row: its own memory was **122 MB before and 108 MB after** |
 
 <div align="center">
 <img src="docs/screenshots/performance-memory.png" alt="Chart of memory use over 30 rounds of opening all panels" width="760">
 </div>
 
-**How this was measured.** One laptop (Intel UHD Graphics, 12 threads, 15 GB, on battery), CachyOS, Plasma 6.8, Quickshell 0.3.2, with the same settings the installer gives the service. *Memory* is PSS from `/proc/<pid>/smaps_rollup`, which counts each shared library once, so it is what Eidos really adds (RSS, which counts shared parts in full, reads about 230 MB). The *stress test* ran on a private virtual screen at 1920×1080 and 60 Hz, using the Intel graphics chip: it opened and closed all 11 panels (quick settings, app menu, home, calendar, Wi-Fi, Bluetooth, battery, sound, clipboard, emoji, power) 30 times. Memory grew from 103 to 143 MB as panels loaded for the first time, then rose once more to about 163 MB around round 19 and stayed there; it did not keep climbing. Frame times come from Qt's own render timing (`QSG_RENDER_TIMING`).
+**How this was measured.** One laptop (Intel UHD Graphics, 12 threads, 15 GB, on battery), CachyOS, Plasma 6.8, Quickshell 0.3.2, with the same settings the installer gives the service. *Memory* is PSS from `/proc/<pid>/smaps_rollup`, which counts each shared library once, so it is what Eidos really adds (RSS, which counts shared parts in full, reads about 230 MB). About 100 MB of that is Eidos's own; the rest is program code it shares, mostly the graphics driver's shader compiler (about 25 MB) and Qt. Linux can drop that code when memory runs short and read it back later, so the PSS figure moves between about 110 and 180 MB. The *stress test* ran on a private virtual screen at 1920×1080 and 60 Hz, using the Intel graphics chip: it opened and closed all 11 panels (quick settings, app menu, home, calendar, Wi-Fi, Bluetooth, battery, sound, clipboard, emoji, power) 30 times. Memory grew from 103 to 143 MB as panels loaded for the first time, then rose once more to about 163 MB around round 19 and stayed there; it did not keep climbing. Frame times come from Qt's own render timing (`QSG_RENDER_TIMING`).
 
 Not measured: other computers, other screens, or a 144 Hz display. Numbers will differ with your tray apps, clipboard history size and graphics driver. Check your own machine while Eidos runs:
 
