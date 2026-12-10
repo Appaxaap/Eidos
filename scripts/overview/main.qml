@@ -19,6 +19,14 @@ Item {
         onActivated: root.toggle()
     }
 
+    // No key by default. It can be given one in KDE's shortcut settings.
+    KWin.ShortcutHandler {
+        name: "Eidos Overview"
+        text: "Open the Eidos overview"
+        sequence: ""
+        onActivated: root.toggle()
+    }
+
     // Nothing exists while it is closed.
     Instantiator {
         active: root.open
