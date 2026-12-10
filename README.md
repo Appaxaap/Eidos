@@ -58,7 +58,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Timer and stopwatch:** a small panel (the timer button in the Home card, or Quick settings); the timer opens it and plays a sound when time is up
 - **Weather** in the Home card and Quick settings, for a city you type in Settings → Weather (off by default; only the city name is sent, to Open-Meteo)
-- **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems)
+- **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems only, see below)
 
 ### Windows and locking
 - **Overview:** push the mouse into the top-left corner to see desktops and windows; click, close, drag or type to find
@@ -181,6 +181,9 @@ KDE Plasma 6 on Wayland.
 | `arch-update` | installing updates from the power menu (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
 
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.
+
+> [!NOTE]
+> **Updates work on Arch-based systems only.** The update counter and the *Update* button in the power menu use Arch's package tools (pacman, paru, yay or arch-update). On other distributions the counter shows only Flatpak updates, and the button does not work: update your system the usual way instead.
 
 On Arch-based systems:
 
