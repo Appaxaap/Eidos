@@ -14,6 +14,14 @@ mkdir -p "$target" "$units"
 # --remove-destination replaces each file with a new one instead of writing into
 # it, so a running Eidos keeps reading its old files (fonts, images) safely.
 cp -R --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
+# Files taken out of the project are taken out of the installed copy too, so an
+# old file cannot be loaded by mistake.
+for dir in modules services ui scripts sounds lockscreen; do
+    (cd "$target/$dir" && find . -type f) | while IFS= read -r file; do
+        [ -e "$source/$dir/$file" ] || rm -f "$target/$dir/$file"
+    done
+    find "$target/$dir" -mindepth 1 -type d -empty -delete
+done
 # The release it came from, for Settings (for example 1.0.2, or 1.0.2-4-g956bf46
 # between releases). Outside a git clone there is none, and Settings says "development".
 if version="$(git -C "$source" describe --tags 2>/dev/null)"; then
