@@ -21,7 +21,14 @@ Item {
         // Each copy says "stored". Until the history file exists there is nothing
         // to watch, so this is what loads it the first time.
         stdout: SplitParser { onRead: if (!history.loaded) history.reload() }
-        onExited: retry.start()
+        // Started again after it stops. If it keeps stopping straight away (no
+        // wl-paste, no Wayland), wait longer each time, up to 5 minutes.
+        property double startedAt: 0
+        onStarted: startedAt = Date.now()
+        onExited: {
+            retry.interval = Date.now() - startedAt > 60000 ? 5000 : Math.min(retry.interval * 2, 300000)
+            retry.start()
+        }
     }
     Timer { id: retry; interval: 5000; onTriggered: watcher.running = true }
     Timer { interval: 5 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refresh() }
