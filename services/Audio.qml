@@ -19,20 +19,27 @@ Item {
     onVolumeChanged: if (ready && !settle.running) feedback()
     onMutedChanged: if (ready && !settle.running) feedback()
 
-    // Headphones win as soon as they connect. When they go, the system falls back
-    // to the speaker by itself, and the next connect puts them back in charge.
+    // Headphones win when they connect. When they go, the system falls back to the
+    // speaker by itself, and the next connect puts them back in charge. Other new
+    // nodes (a browser tab, a recorder) leave the user's choice alone.
     function isBluetoothOutput(node) {
         return !!node && node.isSink && !node.isStream && (node.name || "").startsWith("bluez_output.")
     }
+    property var knownOutputs: ({})   // names of the headphones already seen
     function preferBluetooth() {
-        if (isBluetoothOutput(sink)) return
-        const found = Pipewire.nodes.values.find(n => isBluetoothOutput(n))
-        if (found) Pipewire.preferredDefaultAudioSink = found
+        const outputs = Pipewire.nodes.values.filter(n => isBluetoothOutput(n))
+        const fresh = outputs.find(n => !knownOutputs[n.name])
+        const seen = {}
+        for (const n of outputs) seen[n.name] = true
+        knownOutputs = seen
+        if (fresh && sink !== fresh) Pipewire.preferredDefaultAudioSink = fresh
     }
     Connections {
         target: Pipewire.nodes
         // The node's name arrives just after it appears, so look a moment later.
         function onObjectInsertedPost() { pick.restart() }
+        // Forget headphones that left, so their next connect counts as new.
+        function onObjectRemovedPost() { pick.restart() }
     }
     Timer { id: pick; interval: 600; onTriggered: root.preferBluetooth() }
     Component.onCompleted: pick.start()
