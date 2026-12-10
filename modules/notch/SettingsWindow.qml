@@ -465,7 +465,7 @@ FloatingWindow {
                             id: lock
                             required property var modelData
                             readonly property bool island: modelData[0] === "island"
-                            readonly property bool chosen: window.prefs.values.lockScreen === modelData[0]
+                            readonly property bool chosen: window.prefs.lockScreen === modelData[0]
                             width: (locks.width - locks.spacing) / 2
                             spacing: 6
                             Rectangle {

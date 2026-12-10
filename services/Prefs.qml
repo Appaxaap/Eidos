@@ -31,8 +31,10 @@ Scope {
 
     // The design can also be picked from the command line (install-lockscreen.sh),
     // so Settings shows the one KDE actually uses rather than the saved choice.
-    // Read again whenever Settings opens, in case a change was missed.
-    function checkLockScreen() { lockPanel.reload() }
+    // Only read, never saved: writing settings while they load loses them.
+    readonly property string lockScreen: installedLock || adapter.lockScreen
+    property string installedLock: ""
+    function checkLockScreen() { lockPanel.reload() }   // when Settings opens
     FileView {
         id: lockPanel
         path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
@@ -40,11 +42,9 @@ Scope {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: {
-            const design = text().indexOf("IslandPanel") >= 0 ? "island"
-                : text().indexOf("LockPanel") >= 0 ? "classic" : ""
-            if (design && adapter.lockScreen !== design) adapter.lockScreen = design
-        }
+        onLoaded: installedLock = text().indexOf("IslandPanel") >= 0 ? "island"
+            : text().indexOf("LockPanel") >= 0 ? "classic" : ""
+        onLoadFailed: installedLock = ""
     }
 
     FileView {
