@@ -13,6 +13,12 @@ flag="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/eidos-polkit"
 
 case "$1" in
 on)
+    # Only Eidos's service clears the flag when it stops. Run any other way, the
+    # flag would stay and KDE's box would never come back, so KDE keeps the job.
+    if ! grep -q '/eidos\.service/\|/eidos\.service$' /proc/self/cgroup; then
+        echo "polkit.sh: Eidos is not running as eidos.service; KDE's box stays in use." >&2
+        exit 1
+    fi
     changed=0
     if [ ! -e "$kde" ]; then
         mkdir -p "$(dirname "$kde")"
