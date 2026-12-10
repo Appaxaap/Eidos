@@ -173,11 +173,11 @@ KDE Plasma 6 on Wayland.
 | Optional | Used for |
 |---|---|
 | `brightnessctl` | brightness, if PowerDevil is not available |
-| `pacman-contrib`, `paru`, `flatpak` | counting updates |
+| `pacman-contrib`, `paru` or `yay`, `flatpak` | counting updates |
 | `libqalculate` (`qalc`) | calculator in the app menu |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
 | `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
-| `ghostty`, `arch-update` | installing updates from the power menu |
+| `arch-update` | installing updates from the power menu (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
 
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.
 

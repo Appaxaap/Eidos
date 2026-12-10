@@ -3,7 +3,7 @@ import Quickshell
 import Quickshell.Io
 
 // Counts pending updates. Looking never changes the system; updating happens in
-// a terminal, where arch-update lists everything and asks before installing.
+// a terminal, where arch-update (or paru, yay, pacman) asks before installing.
 Scope {
     id: root
     property bool known: false
@@ -25,7 +25,21 @@ Scope {
     function run() {
         checkedAt = 0
         known = false
-        Launch.run(["ghostty", "-e", "arch-update"])
+        Launch.run(["sh", "-c", `
+if command -v arch-update >/dev/null; then set -- arch-update
+else
+    for helper in paru yay; do command -v $helper >/dev/null && { set -- $helper -Syu; break; }; done
+    [ $# -eq 0 ] && set -- sudo pacman -Syu
+    # These close with the terminal; keep it open to read what happened.
+    set -- sh -c '"$@"; printf "\\nPress Enter to close. "; read _' sh "$@"
+fi
+# Ghostty first: Eidos colours it. Then the terminal the system names as default.
+for term in ghostty xdg-terminal-exec konsole kitty alacritty foot; do
+    command -v $term >/dev/null || continue
+    case $term in ghostty|konsole|alacritty) exec $term -e "$@" ;; *) exec $term "$@" ;; esac
+done
+notify-send -a Eidos "No terminal found" "Install a terminal such as Konsole to install updates."
+`])
     }
 
     function read(text) {
@@ -45,7 +59,8 @@ Scope {
         command: ["sh", "-c", `
 list=$(checkupdates 2>/dev/null); [ $? -eq 1 ] && echo failed
 echo repo $(printf '%s' "$list" | grep -c .)
-echo aur $(paru -Qua 2>/dev/null | grep -c .)
+helper=$(command -v paru || command -v yay)
+echo aur $([ -n "$helper" ] && "$helper" -Qua 2>/dev/null | grep -c .)
 echo flatpak $(flatpak remote-ls --updates --columns=application 2>/dev/null | grep -c .)
 [ -n "$list" ] && pacman -Sup --dbpath "\${TMPDIR:-/tmp}/checkup-db-$(id -u)" --logfile /dev/null --print-format '%s' 2>/dev/null |
     awk '/^[0-9]+$/ { total += $1 } END { printf "download %.0f\\n", total }'
