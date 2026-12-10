@@ -52,10 +52,20 @@ Scope {
     Process {
         id: listener
         property int expected: 0        // strings still to read: app, window, list
-        running: root.wanted
+        // Started again if it stops while wanted, waiting longer each time it stops
+        // straight away, up to 5 minutes.
+        property bool resting: false
+        property double startedAt: 0
+        running: root.wanted && !resting
+        onExited: {
+            if (!root.wanted) return
+            relisten.interval = Date.now() - startedAt > 60000 ? 2000 : Math.min(relisten.interval * 2, 300000)
+            resting = true
+            relisten.start()
+        }
         // setpriv ends it together with Eidos, even if it is killed.
         command: ["setpriv", "--pdeathsig", "TERM", "dbus-monitor", "--session", "type='method_call',interface='io.github.eidos.ActiveApp'"]
-        onStarted: load.restart()
+        onStarted: { startedAt = Date.now(); load.restart() }
         stdout: SplitParser {
             onRead: line => {
                 if (line.endsWith("member=Active")) { listener.expected = 3; return }
@@ -68,6 +78,7 @@ Scope {
             }
         }
     }
+    Timer { id: relisten; interval: 2000; onTriggered: listener.resting = false }
     // Loaded afresh once the listener is ready, so it reports the app already in front.
     Timer {
         id: load
