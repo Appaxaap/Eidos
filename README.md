@@ -12,6 +12,7 @@
   <a href="https://github.com/Appaxaap/Eidos/releases/latest"><img src="https://img.shields.io/github/v/release/Appaxaap/Eidos?label=version&style=for-the-badge&labelColor=0e0e11&color=6a4c78" alt="Latest version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0--or--later-6a4c78?style=for-the-badge&labelColor=0e0e11" alt="license: GPL-3.0-or-later"></a>
   <img src="https://img.shields.io/badge/status-stable-5aa66b?style=for-the-badge&labelColor=0e0e11" alt="status: stable">
+  <a href="https://github.com/Appaxaap/Eidos/actions/workflows/check.yml"><img src="https://img.shields.io/github/actions/workflow/status/Appaxaap/Eidos/check.yml?branch=master&label=checks&style=for-the-badge&labelColor=0e0e11" alt="Checks"></a>
 </p>
 
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
