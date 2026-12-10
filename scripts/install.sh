@@ -87,11 +87,13 @@ fi
 # Sandboxed apps (Flatpak browsers) notify through a "portal", which KDE sends
 # to Plasma's own notification widget. Send them to Eidos instead.
 # Undo: delete this file and run `systemctl --user restart xdg-desktop-portal`.
+# Skipped when KDE's portal is not installed: there is nothing to redirect.
 portals="${XDG_CONFIG_HOME:-$HOME/.config}/xdg-desktop-portal/kde-portals.conf"
-if [ ! -e "$portals" ]; then
+kde_portals=/usr/share/xdg-desktop-portal/kde-portals.conf
+if [ ! -e "$portals" ] && [ -r "$kde_portals" ]; then
     mkdir -p "$(dirname "$portals")"
-    sed 's/^\(org\.freedesktop\.impl\.portal\.Notification\)=.*/\1=gtk/' /usr/share/xdg-desktop-portal/kde-portals.conf > "$portals"
-    systemctl --user restart xdg-desktop-portal
+    sed 's/^\(org\.freedesktop\.impl\.portal\.Notification\)=.*/\1=gtk/' "$kde_portals" > "$portals"
+    systemctl --user restart xdg-desktop-portal || true
 fi
 # If Apple's emoji font is installed (it is not shipped with Eidos), make
 # apps on this computer use it. Undo: delete this file.
