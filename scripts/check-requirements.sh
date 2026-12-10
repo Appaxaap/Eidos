@@ -28,6 +28,7 @@ want qalc libqalculate "calculator in the app menu"
 want tesseract "tesseract tesseract-data-eng" "copying text out of a screenshot"
 want magick imagemagick "better text reading from screenshots"
 want checkupdates pacman-contrib "counting updates"
+want kdialog kdialog "choosing a wallpaper folder"
 
 if [ "${#missing[@]}" -gt 0 ]; then
     echo "Eidos needs these first: ${missing[*]}" >&2
