@@ -99,6 +99,7 @@ fi
 if [ -z "$(kreadconfig6 --file plasmarc --group OSD --key EidosSaved)" ]; then
     was="$(kreadconfig6 --file plasmarc --group OSD --key Enabled)"
     kwriteconfig6 --file plasmarc --group OSD --key EidosSaved "${was:-unset}"
+    [ "$was" = false ] || osd_note=1
 fi
 kwriteconfig6 --file plasmarc --group OSD --key Enabled --type bool false
 # A running Eidos reloads by itself while files are copied, and a reload that
@@ -106,3 +107,5 @@ kwriteconfig6 --file plasmarc --group OSD --key Enabled --type bool false
 # everything is in place (only if it is running; a first install starts it later).
 systemctl --user try-restart eidos.service
 echo "Installed to $target"
+# KDE's desktop reads that setting only when it starts.
+[ -z "${osd_note:-}" ] || echo "KDE's own volume and brightness popups go away after you log out and back in."
