@@ -29,7 +29,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 > It is developed and tested on one machine: CachyOS (Arch), Plasma 6.8, Quickshell 0.3.2, Qt 6.12, one 1920×1080 laptop screen. Other Arch-based systems should work; other distributions are untested.
 
 <div align="center">
-<img src="docs/eidos-motion.gif" alt="Animation of the Eidos shape opening into its panels and changing between notch, island and bar">
+<img src="docs/eidos-motion.gif" alt="Screen recording of Eidos on a desert wallpaper, opening its panels and changing between notch, island and bar">
 </div>
 
 *Eidos* (Greek εἶδος, roughly "AY-doss") means form, shape or appearance.
