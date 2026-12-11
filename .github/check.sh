@@ -26,7 +26,7 @@ step "qmllint"
 # The project has known warnings (COD-255). This stops new ones: when warnings
 # get fixed, lower the number to the new count, never raise it. It is counted in
 # CI's Arch container; another Qt version can give a slightly different count.
-max_warnings=887
+max_warnings=314
 qmllint=$(command -v qmllint6 || command -v qmllint || echo /usr/lib/qt6/bin/qmllint)
 mapfile -t qmls < <(git ls-files '*.qml')
 log=$(mktemp)
