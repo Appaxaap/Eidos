@@ -1,0 +1,80 @@
+name: Something is broken
+description: Eidos does something wrong, shows an error, or does not start.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A few details make it much quicker to find the cause.
+        Found a security problem? Please don't post it here: see the security policy instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What went wrong, and what you expected instead.
+      placeholder: When I open the power menu, the update counter stays on "Checking for updates…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we make it happen?
+      description: The steps, one per line. Say if it happens every time or only sometimes.
+      placeholder: |
+        1. Click the power button in the bar
+        2. Wait a minute
+        3. The counter never changes
+    validations:
+      required: true
+  - type: textarea
+    id: system
+    attributes:
+      label: Your system
+      description: |
+        Run this in a terminal and paste what it prints:
+        ```
+        . /etc/os-release; echo "$PRETTY_NAME"; plasmashell --version; qs --version; echo "Session: $XDG_SESSION_TYPE"
+        ```
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Eidos version
+      description: Run `git describe --tags` in the folder you cloned Eidos into, or give the release you downloaded.
+      placeholder: v1.0.6
+    validations:
+      required: true
+  - type: dropdown
+    id: style
+    attributes:
+      label: Style
+      description: Settings → Look.
+      options:
+        - Notch
+        - Island
+        - Bar
+        - Not sure
+  - type: input
+    id: screens
+    attributes:
+      label: Screens
+      description: How many screens, their resolution and scaling.
+      placeholder: One laptop screen, 1920×1080, 100%
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Run this right after the problem happens and paste what it prints:
+        ```
+        journalctl --user -u eidos.service -b --no-pager | tail -n 80
+        ```
+        Check it first and remove anything private, such as notification text or file names.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots or a short video help a lot. You can drag them into this box.
