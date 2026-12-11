@@ -232,7 +232,7 @@ bash scripts/install-lockscreen.sh island      # or pick one: classic, island (a
 bash scripts/install-lockscreen.sh --remove
 ```
 
-It uses parts of KDE's own lock screen that a Plasma feature update (6.8 to 6.9, say) can change. So after such an update, KDE's lock screen is used until you pick a design in Settings again, which Settings tells you about. If a lock screen ever won't unlock, switch to a console with `Ctrl + Alt + F3`, log in and run `loginctl unlock-session`.
+It uses parts of KDE's own lock screen that a Plasma feature update (6.8 to 6.9, say) can change. So after such an update, KDE's lock screen is used until you pick a design in Settings again, which Settings tells you about. If a lock screen ever won't unlock, switch to a console with `Ctrl + Alt + F3`, log in and run `loginctl unlock-sessions`.
 
 ## Shortcuts
 
