@@ -49,8 +49,8 @@ Scope {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: lockPaused = text().trim()
-        onLoadFailed: lockPaused = ""
+        onLoaded: root.lockPaused = text().trim()
+        onLoadFailed: root.lockPaused = ""
     }
     FileView {
         id: lockPanel
@@ -58,9 +58,9 @@ Scope {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: installedLock = text().indexOf("IslandPanel") >= 0 ? "island"
+        onLoaded: root.installedLock = text().indexOf("IslandPanel") >= 0 ? "island"
             : text().indexOf("LockPanel") >= 0 ? "classic" : ""
-        onLoadFailed: installedLock = ""
+        onLoadFailed: root.installedLock = ""
     }
 
     FileView {
