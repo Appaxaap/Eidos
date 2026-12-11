@@ -1,6 +1,8 @@
 // Eidos overview: push the pointer into the top left corner. A black panel
 // drops from the top with your desktops, the windows on this one and a search.
 // It runs inside KWin, the only place that can show live window previews.
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Shapes
 import org.kde.plasma.core as PlasmaCore
