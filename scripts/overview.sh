@@ -77,7 +77,7 @@ fi
 meta_w=268435543
 acc() { gdbus call --session --dest org.kde.kglobalaccel --object-path /kglobalaccel \
     --method "org.kde.KGlobalAccel.$1" "${@:2}" 2> /dev/null; }
-has_w() { acc shortcut "$1" | grep -qw "$meta_w"; }
+has_w() { grep -qw "$meta_w" <<< "$(acc shortcut "$1")"; }
 kde_ov="['kwin','Overview','KWin','Toggle Overview']"
 eidos_ov="['kwin','Eidos Overview','KWin','Open the Eidos overview']"
 took="$(get Effect-overview EidosTookMetaW)"
