@@ -18,11 +18,13 @@
 **A desktop shell for KDE Plasma, built with [Quickshell](https://quickshell.org).**<br>
 Status, apps and system controls in one clean surface at the top of your screen.
 
-[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [Reuse the design](#use-the-design-in-your-own-project) · [Uninstall](#uninstall)
+[Features](#features) · [Screenshots](#screenshots) · [Performance](#performance) · [Install](#install) · [Shortcuts](#shortcuts) · [Reuse the design](#use-the-design-in-your-own-project) · [Known limits](#known-limits) · [Uninstall](#uninstall)
 
 </div>
 
 > [!IMPORTANT]
+> **Eidos is in beta.** It works well every day on the machine it is made on, but it has had little testing elsewhere. See [Known limits](#known-limits) before you install it.
+>
 > **Eidos only works on KDE Plasma 6 running on Wayland.** It will not work on GNOME, Hyprland, Sway, other desktops, or X11.
 > It is developed and tested on one machine: CachyOS (Arch), Plasma 6.8, Quickshell 0.3.2, Qt 6.12, one 1920×1080 laptop screen. Other Arch-based systems should work; other distributions are untested.
 
@@ -382,6 +384,19 @@ qs -p .
 ```
 
 Quickshell reloads when files change and prints QML errors to the terminal. To update the installed copy, run `bash scripts/install.sh` again, then `systemctl --user restart eidos.service`.
+
+## Known limits
+
+Eidos is in beta. These are the things that are not done or not checked yet:
+
+- **One test machine.** It is built and checked on one laptop with one 1920×1080 screen (CachyOS, Plasma 6.8). Several screens, high-resolution scaling and fast refresh rates have not been tested.
+- **Other distributions.** Eidos itself should run anywhere Plasma 6 and Quickshell do, but only Arch-based systems have been tried. The package names in this README and in `check-requirements.sh` are Arch's; other systems need their own names.
+- **Updates outside Arch.** Counting and installing updates on Fedora, openSUSE, Debian and Ubuntu is tested in containers, not on a real desktop.
+- **Long running.** Memory stays level in stress tests of a few hundred panel openings, but it has not been watched over several days without a restart.
+- **KDE changes.** The overview, Alt + Tab and the lock screen plug into parts of KDE that can change between Plasma releases. A Plasma update may break them until Eidos is updated.
+- **No automated tests.** CI checks the shell scripts, the Python and the QML for mistakes, but nothing clicks through the panels. qmllint still reports about 290 warnings, mostly names that KDE's lock screen and KWin only provide while running, which the checker cannot see.
+
+Found a problem? Please [open an issue](https://github.com/Appaxaap/Eidos/issues) with your distribution, Plasma version and what happened.
 
 ## Uninstall
 
