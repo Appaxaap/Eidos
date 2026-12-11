@@ -2,7 +2,7 @@ import QtQuick
 import "."
 
 QtObject {
-    readonly property QtObject colors: QtObject {
+    component Colors: QtObject {
         readonly property color background: "#090B0C"
         readonly property color notch: "#000000"
         readonly property color notchRaised: "#17171B"
@@ -27,7 +27,7 @@ QtObject {
         readonly property color info: "#C7C7C7"
     }
 
-    readonly property QtObject radius: QtObject {
+    component Radius: QtObject {
         readonly property int xs: 8
         readonly property int sm: 12
         readonly property int md: 16
@@ -37,7 +37,7 @@ QtObject {
         readonly property int pill: 9999
     }
 
-    readonly property QtObject spacing: QtObject {
+    component Spacing: QtObject {
         readonly property int xs: 4
         readonly property int sm: 8
         readonly property int md: 12
@@ -46,7 +46,7 @@ QtObject {
         readonly property int xxl: 32
     }
 
-    readonly property QtObject typography: QtObject {
+    component Typography: QtObject {
         readonly property int display: 32
         readonly property int heading1: 24
         readonly property int heading2: 18
@@ -57,7 +57,7 @@ QtObject {
         readonly property int status: 13
     }
 
-    readonly property QtObject animation: QtObject {
+    component Timing: QtObject {
         readonly property int fast: 120
         readonly property int normal: 180
         readonly property int slow: 300
@@ -71,7 +71,7 @@ QtObject {
         readonly property real expressiveDamping: 0.34
     }
 
-    readonly property QtObject elevation: QtObject {
+    component Elevation: QtObject {
         readonly property color e1: "#40000000"
         readonly property color e2: "#59000000"
         readonly property color e3: "#73000000"
@@ -85,10 +85,19 @@ QtObject {
 
     readonly property color accentGlow: "#40000000"
 
-    readonly property QtObject notch: QtObject {
+    component NotchSizes: QtObject {
         readonly property int idleWidth: 88
         readonly property int idleHeight: 32
         readonly property int gap: 6
         readonly property int flare: 12  // notch corners into the screen edge
     }
+
+    // Each group has its own type, so tools can check names like theme.colors.card.
+    readonly property Colors colors: Colors {}
+    readonly property Radius radius: Radius {}
+    readonly property Spacing spacing: Spacing {}
+    readonly property Typography typography: Typography {}
+    readonly property Timing animation: Timing {}
+    readonly property Elevation elevation: Elevation {}
+    readonly property NotchSizes notch: NotchSizes {}
 }
