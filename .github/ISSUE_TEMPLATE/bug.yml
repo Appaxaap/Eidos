@@ -43,7 +43,7 @@ body:
     attributes:
       label: Eidos version
       description: Run `git describe --tags` in the folder you cloned Eidos into, or give the release you downloaded.
-      placeholder: v1.0.6
+      placeholder: v1.0.7
     validations:
       required: true
   - type: dropdown
