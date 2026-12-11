@@ -99,6 +99,7 @@ Scope {
     readonly property var workspacesService: workspaces
     readonly property var statsService: systemStats
     readonly property var audioService: audio
+    readonly property var microphoneService: microphone
     readonly property var brightnessService: brightness
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
     // while closing, so the panel leaves from where it was.
@@ -157,7 +158,7 @@ Scope {
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.
     ActiveApp { id: activeApp; wanted: prefs.style === "bar" && prefs.values.barSpread }
-    Notifications { id: notifications; prefs: prefs }
+    Notifications { id: notifications; prefs: root.prefsService }
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
         id: systemStats
@@ -166,7 +167,7 @@ Scope {
             || root.barred && prefs.values.monitorBar)
     }
     Updates { id: updates }
-    Weather { id: weatherData; prefs: prefs }
+    Weather { id: weatherData; prefs: root.prefsService }
     // Opens itself when the timer runs out, so it cannot be missed.
     Timekeeper { id: timekeeper; onFinished: root.show("timer") }
     // The app menu is wider while the meters run down its side.
@@ -368,10 +369,10 @@ Scope {
             visible: root.barred
             width: parent.width
             height: root.barred ? theme.notch.idleHeight : 0
-            prefs: prefs
-            workspaces: workspaces
-            microphone: microphone
-            audio: audio
+            prefs: root.prefsService
+            workspaces: root.workspacesService
+            microphone: root.microphoneService
+            audio: root.audioService
             player: root.player
             pending: notifications.count
             keeper: timekeeper
@@ -486,12 +487,12 @@ Scope {
 
                 IdleView {
                     id: idleView
-                    microphone: microphone
+                    microphone: root.microphoneService
                     // Moving from a control on to the clock still expands.
                     onOverControlsChanged: if (!overControls && islandHover.hovered) enterTimer.restart()
                     onOverTrackChanged: if (overTrack) mediaTimer.restart()
-                    workspaces: workspaces
-                    prefs: prefs
+                    workspaces: root.workspacesService
+                    prefs: root.prefsService
                     player: root.player
                     pending: notifications.count
                     keeper: timekeeper

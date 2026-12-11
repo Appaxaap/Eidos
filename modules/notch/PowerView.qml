@@ -8,7 +8,7 @@ import "../../ui/components"
 
 FocusScope {
     id: root
-    readonly property int current: wheel.currentIndex
+    readonly property int current: dial.currentIndex
     property string uptime: ""
     required property var updates
     // True while the keyboard is on the update bar instead of the carousel.
@@ -35,8 +35,8 @@ FocusScope {
 
     function reset() {
         // Lock starts in the middle, so a stray Enter does nothing destructive.
-        wheel.currentIndex = 2
-        wheel.positionViewAtIndex(2, PathView.Center)
+        dial.currentIndex = 2
+        dial.positionViewAtIndex(2, PathView.Center)
         file.reload()
         onUpdate = false
         updates.refresh()
@@ -46,8 +46,8 @@ FocusScope {
         Quickshell.execDetached(actions[index].command)
         root.dismissed()
     }
-    Keys.onLeftPressed: { onUpdate = false; wheel.decrementCurrentIndex() }
-    Keys.onRightPressed: { onUpdate = false; wheel.incrementCurrentIndex() }
+    Keys.onLeftPressed: { onUpdate = false; dial.decrementCurrentIndex() }
+    Keys.onRightPressed: { onUpdate = false; dial.incrementCurrentIndex() }
     Keys.onDownPressed: onUpdate = canUpdate
     Keys.onUpPressed: onUpdate = false
     Keys.onReturnPressed: onUpdate ? update() : activate(current)
@@ -66,7 +66,7 @@ FocusScope {
     StyledText { anchors.horizontalCenter: parent.horizontalCenter; text: root.uptime; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
     // The chosen action always sits in the middle, larger than the rest.
     PathView {
-        id: wheel
+        id: dial
         y: 22
         width: parent.width
         height: 66
@@ -81,25 +81,25 @@ FocusScope {
 
         // The ends are transparent, so the button that wraps round fades instead of jumping.
         path: Path {
-            startX: 0; startY: wheel.height / 2
+            startX: 0; startY: dial.height / 2
             PathAttribute { name: "size"; value: 30 }
             PathAttribute { name: "fade"; value: 0 }
-            PathLine { x: wheel.width * 0.1; y: wheel.height / 2 }
+            PathLine { x: dial.width * 0.1; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 34 }
             PathAttribute { name: "fade"; value: 0.5 }
-            PathLine { x: wheel.width * 0.3; y: wheel.height / 2 }
+            PathLine { x: dial.width * 0.3; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 44 }
             PathAttribute { name: "fade"; value: 0.8 }
-            PathLine { x: wheel.width * 0.5; y: wheel.height / 2 }
+            PathLine { x: dial.width * 0.5; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 64 }
             PathAttribute { name: "fade"; value: 1 }
-            PathLine { x: wheel.width * 0.7; y: wheel.height / 2 }
+            PathLine { x: dial.width * 0.7; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 44 }
             PathAttribute { name: "fade"; value: 0.8 }
-            PathLine { x: wheel.width * 0.9; y: wheel.height / 2 }
+            PathLine { x: dial.width * 0.9; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 34 }
             PathAttribute { name: "fade"; value: 0.5 }
-            PathLine { x: wheel.width; y: wheel.height / 2 }
+            PathLine { x: dial.width; y: dial.height / 2 }
             PathAttribute { name: "size"; value: 30 }
             PathAttribute { name: "fade"; value: 0 }
         }
@@ -114,7 +114,7 @@ FocusScope {
             code: modelData.code
             active: PathView.isCurrentItem
             // A side button first moves to the middle; the middle one runs.
-            onClicked: PathView.isCurrentItem ? root.activate(index) : wheel.currentIndex = index
+            onClicked: PathView.isCurrentItem ? root.activate(index) : dial.currentIndex = index
         }
 
         WheelHandler {
@@ -123,8 +123,8 @@ FocusScope {
             onWheel: event => {
                 turned += event.angleDelta.y || event.angleDelta.x
                 if (Math.abs(turned) < 120) return
-                if (turned > 0) wheel.decrementCurrentIndex()
-                else wheel.incrementCurrentIndex()
+                if (turned > 0) dial.decrementCurrentIndex()
+                else dial.incrementCurrentIndex()
                 turned = 0
             }
         }

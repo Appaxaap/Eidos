@@ -10,7 +10,7 @@ Item {
     required property var service
     property bool fill: false   // a column of its own: use all the height given
     signal replyRequested(var notification)
-    implicitHeight: service.count === 0 ? 56 : header.height + view.anchors.topMargin + view.height
+    implicitHeight: service.count === 0 ? 56 : heading.height + view.anchors.topMargin + view.height
     Theme { id: theme }
 
     Rectangle {
@@ -27,7 +27,7 @@ Item {
     }
 
     Item {
-        id: header
+        id: heading
         visible: root.service.count > 0
         x: theme.spacing.sm
         width: parent.width - x * 2
@@ -46,11 +46,11 @@ Item {
     ListView {
         id: view
         visible: root.service.count > 0
-        anchors.top: header.bottom
+        anchors.top: heading.bottom
         anchors.topMargin: theme.spacing.sm
         width: parent.width
         // Under the buttons, three fit before it scrolls.
-        height: root.fill ? root.height - header.height - anchors.topMargin : Math.min(contentHeight, 196)
+        height: root.fill ? root.height - heading.height - anchors.topMargin : Math.min(contentHeight, 196)
         spacing: theme.spacing.sm
         clip: true
         boundsBehavior: Flickable.StopAtBounds

@@ -194,13 +194,13 @@ Item {
 
         // Switches on the left, brightness and volume upright beside them.
         Row {
-            id: top
+            id: controlsRow
             width: parent.width
             spacing: theme.spacing.sm
 
             Column {
                 id: switches
-                width: top.width - sound.width - top.spacing - (display.visible ? display.width + top.spacing : 0)
+                width: controlsRow.width - sound.width - controlsRow.spacing - (display.visible ? display.width + controlsRow.spacing : 0)
                 spacing: theme.spacing.sm
                 Rectangle {
                     width: parent.width
