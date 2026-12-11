@@ -58,7 +58,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Timer and stopwatch:** a small panel (the timer button in the Home card, or Quick settings); the timer opens it and plays a sound when time is up
 - **Weather** in the Home card and Quick settings, for a city you type in Settings → Weather (off by default; only the city name is sent, to Open-Meteo)
-- **Home and calendar** cards, and a **power menu** with an update counter (Arch-based systems only, see below)
+- **Home and calendar** cards, and a **power menu** that counts and installs updates (Arch, Fedora, openSUSE, Debian and Ubuntu)
 
 ### Windows and locking
 - **Overview** (`Windows + W`): push the mouse into the top-left corner, or press the keys, to see desktops and windows; click, close, drag or type to find
@@ -174,16 +174,16 @@ KDE Plasma 6 on Wayland.
 | Optional | Used for |
 |---|---|
 | `brightnessctl` | brightness, if PowerDevil is not available |
-| `pacman-contrib`, `paru` or `yay`, `flatpak` | counting updates |
+| `pacman-contrib`, `paru` or `yay`, `flatpak` | counting updates on Arch-based systems (other systems use their own package manager) |
 | `libqalculate` (`qalc`) | calculator in the app menu |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
 | `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
-| `arch-update` | installing updates from the power menu (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
+| `arch-update` | installing updates from the power menu on Arch (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
 
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.
 
 > [!NOTE]
-> **Updates work on Arch-based systems only.** The update counter and the *Update* button in the power menu use Arch's package tools (pacman, paru, yay or arch-update). On other distributions the counter shows only Flatpak updates, and the button does not work: update your system the usual way instead.
+> **Updates.** The power menu counts updates with the system's own package manager: pacman (with paru or yay for the AUR) on Arch, dnf on Fedora, zypper on openSUSE and apt on Debian or Ubuntu, plus Flatpak apps. *Update* opens a terminal that runs the matching upgrade and asks before installing anything. The Fedora, openSUSE and Debian commands are tested in containers, not on a real desktop yet. On Debian and Ubuntu the count comes from the package lists the system last fetched, so it can lag until Discover or `apt update` refreshes them.
 
 On Arch-based systems:
 

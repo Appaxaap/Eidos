@@ -2,8 +2,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Counts pending updates. Looking never changes the system; updating happens in
-// a terminal, where arch-update (or paru, yay, pacman) asks before installing.
+// Counts pending updates on Arch, Fedora, openSUSE and Debian or Ubuntu, plus
+// Flatpak apps. Looking never changes the system; updating happens in a terminal,
+// where the package manager asks before installing.
 Scope {
     id: root
     property bool known: false
@@ -28,8 +29,18 @@ Scope {
         Launch.run(["sh", "-c", `
 if command -v arch-update >/dev/null; then set -- arch-update
 else
-    for helper in paru yay; do command -v $helper >/dev/null && { set -- $helper -Syu; break; }; done
-    [ $# -eq 0 ] && set -- sudo pacman -Syu
+    if command -v pacman >/dev/null; then
+        for helper in paru yay; do command -v $helper >/dev/null && { set -- $helper -Syu; break; }; done
+        [ $# -eq 0 ] && set -- sudo pacman -Syu
+    elif command -v dnf >/dev/null; then set -- sudo dnf upgrade
+    elif command -v zypper >/dev/null; then set -- sudo zypper update
+    elif command -v apt >/dev/null; then set -- sh -c 'sudo apt update && sudo apt upgrade'
+    fi
+    # arch-update covers Flatpak apps; the others leave them out.
+    if command -v flatpak >/dev/null; then
+        if [ $# -eq 0 ]; then set -- flatpak update
+        else set -- sh -c '"$@"; flatpak update' sh "$@"; fi
+    fi
     # These close with the terminal; keep it open to read what happened.
     set -- sh -c '"$@"; printf "\\nPress Enter to close. "; read _' sh "$@"
 fi
@@ -57,14 +68,27 @@ notify-send -a Eidos "No terminal found" "Install a terminal such as Konsole to 
     Process {
         id: check
         command: ["sh", "-c", `
-list=$(checkupdates 2>/dev/null); [ $? -eq 1 ] && echo failed
-echo repo $(printf '%s' "$list" | grep -c .)
-helper=$(command -v paru || command -v yay)
-echo aur $([ -n "$helper" ] && "$helper" -Qua 2>/dev/null | grep -c .)
+if command -v pacman >/dev/null; then
+    list=$(checkupdates 2>/dev/null); [ $? -eq 1 ] && echo failed
+    echo repo $(printf '%s' "$list" | grep -c .)
+    helper=$(command -v paru || command -v yay)
+    echo aur $([ -n "$helper" ] && "$helper" -Qua 2>/dev/null | grep -c .)
+    [ -n "$list" ] && pacman -Sup --dbpath "\${TMPDIR:-/tmp}/checkup-db-$(id -u)" --logfile /dev/null --print-format '%s' 2>/dev/null |
+        awk '/^[0-9]+$/ { total += $1 } END { printf "download %.0f\\n", total }'
+    cache=/var/cache/pacman/pkg
+elif command -v dnf >/dev/null; then
+    # Exit 100 means updates are waiting, 1 means the check failed.
+    list=$(dnf -q check-update 2>/dev/null); [ $? -eq 1 ] && echo failed
+    echo repo $(printf '%s\\n' "$list" | awk 'NF == 3 && $1 ~ /\\./' | grep -c .)
+elif command -v zypper >/dev/null; then
+    list=$(zypper -nq list-updates 2>/dev/null) || echo failed
+    echo repo $(printf '%s\\n' "$list" | grep -c '^v ')
+elif command -v apt >/dev/null; then
+    # Uses the package lists the system last fetched; refreshing them needs root.
+    echo repo $(apt list --upgradable 2>/dev/null | grep -c 'upgradable from')
+fi
 echo flatpak $(flatpak remote-ls --updates --columns=application 2>/dev/null | grep -c .)
-[ -n "$list" ] && pacman -Sup --dbpath "\${TMPDIR:-/tmp}/checkup-db-$(id -u)" --logfile /dev/null --print-format '%s' 2>/dev/null |
-    awk '/^[0-9]+$/ { total += $1 } END { printf "download %.0f\\n", total }'
-echo free $(df -B1 --output=avail /var/cache/pacman/pkg | tail -n1)
+echo free $(df -B1 --output=avail "\${cache:-/var}" | tail -n1)
 `]
         stdout: StdioCollector { onStreamFinished: root.read(text) }
     }
