@@ -502,6 +502,17 @@ FloatingWindow {
                     }
                 }
 
+                // A Plasma update set ours aside; picking a design brings it back.
+                StyledText {
+                    visible: window.current.title === "Lock screen" && !window.searching && window.prefs.lockPaused !== ""
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    text: "Plasma was updated to " + window.prefs.lockPaused.split(" ").pop()
+                        + ", so KDE's own lock screen is in use for now, in case the update changed parts this one needs. Pick a design to switch back."
+                    color: theme.colors.accent
+                    font.pixelSize: theme.typography.status
+                }
+
                 // The two lock screen designs.
                 Row {
                     id: locks

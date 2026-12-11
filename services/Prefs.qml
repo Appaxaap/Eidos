@@ -6,6 +6,7 @@ import Quickshell.Io
 
 // User options, saved to disk whenever one changes.
 Scope {
+    id: root
     readonly property alias values: adapter
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
     // While the bar shows the meters, the panels leave them out.
@@ -34,13 +35,26 @@ Scope {
     // The design can also be picked from the command line (install-lockscreen.sh),
     // so Settings shows the one KDE actually uses rather than the saved choice.
     // Only read, never saved: writing settings while they load loses them.
-    readonly property string lockScreen: installedLock || adapter.lockScreen
+    // While a Plasma update has set ours aside, no design is in use.
+    readonly property string lockScreen: lockPaused ? "" : installedLock || adapter.lockScreen
     property string installedLock: ""
-    function checkLockScreen() { lockPanel.reload() }   // when Settings opens
+    // "6.8 6.9": the Plasma versions before and after the update that set ours aside.
+    property string lockPaused: ""
+    readonly property string lockPackage: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
+        + "/plasma/shells/org.kde.plasma.desktop"
+    function checkLockScreen() { lockPanel.reload(); lockPause.reload() }   // when Settings opens
+    FileView {
+        id: lockPause
+        path: root.lockPackage + "/paused"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: lockPaused = text().trim()
+        onLoadFailed: lockPaused = ""
+    }
     FileView {
         id: lockPanel
-        path: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share")
-            + "/plasma/shells/org.kde.plasma.desktop/contents/lockscreen/Panel.qml"
+        path: root.lockPackage + "/contents/lockscreen/Panel.qml"
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
