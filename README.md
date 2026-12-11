@@ -30,6 +30,10 @@ Status, apps and system controls in one clean surface at the top of your screen.
 <img src="docs/screenshots/desktop.png" alt="Eidos quick settings with notifications, opened from the top bar">
 </div>
 
+<div align="center">
+<img src="docs/eidos-motion.gif" alt="Animation of the Eidos shape opening into its panels and changing between notch, island and bar">
+</div>
+
 *Eidos* (Greek εἶδος, roughly "AY-doss") means form, shape or appearance.
 
 ## Features
