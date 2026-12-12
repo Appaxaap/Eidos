@@ -9,6 +9,22 @@ Scope {
     id: root
     // Monitor name from KDE, e.g. "eDP-1"; empty until KDE has answered.
     property string primaryName: ""
+    required property var prefs
+
+    // Software dimming of each extra monitor, 0 to 0.8, kept in the settings file.
+    readonly property var dims: {
+        const out = {}
+        for (const part of root.prefs.values.dimLevels.split(",")) {
+            const [name, level] = part.split(":")
+            if (name && Number(level) > 0) out[name] = Number(level)
+        }
+        return out
+    }
+    function setDim(name, level) {
+        const next = Object.assign({}, root.dims)
+        if (level > 0.01) next[name] = level; else delete next[name]
+        root.prefs.values.dimLevels = Object.keys(next).map(k => k + ":" + next[k].toFixed(2)).join(",")
+    }
 
     // Sleep takes the screen away for a moment, leaving only a nameless stand-in.
     readonly property var named: Quickshell.screens.filter(s => s.name !== "")

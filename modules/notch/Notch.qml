@@ -32,7 +32,7 @@ Scope {
     readonly property bool notched: prefs.style !== "island"   // the bar's panels hang like a notch
     readonly property int topGap: notched ? 0 : theme.notch.gap
     // With the full bar, nothing hangs below it until something opens.
-    readonly property bool tucked: barred && mode === "idle"
+    readonly property bool tucked: (barred || away) && mode === "idle"
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
     // A pairing question is waiting: do not close by itself.
@@ -89,6 +89,7 @@ Scope {
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
+        if (next === "monitor") Qt.callLater(() => monitorPage.item?.refresh())
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
@@ -106,6 +107,7 @@ Scope {
     property real anchorX: -1
     // A click on the bar opens under the pointer, and a second click closes.
     function fromBar(page, x) {
+        panelScreen = null
         // (Hovering has often opened the app's card already: leave that one open.)
         if (view === page) { if (page !== "app") show("idle"); return }
         anchorX = x
@@ -113,7 +115,7 @@ Scope {
     }
     function toggle(next) {
         if (next === "settings") { show(next); return }
-        if (view !== next) anchorX = -1   // keyboard shortcuts open in the middle
+        if (view !== next) { anchorX = -1; panelScreen = null }   // keyboard shortcuts open in the middle, on the main monitor
         show(view === next ? "idle" : next)
         keyboard = view !== "idle"
         if (keyboard && view !== "launcher" && view !== "power" && view !== "clipboard" && view !== "emoji" && view !== "wallpaper" && view !== "timer") Qt.callLater(island.forceActiveFocus)
@@ -292,13 +294,35 @@ Scope {
 
     // Sleep takes the screen away for a moment, leaving only a nameless stand-in.
     // The panels hide until a real screen is back and then attach to it again.
-    Monitors { id: monitors }
+    Monitors { id: monitors; prefs: root.prefsService }
     readonly property var screen: monitors.primary
+    // The panels open on the main monitor, or on another one when asked from
+    // its slim bar. They go back to the main monitor once closed.
+    property var panelScreen: null
+    readonly property var shownScreen: panelScreen !== null && monitors.others.includes(panelScreen) ? panelScreen : screen
+    readonly property bool away: shownScreen !== screen
+    property string monitorName: ""
+    onViewChanged: if (view === "idle") returnTimer.restart(); else returnTimer.stop()
+    Timer {
+        id: returnTimer
+        interval: theme.animation.morph + 200
+        onTriggered: root.panelScreen = null
+    }
+    function fromSlim(screen, page, x) {
+        returnTimer.stop()
+        if (view === page && shownScreen === screen && (page !== "monitor" || monitorName === screen.name)) { show("idle"); return }
+        panelScreen = screen
+        monitorName = screen.name
+        anchorX = x
+        show(page)
+    }
     SlimBars {
+        id: slimBars
         monitors: monitors
         prefs: root.prefsService
         activeApp: activeApp
         now: root.now
+        onPageRequested: (screen, page, x) => root.fromSlim(screen, page, x)
     }
 
     // Reserves the strip at the top so maximized windows stay below the island.
@@ -318,9 +342,9 @@ Scope {
     // not matter which of the two windows is on top.
     PanelWindow {
         id: outside
-        screen: root.screen
+        screen: root.shownScreen
         // The home card follows the pointer by itself unless a shortcut opened it.
-        visible: root.screen !== null && root.view !== "idle" && (!root.hovering || root.keyboard)
+        visible: root.shownScreen !== null && root.view !== "idle" && (!root.hovering || root.keyboard)
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -331,14 +355,14 @@ Scope {
             Region {
                 intersection: Intersection.Subtract
                 x: Math.round((outside.width - window.width) / 2 + island.x)
-                y: Math.round(island.y)
+                y: Math.round(island.y + window.margins.top)
                 width: Math.round(island.width)
                 height: Math.round(island.height)
             }
             Region {
                 intersection: Intersection.Subtract
                 width: outside.width
-                height: Math.round(bar.height)
+                height: root.away ? slimBars.barHeight : Math.round(bar.height)
             }
         }
 
@@ -350,32 +374,21 @@ Scope {
         }
     }
 
+    // The full bar, always on the main monitor.
     PanelWindow {
-        id: window
         screen: root.screen
-        visible: root.screen !== null
-        anchors { top: true; left: root.barred; right: root.barred }
-        // Room for the widest panel, its flared corners and the opening bounce.
-        implicitWidth: Math.max(680, root.controlsWidth + 68)
-        implicitHeight: 720
+        visible: root.screen !== null && root.barred
+        anchors { top: true; left: true; right: true }
+        implicitHeight: theme.notch.idleHeight
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        // Only the island and the bar take input; the rest is click-through.
-        mask: Region {
-            item: root.tucked ? null : island
-            Region { item: bar }
-        }
         WlrLayershell.layer: WlrLayer.Top
-        WlrLayershell.namespace: "eidos-notch"
-        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
-            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
-            : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
+        WlrLayershell.namespace: "eidos-bar"
 
         BarView {
             id: bar
-            visible: root.barred
             width: parent.width
-            height: root.barred ? theme.notch.idleHeight : 0
+            height: parent.height
             prefs: root.prefsService
             workspaces: root.workspacesService
             microphone: root.microphoneService
@@ -402,6 +415,26 @@ Scope {
                 else { mediaTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
             }
         }
+    }
+
+    PanelWindow {
+        id: window
+        screen: root.shownScreen
+        visible: root.shownScreen !== null
+        anchors { top: true; left: root.barred; right: root.barred }
+        margins.top: root.away ? slimBars.barHeight : 0
+        // Room for the widest panel, its flared corners and the opening bounce.
+        implicitWidth: Math.max(680, root.controlsWidth + 68)
+        implicitHeight: 720
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        // Only the island and the bar take input; the rest is click-through.
+        mask: Region { item: root.tucked ? null : island }
+        WlrLayershell.layer: WlrLayer.Top
+        WlrLayershell.namespace: "eidos-notch"
+        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
+            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
+            : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         RectangularShadow {
             visible: !root.notched
@@ -415,7 +448,7 @@ Scope {
         FocusScope {
             id: island
             anchors.top: parent.top
-            anchors.topMargin: root.barred ? theme.notch.idleHeight : root.topGap
+            anchors.topMargin: root.barred && !root.away ? theme.notch.idleHeight : root.topGap
             opacity: root.tucked ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
             Behavior on anchors.topMargin { NumberAnimation { duration: theme.animation.normal } }
@@ -423,7 +456,7 @@ Scope {
             readonly property int side: root.notched ? theme.notch.flare : 0
             // Centred, or under the clicked spot on the bar. At a screen edge the
             // panel sits flush against it.
-            x: Math.round(!root.barred || root.anchorX < 0 ? (parent.width - width) / 2
+            x: Math.round(!(root.barred || root.away) || root.anchorX < 0 ? (parent.width - width) / 2
                 : Math.max(-side, Math.min(parent.width - width + side, root.anchorX - width / 2)))
             focus: true
 
@@ -438,10 +471,11 @@ Scope {
                 : root.mode === "timer" ? timerPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
+                : root.mode === "monitor" ? monitorPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: 336, power: 404, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
+                calendar: 336, power: 404, monitor: 336, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -646,6 +680,12 @@ Scope {
                         keeper: timekeeper
                         onDismissed: root.show("idle")
                     }
+                }
+                LazyPage {
+                    id: monitorPage
+                    width: 336 - theme.spacing.lg * 2
+                    open: root.mode === "monitor"
+                    sourceComponent: MonitorView { monitors: monitors; name: root.monitorName }
                 }
                 Loader {
                     id: calendarPage

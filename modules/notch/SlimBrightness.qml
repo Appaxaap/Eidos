@@ -14,6 +14,9 @@ Item {
 
     onBusChanged: { maximum = 0; if (bus >= 0) getter.running = true }
 
+    function refresh() { if (bus >= 0 && !getter.running) getter.running = true }
+    Component.onCompleted: refresh()
+
     function send(next) {
         value = next
         pending = next
