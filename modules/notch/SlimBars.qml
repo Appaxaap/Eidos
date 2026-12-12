@@ -20,7 +20,7 @@ Scope {
     signal pageRequested(var screen, string page, real x)
 
     Variants {
-        model: root.monitors.others
+        model: root.prefs.values.slimBars ? root.monitors.others : []
 
         Scope {
             id: one

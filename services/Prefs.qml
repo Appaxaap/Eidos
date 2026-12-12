@@ -85,6 +85,7 @@ Scope {
             property bool focus: false
             property bool wallpaperAccent: true
             property bool corners: true
+            property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
             property bool reserveSpace: true
             property string altTab: "cards"       // "cards", "drop" or "kde"
