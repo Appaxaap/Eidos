@@ -40,6 +40,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Three styles:** a notch stuck to the top, a floating island, or a full-width bar
 - **One click, one thing:** on the bar, the Wi-Fi, Bluetooth, speaker and battery icons each open only their own small panel
 - **App in front:** the bar's menu button shows its icon; hover to see its windows, open a new one or close one
+- **Autohide:** the notch and island slip away when idle. Push the mouse to the top edge to bring them back; notifications and shortcuts show them as usual. On by default, turn it off in Settings under Mouse and windows. The full bar never hides
 - **More than one screen:** the full Eidos stays on the main screen (the one KDE marks as primary). Every other screen gets a slim bar with the app in front, the date and time, and a brightness button. The date opens the calendar and the button opens brightness and dimming on that screen. Brightness uses DDC (`ddcutil`); dimming works on any screen. Turn the slim bar off in Settings, under Look
 - **Accent colour from your wallpaper**
 
