@@ -10,7 +10,6 @@ Rectangle {
     signal moved(real value)
     signal iconClicked()
     signal opened()
-    property bool chevron: true
     Theme { id: theme }
     implicitHeight: 68
     radius: theme.radius.lg
@@ -31,7 +30,6 @@ Rectangle {
         implicitWidth: 22; implicitHeight: 22
         iconSize: 14
         code: "chevron_right"
-        visible: root.chevron
         onClicked: root.opened()
     }
     Rectangle {
