@@ -263,6 +263,11 @@ Scope {
         function controls(): void { root.toggle("controls") }
         function launcher(): void { root.toggle("launcher") }
         function calendar(): void { root.toggle("calendar") }
+        // Opens a panel on another monitor, e.g. `monitor HDMI-A-1 calendar` or `monitor HDMI-A-1 monitor`.
+        function monitor(name: string, page: string): void {
+            const screen = monitors.others.find(s => s.name === name)
+            if (screen) root.fromSlim(screen, page, screen.width / 2)
+        }
         function power(): void { root.toggle("power") }
         function clipboard(): void { root.toggle("clipboard") }
         function emoji(): void { root.toggle("emoji") }
