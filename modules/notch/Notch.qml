@@ -582,7 +582,7 @@ Scope {
                     anchors.leftMargin: theme.spacing.lg
                     anchors.rightMargin: theme.spacing.lg
                     interactive: false
-                    code: root.osd === "brightness" ? "brightness_6" : audio.muted ? "volume_off" : "volume_up"
+                    code: root.osd === "brightness" ? "brightness_6" : audio.icon
                     value: root.osd === "brightness" ? brightness.value : audio.volume
                     visible: opacity > 0
                     opacity: root.mode === "osd" ? 1 : 0

@@ -215,7 +215,7 @@ Item {
             page: "bluetooth"
         }
         Status {
-            code: root.audio.muted ? "volume_off" : "volume_up"
+            code: root.audio.icon
             page: "sound"
         }
         Rectangle {

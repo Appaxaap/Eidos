@@ -200,7 +200,7 @@ Item {
             TallSlider {
                 id: sound
                 height: switches.height
-                code: root.audio.muted ? "volume_off" : "volume_up"
+                code: root.audio.icon
                 value: root.audio.volume
                 dimmed: root.audio.muted
                 iconClicks: true

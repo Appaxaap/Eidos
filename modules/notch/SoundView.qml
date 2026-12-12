@@ -51,7 +51,7 @@ Column {
     LevelBar {
         width: parent.width - theme.spacing.sm * 2
         x: theme.spacing.sm
-        code: root.audio.muted ? "volume_off" : "volume_up"
+        code: root.audio.icon
         value: root.audio.volume
         onMoved: value => root.audio.setVolume(value)
         onIconClicked: root.audio.toggleMute()

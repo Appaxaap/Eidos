@@ -68,6 +68,15 @@ Item {
         stdout: SplitParser { onRead: line => { if (/ on (sink|card) #/.test(line)) portTimer.restart() } }
     }
     Timer { id: portTimer; interval: 300; onTriggered: portQuery.running = true }
+    // True while the sound goes to headphones, wired or Bluetooth.
+    readonly property bool headphones: {
+        if (!sink) return false
+        if (isBluetoothOutput(sink)) return true
+        const info = portInfo[sink.name]
+        const port = info ? info.ports.find(p => p.name === info.active) : null
+        return !!port && (port.type === "Headphones" || port.type === "Headset")
+    }
+    readonly property string icon: muted ? "volume_off" : headphones ? "headphones" : "volume_up"
     function setPort(sinkName, port) { Quickshell.execDetached(["pactl", "set-sink-port", sinkName, port]) }
     Component.onCompleted: { pick.start(); portTimer.start() }
 
