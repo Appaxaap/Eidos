@@ -17,7 +17,14 @@ Scope {
     // Every other monitor, which gets the slim bar.
     readonly property var others: named.filter(s => s !== primary)
 
-    function refresh() { if (!query.running) query.running = true }
+    // The I2C bus of each monitor that takes brightness commands over DDC,
+    // by monitor name, e.g. { "HDMI-A-1": 2 }. Empty without ddcutil.
+    property var buses: ({})
+
+    function refresh() {
+        if (!query.running) query.running = true
+        if (!ddc.running) ddc.running = true
+    }
 
     // Plugging a monitor in or out, or changing the main one, changes this list.
     onNamedChanged: refresh()
@@ -33,6 +40,24 @@ Scope {
                     outputs.sort((a, b) => a.priority - b.priority)
                     if (outputs.length > 0) root.primaryName = outputs[0].name
                 } catch (e) {}
+            }
+        }
+    }
+
+    Process {
+        id: ddc
+        command: ["ddcutil", "detect"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const found = {}
+                let bus = -1
+                for (const line of text.split("\n")) {
+                    const b = line.match(/I2C bus:\s+\/dev\/i2c-(\d+)/)
+                    if (b) bus = Number(b[1])
+                    const c = line.match(/DRM_connector:\s+card\d+-(\S+)/)
+                    if (c && bus >= 0) found[c[1]] = bus
+                }
+                root.buses = found
             }
         }
     }
