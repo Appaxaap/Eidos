@@ -40,6 +40,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Three styles:** a notch stuck to the top, a floating island, or a full-width bar
 - **One click, one thing:** on the bar, the Wi-Fi, Bluetooth, speaker and battery icons each open only their own small panel
 - **App in front:** the bar's menu button shows its icon; hover to see its windows, open a new one or close one
+- **More than one screen:** the full Eidos stays on the main screen (the one KDE marks as primary). Every other screen gets a slim bar with the app in front, the date and time, and a brightness button. The date opens the calendar and the button opens brightness and dimming on that screen. Brightness uses DDC (`ddcutil`); dimming works on any screen. Turn the slim bar off in Settings, under Look
 - **Accent colour from your wallpaper**
 
 ### Quick settings and system
@@ -176,6 +177,7 @@ KDE Plasma 6 on Wayland.
 | Optional | Used for |
 |---|---|
 | `brightnessctl` | brightness, if PowerDevil is not available |
+| `ddcutil` | real brightness of an external monitor (needs a monitor that supports DDC) |
 | `pacman-contrib`, `paru` or `yay`, `flatpak` | counting updates on Arch-based systems (other systems use their own package manager) |
 | `libqalculate` (`qalc`) | calculator in the app menu |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
@@ -266,6 +268,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `clipboard`, `emoji`, `wallpaper`, `timer`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
+| `monitor <screen> <panel>` | open `calendar` or `monitor` (brightness and dimming) on another screen, e.g. `monitor HDMI-A-1 calendar` |
 | `search <text>` | open the app menu with a search typed in |
 | `app1` … `app4` | start a pinned app |
 | `style` | cycle notch, island, bar |
@@ -391,7 +394,8 @@ Quickshell reloads when files change and prints QML errors to the terminal. To u
 
 Eidos is in beta. These are the things that are not done or not checked yet:
 
-- **One test machine.** It is built and checked on one laptop with one 1920×1080 screen (CachyOS, Plasma 6.8). Several screens, high-resolution scaling and fast refresh rates have not been tested.
+- **One test machine.** It is built and checked on one laptop with one 1920×1080 screen, plus one second 1920×1080 monitor (CachyOS, Plasma 6.8). More than two screens, a screen on the left or above, high-resolution scaling and fast refresh rates have not been tested.
+- **Second screens.** The slim bar shows the app in front on any screen, not only the apps on that screen. Brightness needs `ddcutil` and a monitor that answers DDC; without it only dimming shows. Dimming is a dark layer over the screen, not real backlight.
 - **Other distributions.** Eidos itself should run anywhere Plasma 6 and Quickshell do, but only Arch-based systems have been tried. The package names in this README and in `check-requirements.sh` are Arch's; other systems need their own names.
 - **Updates outside Arch.** Counting and installing updates on Fedora, openSUSE, Debian and Ubuntu is tested in containers, not on a real desktop.
 - **Long running.** Memory stays level in stress tests of a few hundred panel openings, but it has not been watched over several days without a restart.
