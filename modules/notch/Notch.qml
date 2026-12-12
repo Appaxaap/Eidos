@@ -32,7 +32,12 @@ Scope {
     readonly property bool notched: prefs.style !== "island"   // the bar's panels hang like a notch
     readonly property int topGap: notched ? 0 : theme.notch.gap
     // With the full bar, nothing hangs below it until something opens.
-    readonly property bool tucked: (barred || away) && mode === "idle"
+    readonly property bool tucked: (barred || away || autoHidden) && mode === "idle"
+    // Autohide: the notch and island slip away when idle and return when the
+    // pointer touches the top edge. The full bar always stays.
+    property bool peeking: false
+    readonly property bool autoHidden: prefs.values.autohide && !barred && !away && mode === "idle" && !peeking
+    Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
     // A pairing question is waiting: do not close by itself.
@@ -333,7 +338,7 @@ Scope {
     // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {
         screen: root.screen
-        visible: root.screen !== null && (prefs.values.reserveSpace || root.barred)   // a bar must not cover windows
+        visible: root.screen !== null && ((prefs.values.reserveSpace && !prefs.values.autohide) || root.barred)   // a bar must not cover windows
         anchors { top: true; left: true; right: true }
         implicitHeight: theme.notch.idleHeight + root.topGap
         exclusiveZone: theme.notch.idleHeight + root.topGap
@@ -437,7 +442,23 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the island and the bar take input; the rest is click-through.
-        mask: Region { item: root.tucked ? null : island }
+        mask: Region { item: root.tucked ? edge : island }
+
+        // A thin strip along the top edge that brings the hidden island back.
+        Item {
+            id: edge
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.autoHidden ? Math.max(theme.notch.idleWidth, idleView.implicitWidth) + 48 : 0
+            height: root.autoHidden ? 4 : 0
+            HoverHandler {
+                id: edgeHover
+                onHoveredChanged: {
+                    if (hovered) { unpeekTimer.stop(); root.peeking = true }
+                    else unpeekTimer.restart()
+                }
+            }
+        }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-notch"
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
@@ -492,6 +513,7 @@ Scope {
             HoverHandler {
                 id: islandHover
                 onHoveredChanged: {
+                    if (hovered) unpeekTimer.stop(); else unpeekTimer.restart()
                     if (hovered) { leaveTimer.stop(); enterTimer.restart() }
                     else { enterTimer.stop(); leaveTimer.restart() }
                 }
