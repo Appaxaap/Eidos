@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
@@ -41,7 +42,12 @@ Scope {
             // "" when closed, otherwise "calendar" or "brightness".
             property string open: ""
             Theme { id: theme }
-            function toggle(page) { open = open === page ? "" : page }
+            // Where on the bar it was opened from, so the panel hangs under that spot.
+            property real anchorX: 0
+            function toggle(page, x) {
+                anchorX = x
+                open = open === page ? "" : page
+            }
 
             SlimBrightness {
                 id: ddc
@@ -112,7 +118,7 @@ Scope {
                             anchors.fill: parent
                             anchors.margins: -8
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: one.toggle("calendar")
+                            onClicked: mouse => one.toggle("calendar", mapToItem(strip, mouse.x, 0).x)
                         }
                     }
 
@@ -128,7 +134,7 @@ Scope {
                             anchors.fill: parent
                             anchors.margins: -6
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: one.toggle("brightness")
+                            onClicked: mouse => one.toggle("brightness", mapToItem(strip, mouse.x, 0).x)
                         }
                     }
                 }
@@ -157,17 +163,23 @@ Scope {
             }
 
             // The panel that the date and the brightness icon open, on this monitor.
+            // It is drawn the way the main panels are: flared into the bar, same
+            // colours, same morph.
             PanelWindow {
                 id: panel
                 screen: one.modelData
-                visible: one.open !== "" || fade.running
-                anchors { top: true; right: one.open === "brightness" }
-                margins { top: root.barHeight + 6; right: theme.spacing.md }
-                implicitWidth: card.width
-                implicitHeight: card.height
+                visible: one.open !== "" || island.height > 1
+                anchors { top: true; left: true }
+                margins {
+                    top: root.barHeight
+                    left: Math.round(Math.max(0, Math.min(one.modelData.width - width, one.anchorX - width / 2)))
+                }
+                implicitWidth: 400
+                implicitHeight: 460
                 color: "transparent"
                 exclusionMode: ExclusionMode.Ignore
-                WlrLayershell.layer: WlrLayer.Overlay
+                mask: Region { item: island }
+                WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "eidos-slimpanel"
 
                 // Closes a moment after the pointer has left it.
@@ -176,50 +188,77 @@ Scope {
                     interval: 900
                     onTriggered: one.open = ""
                 }
-                HoverHandler {
-                    id: hover
-                    onHoveredChanged: if (hovered) leave.stop(); else if (one.open !== "") leave.restart()
-                }
 
-                Rectangle {
-                    id: card
-                    width: one.open === "calendar" ? 336 : 320
-                    height: (one.open === "calendar" ? cal.height : sliders.height) + theme.spacing.lg * 2
-                    radius: theme.radius.lg
-                    color: theme.colors.notch
-                    border.width: 1
-                    border.color: theme.colors.border
-                    opacity: one.open !== "" ? 1 : 0
-                    Behavior on opacity { NumberAnimation { id: fade; duration: theme.animation.normal } }
+                Item {
+                    id: island
+                    readonly property int flare: theme.notch.flare
+                    readonly property int pad: theme.spacing.lg
+                    readonly property real contentWidth: one.open === "calendar" ? 336 : 320
+                    readonly property real contentHeight: one.open === "calendar" ? cal.implicitHeight : sliders.implicitHeight
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    width: one.open === "" ? 0 : flare * 2 + contentWidth
+                    height: one.open === "" ? 0 : contentHeight + pad * 2
+                    opacity: one.open === "" ? 0 : 1
+                    Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                    Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+                    Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
 
-                    CalendarView {
-                        id: cal
-                        visible: one.open === "calendar"
-                        x: theme.spacing.lg; y: theme.spacing.lg
-                        width: parent.width - theme.spacing.lg * 2
-                        now: root.now
+                    HoverHandler {
+                        onHoveredChanged: if (hovered) leave.stop(); else if (one.open !== "") leave.restart()
                     }
-                    Column {
-                        id: sliders
-                        visible: one.open === "brightness"
-                        x: theme.spacing.lg; y: theme.spacing.lg
-                        width: parent.width - theme.spacing.lg * 2
-                        spacing: theme.spacing.sm
-                        SlimSlider {
-                            width: parent.width
-                            visible: ddc.available
-                            code: "brightness_6"
-                            label: "Brightness"
-                            value: ddc.value
-                            onReleased: v => ddc.send(Math.max(0.01, v))
+
+                    RectangularShadow {
+                        anchors.fill: parent
+                        radius: 28
+                        blur: 24
+                        offset.y: 6
+                        color: "#66000000"
+                    }
+                    NotchShape {
+                        anchors.fill: parent
+                        fillColor: theme.colors.notch
+                        flare: island.flare
+                        bottomRadius: 28
+                    }
+                    Item {
+                        anchors.fill: parent
+                        anchors.leftMargin: island.flare
+                        anchors.rightMargin: island.flare
+                        clip: true
+
+                        CalendarView {
+                            id: cal
+                            x: island.pad; y: island.pad
+                            width: parent.width - island.pad * 2
+                            opacity: one.open === "calendar" ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                            now: root.now
                         }
-                        SlimSlider {
-                            width: parent.width
-                            code: "wb_sunny"
-                            label: "Dimming"
-                            // The slider runs 0 to 100% of the most dimming allowed (80%).
-                            value: (root.dims[one.modelData.name] ?? 0) / 0.8
-                            onMoved: v => root.setDim(one.modelData.name, v * 0.8)
+                        Column {
+                            id: sliders
+                            x: island.pad; y: island.pad
+                            width: parent.width - island.pad * 2
+                            spacing: theme.spacing.sm
+                            opacity: one.open === "brightness" ? 1 : 0
+                            visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                            SlimSlider {
+                                width: parent.width
+                                visible: ddc.available
+                                code: "brightness_6"
+                                label: "Brightness"
+                                value: ddc.value
+                                onReleased: v => ddc.send(Math.max(0.01, v))
+                            }
+                            SlimSlider {
+                                width: parent.width
+                                code: "wb_sunny"
+                                label: "Dimming"
+                                // The slider runs 0 to 100% of the most dimming allowed (80%).
+                                value: (root.dims[one.modelData.name] ?? 0) / 0.8
+                                onMoved: v => root.setDim(one.modelData.name, v * 0.8)
+                            }
                         }
                     }
                 }
