@@ -25,8 +25,10 @@ Column {
         return rows
     }
     // Apps that are playing sound. Streams of one app (several browser tabs) share one slider.
-    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink
-        && n.properties["media.class"] === "Stream/Output/Audio")
+    // Node properties are empty until the node is tracked, so every stream is tracked first and the
+    // playing ones are picked once they are bound. (Playback streams report isSink as true.)
+    readonly property var allStreams: Pipewire.nodes.values.filter(n => n.isStream)
+    readonly property var streams: allStreams.filter(n => n.audio && n.properties["media.class"] === "Stream/Output/Audio")
     readonly property var apps: {
         const byName = {}
         for (const n of streams) {
@@ -39,7 +41,7 @@ Column {
     signal back()
     spacing: theme.spacing.md
     // Without the tracker a stream's volume is never bound.
-    PwObjectTracker { objects: root.streams }
+    PwObjectTracker { objects: root.allStreams }
     Theme { id: theme }
 
     PageHeader {
