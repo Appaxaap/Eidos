@@ -1,4 +1,6 @@
 import QtQuick
+import Quickshell
+import Quickshell.Io
 import Quickshell.Services.Pipewire
 
 Item {
@@ -42,7 +44,32 @@ Item {
         function onObjectRemovedPost() { pick.restart() }
     }
     Timer { id: pick; interval: 600; onTriggered: root.preferBluetooth() }
-    Component.onCompleted: pick.start()
+    // Wired headphones are not a second device: they are another port on the same
+    // sound card. PipeWire's QML side hides ports, so ask pactl and keep it fresh.
+    property var portInfo: ({})   // sink name -> { active, ports: [{ name, description, type, available }] }
+    Process {
+        id: portQuery
+        command: ["pactl", "-f", "json", "list", "sinks"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const info = {}
+                    for (const s of JSON.parse(text))
+                        info[s.name] = { active: s.active_port || "", ports: (s.ports || []).map(p => ({
+                            name: p.name, description: p.description, type: p.type, available: p.availability !== "not available" })) }
+                    root.portInfo = info
+                } catch (e) {}
+            }
+        }
+    }
+    Process {
+        running: true
+        command: ["pactl", "subscribe"]
+        stdout: SplitParser { onRead: line => { if (/ on (sink|card) #/.test(line)) portTimer.restart() } }
+    }
+    Timer { id: portTimer; interval: 300; onTriggered: portQuery.running = true }
+    function setPort(sinkName, port) { Quickshell.execDetached(["pactl", "set-sink-port", sinkName, port]) }
+    Component.onCompleted: { pick.start(); portTimer.start() }
 
     function setVolume(value) {
         if (!ready) return

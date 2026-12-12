@@ -11,7 +11,19 @@ import "../../services"
 Column {
     id: root
     required property var audio
-    readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    // One row per place the sound can go. A sound card with a speaker port and a
+    // headphone port gets a row for each port that is available.
+    readonly property var outputs: {
+        const rows = []
+        for (const n of sinks) {
+            const info = audio.portInfo[n.name]
+            const ports = info && info.ports.length > 1 ? info.ports.filter(p => p.available) : []
+            if (ports.length === 0) rows.push({ node: n, port: null, active: true })
+            else for (const p of ports) rows.push({ node: n, port: p, active: p.name === info.active })
+        }
+        return rows
+    }
     // Apps that are playing sound. Streams of one app (several browser tabs) share one slider.
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink
         && n.properties["media.class"] === "Stream/Output/Audio")
@@ -52,11 +64,15 @@ Column {
             DeviceRow {
                 required property var modelData
                 width: parent.width
-                code: /head(set|phone)|bluez/i.test(modelData.name) ? "headphones" : "speaker"
-                title: modelData.description || modelData.name
-                connected: modelData === root.audio.sink
-                subtitle: connected ? "Playing here" : ""
-                onActivated: Pipewire.preferredDefaultAudioSink = modelData
+                code: (modelData.port ? modelData.port.type === "Headphones" || modelData.port.type === "Headset"
+                    : /head(set|phone)|bluez/i.test(modelData.node.name)) ? "headphones" : "speaker"
+                title: modelData.port ? modelData.port.description : modelData.node.description || modelData.node.name
+                connected: modelData.node === root.audio.sink && modelData.active
+                subtitle: connected ? "Playing here" : modelData.port ? modelData.node.description : ""
+                onActivated: {
+                    Pipewire.preferredDefaultAudioSink = modelData.node
+                    if (modelData.port) root.audio.setPort(modelData.node.name, modelData.port.name)
+                }
             }
         }
     }
