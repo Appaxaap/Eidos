@@ -156,6 +156,7 @@ Scope {
         }
     }
     Binding { target: Accent; property: "fromWallpaper"; value: prefs.values.wallpaperAccent }
+    Binding { target: Accent; property: "background"; value: prefs.values.background === "wallpaper" ? Accent.darkTint : prefs.values.background }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
     Microphone { id: microphone }
@@ -282,6 +283,10 @@ Scope {
         function app2(): void { root.openPinned(1) }
         function app3(): void { root.openPinned(2) }
         function app4(): void { root.openPinned(3) }
+        function app5(): void { root.openPinned(4) }
+        function app6(): void { root.openPinned(5) }
+        function app7(): void { root.openPinned(6) }
+        function app8(): void { root.openPinned(7) }
         function appmenu(): void { if (activeApp.app) root.toggle("app") }
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }

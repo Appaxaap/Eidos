@@ -21,7 +21,7 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("wallpaper", "Eidos wallpaper switcher", "Meta+Shift+W", [META | SHIFT | 0x57]),
     ("stopwatch", "Eidos timer and stopwatch", "Meta+Shift+T", [META | SHIFT | 0x54]),
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
-] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 5)]
+] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 9)]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
 apps = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "applications"
 remove = "--remove" in sys.argv

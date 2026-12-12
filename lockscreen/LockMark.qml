@@ -6,6 +6,7 @@ import QtQuick.Shapes
 Item {
     id: mark
     property bool open: false
+    property color color: "#FFFFFF"
     property real lift: open ? 1 : 0
     Behavior on lift { NumberAnimation { duration: 320; easing.type: Easing.OutBack } }
 
@@ -16,7 +17,7 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeColor: "#FFFFFF"
+            strokeColor: mark.color
             strokeWidth: 2.8
             fillColor: "transparent"
             capStyle: ShapePath.RoundCap
@@ -26,5 +27,5 @@ Item {
             PathLine { x: 17; y: 12 - 5 * mark.lift }
         }
     }
-    Rectangle { x: 4; y: 11; width: 16; height: 12; radius: 3.5; color: "#FFFFFF" }
+    Rectangle { x: 4; y: 11; width: 16; height: 12; radius: 3.5; color: mark.color }
 }
