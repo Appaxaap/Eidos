@@ -13,12 +13,12 @@ Column {
     required property var audio
     readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
     // One row per place the sound can go. A sound card with a speaker port and a
-    // headphone port gets a row for each port that is available.
+    // headphone port gets a row for each port, so you can always switch between them.
     readonly property var outputs: {
         const rows = []
         for (const n of sinks) {
             const info = audio.portInfo[n.name]
-            const ports = info && info.ports.length > 1 ? info.ports.filter(p => p.available) : []
+            const ports = info && info.ports.length > 1 ? info.ports : []
             if (ports.length === 0) rows.push({ node: n, port: null, active: true })
             else for (const p of ports) rows.push({ node: n, port: p, active: p.name === info.active })
         }
