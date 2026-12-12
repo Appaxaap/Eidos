@@ -299,7 +299,6 @@ Scope {
         prefs: root.prefsService
         activeApp: activeApp
         now: root.now
-        onCalendarClicked: { root.anchorX = -1; root.toggle("calendar") }
     }
 
     // Reserves the strip at the top so maximized windows stay below the island.

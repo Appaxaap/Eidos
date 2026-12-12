@@ -96,6 +96,7 @@ Scope {
             property bool clipboardMemory: false   // clipboard history in memory only, never on disk
             property string shutterSound: "shutter"   // "shutter" or "camera"
             property string recentEmoji: ""
+            property string dimLevels: ""         // software dimming per extra monitor, "HDMI-A-1:0.3,..."
             property string wallpaperFolder: ""   // empty = Pictures/Wallpapers
             property bool weather: false          // asks Open-Meteo, only when on
             property string weatherCity: ""
