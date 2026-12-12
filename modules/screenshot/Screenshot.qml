@@ -186,7 +186,7 @@ Scope {
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
-                color: "black"
+                color: theme.colors.notch
                 StyledText { anchors.centerIn: parent; text: root.count; color: theme.colors.primaryText; font.pixelSize: 28; font.weight: Font.Bold }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
             }
@@ -338,7 +338,7 @@ Scope {
                 x: Math.min(window.sel.x, window.width - width)
                 y: window.sel.y >= 34 ? window.sel.y - 34 : window.sel.y + 8
                 width: sizeText.width + 20; height: 26; radius: 13
-                color: "black"
+                color: theme.colors.notch
                 StyledText {
                     id: sizeText
                     anchors.centerIn: parent
@@ -357,7 +357,7 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 14
                 width: modeRow.width + 12; height: 52; radius: 26
-                color: "black"
+                color: theme.colors.notch
                 MouseArea { anchors.fill: parent }
                 Row {
                     id: modeRow
@@ -387,7 +387,7 @@ Scope {
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: modes.y + modes.height + 8
                 width: hintText.width + 24; height: 28; radius: 14
-                color: "black"
+                color: theme.colors.notch
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
@@ -405,7 +405,7 @@ Scope {
                 y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
                     : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
                 width: actions.width + 12; height: 48; radius: 24
-                color: "black"
+                color: theme.colors.notch
                 MouseArea { anchors.fill: parent }
                 Row {
                     id: actions

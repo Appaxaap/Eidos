@@ -4,9 +4,9 @@ import "."
 QtObject {
     component Colors: QtObject {
         readonly property color background: "#090B0C"
-        readonly property color notch: "#000000"
-        readonly property color notchRaised: "#17171B"
-        readonly property color notchHover: "#25252B"
+        readonly property color notch: Accent.background
+        readonly property color notchRaised: lift("#17171B")
+        readonly property color notchHover: lift("#25252B")
         readonly property color surface: "#66111416"
         readonly property color elevatedSurface: "#661A1D1F"
         readonly property color surfaceContainer: "#6616191B"
@@ -15,16 +15,22 @@ QtObject {
         readonly property color primaryContainerText: "#F1F3F4"
         readonly property color secondaryContainer: "#66202426"
         readonly property color secondaryContainerText: "#E2E5E7"
-        readonly property color card: "#0E0E11"
-        readonly property color border: "#1E1E23"
-        readonly property color outlineVariant: "#3A3F42"
-        readonly property color primaryText: "#ECECEF"
-        readonly property color secondaryText: "#83838C"
-        readonly property color accent: Accent.color
+        readonly property color card: lift("#0E0E11")
+        readonly property color border: lift("#1E1E23")
+        readonly property color outlineVariant: lift("#3A3F42")
+        readonly property color primaryText: light ? "#17171B" : "#ECECEF"
+        readonly property color secondaryText: lift("#83838C")
+        readonly property color accent: light ? Qt.darker(Accent.color, 1.4) : Accent.color
         readonly property color success: "#C8CBCB"
         readonly property color warning: "#D2D2D2"
         readonly property color error: "#B9B9B9"
         readonly property color info: "#C7C7C7"
+        readonly property bool light: notch.r * 0.299 + notch.g * 0.587 + notch.b * 0.114 > 0.5
+        // Shades are given as they look on black: added to a dark background, taken from a light one.
+        function lift(shade: color): color {
+            const way = light ? -1 : 1
+            return Qt.rgba(notch.r + way * shade.r, notch.g + way * shade.g, notch.b + way * shade.b, 1)
+        }
     }
 
     component Radius: QtObject {

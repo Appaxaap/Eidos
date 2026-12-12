@@ -84,6 +84,7 @@ Scope {
             property bool notificationsAside: true  // quick settings: own column, or underneath
             property bool focus: false
             property bool wallpaperAccent: true
+            property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property bool corners: true
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true

@@ -15,6 +15,8 @@ Rectangle {
     Theme { id: theme }
     // The fill never gets shorter than this, so the icon always sits on it.
     readonly property int foot: 66
+    // Text and icons on the fill, which is dark on a light background.
+    readonly property color ink: theme.colors.light ? theme.colors.notch : theme.colors.background
     readonly property real filled: foot + (height - foot) * Math.max(0, Math.min(1, value))
     width: 62
     radius: 22
@@ -41,14 +43,14 @@ Rectangle {
         anchors.bottom: parent.bottom; anchors.bottomMargin: 12
         code: tall.code
         size: 19
-        color: theme.colors.background
+        color: tall.ink
         MouseArea { anchors.fill: parent; anchors.margins: -10; enabled: tall.iconClicks; cursorShape: Qt.PointingHandCursor; onClicked: tall.iconClicked() }
     }
     StyledText {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom; anchors.bottomMargin: 40
         text: Math.round(tall.value * 100) + "%"
-        color: theme.colors.background
+        color: tall.ink
         font.pixelSize: theme.typography.caption
         font.weight: Font.Bold
     }
@@ -58,8 +60,8 @@ Rectangle {
         y: 8
         code: "chevron_right"
         size: 12
-        // Dark once the fill reaches up here.
-        color: tall.filled > tall.height - 20 ? theme.colors.background : theme.colors.secondaryText
+        // On the fill once it reaches up here.
+        color: tall.filled > tall.height - 20 ? tall.ink : theme.colors.secondaryText
         MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; onClicked: tall.opened() }
     }
 }
