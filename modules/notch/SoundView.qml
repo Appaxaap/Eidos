@@ -12,8 +12,22 @@ Column {
     id: root
     required property var audio
     readonly property var outputs: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    // Apps that are playing sound. Streams of one app (several browser tabs) share one slider.
+    readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream && !n.isSink
+        && n.properties["media.class"] === "Stream/Output/Audio")
+    readonly property var apps: {
+        const byName = {}
+        for (const n of streams) {
+            const name = n.properties["application.name"] || n.properties["application.process.binary"] || n.description || n.name
+            if (!byName[name]) byName[name] = { name: name, nodes: [] }
+            byName[name].nodes.push(n)
+        }
+        return Object.values(byName)
+    }
     signal back()
     spacing: theme.spacing.md
+    // Without the tracker a stream's volume is never bound.
+    PwObjectTracker { objects: root.streams }
     Theme { id: theme }
 
     PageHeader {
@@ -43,6 +57,43 @@ Column {
                 connected: modelData === root.audio.sink
                 subtitle: connected ? "Playing here" : ""
                 onActivated: Pipewire.preferredDefaultAudioSink = modelData
+            }
+        }
+    }
+    Column {
+        visible: root.apps.length > 0
+        width: parent.width - theme.spacing.sm * 2
+        x: theme.spacing.sm
+        spacing: theme.spacing.sm
+        StyledText {
+            text: "Apps"
+            color: theme.colors.secondaryText
+            font.pixelSize: theme.typography.caption
+        }
+        Repeater {
+            model: ScriptModel { values: root.apps }
+            Column {
+                id: app
+                required property var modelData
+                readonly property var live: modelData.nodes.filter(n => n.audio)
+                readonly property real level: live.length ? Math.max(...live.map(n => n.audio.volume)) : 0
+                readonly property bool allMuted: live.length > 0 && live.every(n => n.audio.muted)
+                width: parent.width
+                spacing: 0
+                StyledText {
+                    width: parent.width
+                    text: app.modelData.name
+                    elide: Text.ElideRight
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.caption
+                }
+                LevelBar {
+                    width: parent.width
+                    code: app.allMuted ? "volume_off" : "volume_up"
+                    value: app.level
+                    onMoved: value => { for (const n of app.live) { n.audio.muted = false; n.audio.volume = Math.max(0, Math.min(1, value)) } }
+                    onIconClicked: { const mute = !app.allMuted; for (const n of app.live) n.audio.muted = mute }
+                }
             }
         }
     }
