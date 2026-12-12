@@ -159,7 +159,7 @@ Scope {
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.
-    ActiveApp { id: activeApp; wanted: (prefs.style === "bar" && prefs.values.barSpread) || (prefs.values.slimBars && monitors.others.length > 0) }
+    ActiveApp { id: activeApp; wanted: (prefs.style === "bar" && prefs.values.barSpread) || (prefs.values.slimBars && monitorService.others.length > 0) }
     Notifications { id: notifications; prefs: root.prefsService }
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
@@ -265,7 +265,7 @@ Scope {
         function calendar(): void { root.toggle("calendar") }
         // Opens a panel on another monitor, e.g. `monitor HDMI-A-1 calendar` or `monitor HDMI-A-1 monitor`.
         function monitor(name: string, page: string): void {
-            const screen = monitors.others.find(s => s.name === name)
+            const screen = monitorService.others.find(s => s.name === name)
             if (screen) root.fromSlim(screen, page, screen.width / 2)
         }
         function power(): void { root.toggle("power") }
@@ -299,12 +299,13 @@ Scope {
 
     // Sleep takes the screen away for a moment, leaving only a nameless stand-in.
     // The panels hide until a real screen is back and then attach to it again.
-    Monitors { id: monitors; prefs: root.prefsService }
-    readonly property var screen: monitors.primary
+    Monitors { id: monitorService; prefs: root.prefsService }
+    readonly property var screen: monitorService.primary
     // The panels open on the main monitor, or on another one when asked from
     // its slim bar. They go back to the main monitor once closed.
     property var panelScreen: null
-    readonly property var shownScreen: panelScreen !== null && monitors.others.includes(panelScreen) ? panelScreen : screen
+    readonly property var shownScreen: panelScreen !== null && monitorService.others.includes(panelScreen) ? panelScreen : screen
+    readonly property int topInset: away ? slimBars.barHeight : 0
     readonly property bool away: shownScreen !== screen
     property string monitorName: ""
     onViewChanged: if (view === "idle") returnTimer.restart(); else returnTimer.stop()
@@ -323,9 +324,9 @@ Scope {
     }
     SlimBars {
         id: slimBars
-        monitors: monitors
+        monitors: monitorService
         prefs: root.prefsService
-        activeApp: activeApp
+        activeApp: root.activeAppService
         now: root.now
         onPageRequested: (screen, page, x) => root.fromSlim(screen, page, x)
     }
@@ -360,7 +361,7 @@ Scope {
             Region {
                 intersection: Intersection.Subtract
                 x: Math.round((outside.width - window.width) / 2 + island.x)
-                y: Math.round(island.y + window.margins.top)
+                y: Math.round(island.y + root.topInset)
                 width: Math.round(island.width)
                 height: Math.round(island.height)
             }
@@ -427,7 +428,7 @@ Scope {
         screen: root.shownScreen
         visible: root.shownScreen !== null
         anchors { top: true; left: root.barred; right: root.barred }
-        margins.top: root.away ? slimBars.barHeight : 0
+        margins.top: root.topInset
         // Room for the widest panel, its flared corners and the opening bounce.
         implicitWidth: Math.max(680, root.controlsWidth + 68)
         implicitHeight: 720
@@ -690,7 +691,7 @@ Scope {
                     id: monitorPage
                     width: 136
                     open: root.mode === "monitor"
-                    sourceComponent: MonitorView { monitors: monitors; name: root.monitorName }
+                    sourceComponent: MonitorView { monitors: monitorService; name: root.monitorName }
                 }
                 Loader {
                     id: calendarPage
