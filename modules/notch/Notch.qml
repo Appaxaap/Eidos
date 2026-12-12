@@ -477,10 +477,11 @@ Scope {
         FocusScope {
             id: island
             anchors.top: parent.top
-            anchors.topMargin: root.barred && !root.away ? theme.notch.idleHeight : root.topGap
+            // Autohide slides it up out of view; the bar and other screens only fade.
+            anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? theme.notch.idleHeight : root.topGap)
             opacity: root.tucked ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
-            Behavior on anchors.topMargin { NumberAnimation { duration: theme.animation.normal } }
+            Behavior on opacity { NumberAnimation { duration: root.autoHidden ? theme.animation.morph : theme.animation.normal; easing.type: Easing.InOutCubic } }
+            Behavior on anchors.topMargin { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.InOutCubic } }
             // The notch flares outwards at the top; content stays between the flares.
             readonly property int side: root.notched ? theme.notch.flare : 0
             // Centred, or under the clicked spot on the bar. At a screen edge the
