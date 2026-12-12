@@ -15,11 +15,14 @@ Column {
     readonly property bool metersAtSide: monitoring && !prefs.values.monitorAtBottom
     readonly property bool metersAtBottom: monitoring && prefs.values.monitorAtBottom
     property var calculatorResult: null
-    // Four fixed places, so that each shortcut keeps opening the same app.
+    // Fixed places, so that each shortcut keeps opening the same app.
+    readonly property int maxPins: 8
     readonly property var pinned: {
         const ids = prefs.values.pinnedApps.split(",")
-        return [0, 1, 2, 3].map(i => ids[i] || "")
+        return Array.from({ length: maxPins }, (_, i) => ids[i] || "")
     }
+    // Four places at first; more appear as they are filled.
+    readonly property int pinPlaces: Math.max(4, ...pinned.map((id, i) => id ? i + 1 : 0))
     // Hidden while searching, except to show why another pin was refused.
     readonly property bool showPins: search.text.length === 0 || full
     property bool full: false
@@ -60,6 +63,13 @@ Column {
             next[slot] = app.id
         }
         full = false
+        prefs.values.pinnedApps = next.join(",")
+    }
+    // The place a dragged pin would land in, -1 when none is dragged.
+    property int dropSlot: -1
+    function movePin(from, to) {
+        const next = pinned.slice()
+        next.splice(to, 0, next.splice(from, 1)[0])
         prefs.values.pinnedApps = next.join(",")
     }
     function unpin(slot) {
@@ -109,8 +119,8 @@ Column {
             spacing: 6
             visible: !root.pinsAtSide && root.showPins
             Repeater {
-                model: 4
-                PinChip { launcher: root }
+                model: root.pinPlaces
+                PinChip { launcher: root; gap: pins.spacing }
             }
         }
         TextInput {
@@ -138,7 +148,7 @@ Column {
             Keys.onPressed: event => {
                 if (!(event.modifiers & Qt.ControlModifier)) return
                 if (event.key === Qt.Key_P) root.togglePin(apps.filteredApplications[list.currentIndex])
-                else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_4) root.launch(event.key - Qt.Key_1)
+                else if (event.key >= Qt.Key_1 && event.key < Qt.Key_1 + root.maxPins) root.launch(event.key - Qt.Key_1)
                 else return
                 event.accepted = true
             }
@@ -146,7 +156,7 @@ Column {
                 anchors.fill: parent
                 verticalAlignment: Text.AlignVCenter
                 visible: search.text.length === 0
-                text: root.full ? "4 pins used, right-click one" : "Search…"
+                text: root.full ? root.maxPins + " pins used, right-click one" : "Search…"
                 color: theme.colors.secondaryText
                 font: search.font
             }
@@ -167,7 +177,8 @@ Column {
 
     Item {
         width: parent.width
-        height: root.metersAtBottom ? 274 : 340
+        // Grows with the pins at the side, and stays so while searching hides them.
+        height: Math.max(root.metersAtBottom ? 274 : 340, root.pinsAtSide ? rail.y + root.pinPlaces * (44 + rail.spacing) - rail.spacing : 0)
         visible: root.calculatorResult === null
 
         SystemCard {
@@ -187,8 +198,8 @@ Column {
             spacing: theme.spacing.sm
             visible: root.pinsAtSide && root.showPins
             Repeater {
-                model: 4
-                PinChip { launcher: root; size: 44 }
+                model: root.pinPlaces
+                PinChip { launcher: root; size: 44; vertical: true; gap: rail.spacing }
             }
         }
 

@@ -204,7 +204,7 @@ Item {
         StyledText {
             visible: root.showClock
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatTime(root.now, "h:mm AP")
+            text: Qt.formatTime(root.now, root.prefs.timeFormat)
             color: theme.colors.primaryText
             font.pixelSize: theme.typography.body
             font.weight: Font.DemiBold

@@ -15,7 +15,7 @@ Scope {
     onToastChanged: replying = false
     property var times: ({})
 
-    function time(n) { return times[n.id] ? Qt.formatTime(times[n.id], "h:mm AP") : "" }
+    function time(n) { return times[n.id] ? Qt.formatTime(times[n.id], prefs.timeFormat) : "" }
     // Sandboxed apps send no name, only which app they are.
     function entry(n) { return DesktopEntries.heuristicLookup(n.desktopEntry || n.appName) }
     function appName(n) {

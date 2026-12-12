@@ -20,7 +20,7 @@ Item {
         anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        StyledText { text: Qt.formatTime(root.now, "h:mm AP"); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
+        StyledText { text: Qt.formatTime(root.now, root.prefs.timeFormat); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
         StyledText { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
         Row {
             // The player sits to the right, so the city is cut short before it gets there.
