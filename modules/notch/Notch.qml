@@ -157,7 +157,7 @@ Scope {
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.
-    ActiveApp { id: activeApp; wanted: prefs.style === "bar" && prefs.values.barSpread }
+    ActiveApp { id: activeApp; wanted: (prefs.style === "bar" && prefs.values.barSpread) || monitors.others.length > 0 }
     Notifications { id: notifications; prefs: root.prefsService }
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
@@ -294,7 +294,13 @@ Scope {
     // The panels hide until a real screen is back and then attach to it again.
     Monitors { id: monitors }
     readonly property var screen: monitors.primary
-    SlimBars { monitors: monitors; now: root.now }
+    SlimBars {
+        monitors: monitors
+        prefs: root.prefsService
+        activeApp: activeApp
+        now: root.now
+        onCalendarClicked: { root.anchorX = -1; root.toggle("calendar") }
+    }
 
     // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {
