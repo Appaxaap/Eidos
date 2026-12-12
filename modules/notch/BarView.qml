@@ -157,7 +157,7 @@ Item {
             id: clock
             visible: root.prefs.values.clock
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(root.now, "ddd d MMM    h:mm AP")
+            text: Qt.formatDateTime(root.now, "ddd d MMM    " + root.prefs.timeFormat)
             color: theme.colors.primaryText
             font.pixelSize: theme.typography.body
             font.weight: Font.DemiBold

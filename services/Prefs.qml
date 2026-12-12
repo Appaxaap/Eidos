@@ -9,6 +9,7 @@ Scope {
     id: root
     readonly property alias values: adapter
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
+    readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     // While the bar shows the meters, the panels leave them out.
     readonly property bool monitorOnBar: style === "bar" && adapter.monitor && adapter.monitorBar
 
@@ -78,6 +79,7 @@ Scope {
             property bool mediaTitle: true
             property bool mediaButtons: true
             property bool clock: true
+            property bool clock24: false
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
