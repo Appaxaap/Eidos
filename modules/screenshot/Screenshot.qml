@@ -30,10 +30,24 @@ Scope {
 
     Theme { id: theme }
 
+    // The picture is of one monitor, the one KWin calls active, and the picker
+    // opens on that same monitor. `screen` is only used if KWin does not answer.
     function toggle(screen) {
         if (step !== "off") { close(); return }
         root.screen = screen
-        capture("screen")
+        step = "capturing"      // keeps a second press from starting another
+        activeOutput.running = true
+    }
+    Process {
+        id: activeOutput
+        command: ["qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.activeOutputName"]
+        stdout: StdioCollector { id: outputName }
+        onExited: {
+            const name = outputName.text.trim()
+            const found = Quickshell.screens.find(s => s.name === name)
+            if (found) root.screen = found
+            if (root.step === "capturing") root.capture("screen")
+        }
     }
     function close() {
         countdown.stop()
@@ -109,7 +123,7 @@ Scope {
         onTriggered: {
             const path = root.folder + "eidos-" + root.taking + "-" + (++root.serial) + ".png"
             grab.path = path
-            grab.command = ["spectacle", "-b", "-n", root.taking === "window" ? "-a" : "-f", "-o", path]
+            grab.command = ["spectacle", "-b", "-n", root.taking === "window" ? "-a" : "-m", "-o", path]
             if (root.taking === "window") grab.command = grab.command.concat(["-S"])
             grab.running = true
         }
