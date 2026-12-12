@@ -111,7 +111,7 @@ Scope {
             property bool monitorLauncher: true
             property bool monitorAtBottom: false  // app menu only; off = down the side
             property string sound: "notification"   // file name in sounds/
-            property string pinnedApps: ""   // four slots, desktop ids split by commas
+            property string pinnedApps: ""   // up to eight slots, desktop ids split by commas
         }
     }
 }
