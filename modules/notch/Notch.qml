@@ -294,6 +294,7 @@ Scope {
     // The panels hide until a real screen is back and then attach to it again.
     Monitors { id: monitors }
     readonly property var screen: monitors.primary
+    SlimBars { monitors: monitors; now: root.now }
 
     // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {

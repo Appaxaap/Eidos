@@ -14,6 +14,9 @@ Scope {
     readonly property var named: Quickshell.screens.filter(s => s.name !== "")
     readonly property var primary: named.find(s => s.name === primaryName) ?? named[0] ?? null
 
+    // Every other monitor, which gets the slim bar.
+    readonly property var others: named.filter(s => s !== primary)
+
     function refresh() { if (!query.running) query.running = true }
 
     // Plugging a monitor in or out, or changing the main one, changes this list.
