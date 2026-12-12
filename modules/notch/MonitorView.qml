@@ -12,7 +12,6 @@ Item {
     implicitHeight: 190
     Theme { id: theme }
 
-    function refresh() { ddc.refresh() }
 
     SlimBrightness {
         id: ddc

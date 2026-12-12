@@ -1,4 +1,6 @@
 pragma ComponentBehavior: Bound
+// The linter does not know the layer window type, so it calls it uncreatable
+// qmllint disable uncreatable-type
 import QtQuick
 import QtQuick.Shapes
 import Quickshell

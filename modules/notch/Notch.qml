@@ -89,7 +89,6 @@ Scope {
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
-        if (next === "monitor") Qt.callLater(() => monitorPage.item?.refresh())
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
@@ -428,7 +427,10 @@ Scope {
         screen: root.shownScreen
         visible: root.shownScreen !== null
         anchors { top: true; left: root.barred; right: root.barred }
+        // The linter does not know the layer window's margins
+        // qmllint disable missing-property
         margins.top: root.topInset
+        // qmllint enable missing-property
         // Room for the widest panel, its flared corners and the opening bounce.
         implicitWidth: Math.max(680, root.controlsWidth + 68)
         implicitHeight: 720
