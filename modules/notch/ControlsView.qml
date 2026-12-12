@@ -122,66 +122,6 @@ Item {
         MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.toggled() }
     }
 
-    // An upright slider that fills from the bottom. The arrow opens KDE's settings.
-    component Tall: Rectangle {
-        id: tall
-        property string code
-        property real value: 0
-        property bool dimmed: false
-        property bool iconClicks: false
-        signal moved(real value)
-        signal iconClicked()
-        signal opened()
-        // The fill never gets shorter than this, so the icon always sits on it.
-        readonly property int foot: 66
-        readonly property real filled: foot + (height - foot) * Math.max(0, Math.min(1, value))
-        width: 62
-        radius: 22
-        color: theme.colors.notchRaised
-
-        Rectangle {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: tall.filled
-            radius: tall.radius
-            color: tall.dimmed ? theme.colors.secondaryText : theme.colors.primaryText
-        }
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            preventStealing: true
-            function update(y) { tall.moved(Math.max(0, Math.min(1, (height - y - tall.foot / 2) / (height - tall.foot)))) }
-            onPressed: event => update(event.y)
-            onPositionChanged: event => update(event.y)
-            onWheel: event => tall.moved(Math.max(0, Math.min(1, tall.value + (event.angleDelta.y > 0 ? 0.05 : -0.05))))
-        }
-        Glyph {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 12
-            code: tall.code
-            size: 19
-            color: theme.colors.background
-            MouseArea { anchors.fill: parent; anchors.margins: -10; enabled: tall.iconClicks; cursorShape: Qt.PointingHandCursor; onClicked: tall.iconClicked() }
-        }
-        StyledText {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom; anchors.bottomMargin: 40
-            text: Math.round(tall.value * 100) + "%"
-            color: theme.colors.background
-            font.pixelSize: theme.typography.caption
-            font.weight: Font.Bold
-        }
-        Glyph {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: 8
-            code: "chevron_right"
-            size: 12
-            // Dark once the fill reaches up here.
-            color: tall.filled > tall.height - 20 ? theme.colors.background : theme.colors.secondaryText
-            MouseArea { anchors.fill: parent; anchors.margins: -7; cursorShape: Qt.PointingHandCursor; onClicked: tall.opened() }
-        }
-    }
-
     Column {
         id: main
         width: root.aside ? 408 : root.width
@@ -248,7 +188,7 @@ Item {
                     }
                 }
             }
-            Tall {
+            TallSlider {
                 id: display
                 visible: root.brightness.available
                 height: switches.height
@@ -257,7 +197,7 @@ Item {
                 onMoved: value => root.brightness.setBrightness(value)
                 onOpened: root.settings("kcm_kscreen")
             }
-            Tall {
+            TallSlider {
                 id: sound
                 height: switches.height
                 code: root.audio.muted ? "volume_off" : "volume_up"
