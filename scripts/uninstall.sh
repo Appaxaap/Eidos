@@ -32,6 +32,12 @@ fi
 
 step bash "$here/overview.sh" kde
 
+# The tiling script and its two keys.
+step qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript eidos-tiling
+for key in EidosTilingToggle EidosTilingFloat; do
+    step kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "$key" --delete
+done
+
 # Alt+Tab back to KDE's default, only if one of ours is selected.
 if [[ "$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName)" == eidos-* ]]; then
     step kwriteconfig6 --file kwinrc --group TabBox --key LayoutName --delete
