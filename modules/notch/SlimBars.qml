@@ -86,7 +86,7 @@ Scope {
                     StyledText {
                         id: clock
                         anchors.centerIn: parent
-                        text: Qt.formatDateTime(root.now, "ddd d MMM    h:mm AP")
+                        text: Qt.formatDateTime(root.now, "ddd d MMM    " + root.prefs.timeFormat)
                         color: theme.colors.primaryText
                         font.pixelSize: theme.typography.body - 1
                         font.weight: Font.DemiBold
