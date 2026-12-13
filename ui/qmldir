@@ -2,3 +2,4 @@ module Eidos.Ui
 Theme 1.0 Theme.qml
 singleton Accent 1.0 Accent.qml
 singleton Fonts 1.0 Fonts.qml
+singleton Motion 1.0 Motion.qml

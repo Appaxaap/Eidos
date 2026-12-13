@@ -14,11 +14,11 @@ Loader {
     y: theme.spacing.lg
     visible: settle > 0
     enabled: open
-    opacity: Math.min(1, settle * 1.4)
+    opacity: Motion.reduced ? settle : Math.min(1, settle * 1.4)
     active: open || (cache && warm) || settle > 0
     transform: [
-        Scale { origin.x: page.width / 2; origin.y: 0; xScale: 0.92 + 0.08 * page.settle; yScale: xScale },
-        Translate { y: (1 - page.settle) * 22 }
+        Scale { origin.x: page.width / 2; origin.y: 0; xScale: Motion.reduced ? 1 : 0.92 + 0.08 * page.settle; yScale: xScale },
+        Translate { y: Motion.reduced ? 0 : (1 - page.settle) * 22 }
     ]
     onOpenChanged: {
         if (open) { warm = true; cool.stop(); closing.stop(); settle = 0; opening.restart() }
@@ -26,10 +26,10 @@ Loader {
     }
     SequentialAnimation {
         id: opening
-        PauseAnimation { duration: 70 }
-        NumberAnimation { target: page; property: "settle"; to: 1; duration: theme.animation.emphasized + 60; easing.type: Easing.OutBack; easing.overshoot: 0.8 }
+        PauseAnimation { duration: Motion.reduced ? 0 : 70 }
+        NumberAnimation { target: page; property: "settle"; to: 1; duration: Motion.reduced ? theme.animation.normal : theme.animation.emphasized + 60; easing.type: Motion.reduced ? Easing.OutQuad : Easing.OutBack; easing.overshoot: 0.8 }
     }
-    NumberAnimation { id: closing; target: page; property: "settle"; to: 0; duration: theme.animation.fast; easing.type: Easing.InCubic }
+    NumberAnimation { id: closing; target: page; property: "settle"; to: 0; duration: Motion.reduced ? theme.animation.normal : theme.animation.fast; easing.type: Easing.InCubic }
     Theme { id: theme }
     Timer { id: cool; interval: 30000; onTriggered: page.warm = false }
 }

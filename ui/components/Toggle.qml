@@ -16,7 +16,7 @@ Rectangle {
         y: 3
         x: root.checked ? root.width - width - 3 : 3
         color: root.checked ? theme.colors.background : theme.colors.primaryText
-        width: mouse.pressed ? 20 : 16
+        width: mouse.pressed && !Motion.reduced ? 20 : 16
         Behavior on width { NumberAnimation { duration: theme.animation.press } }
         Behavior on x { NumberAnimation { duration: theme.animation.fast; easing.type: Easing.OutCubic } }
     }

@@ -41,8 +41,7 @@ FocusScope {
         onUpdate = false
         updates.refresh()
         forceActiveFocus()
-        fan.restart()
-        labelPop.restart()
+        if (!Motion.reduced) { fan.restart(); labelPop.restart() }
     }
     function activate(index) {
         Quickshell.execDetached(actions[index].command)
@@ -62,7 +61,7 @@ FocusScope {
         PauseAnimation { duration: 90 }
         NumberAnimation { target: dial; property: "spread"; to: 1; duration: theme.animation.emphasized + 120; easing.type: Easing.OutBack; easing.overshoot: 1.1 }
     }
-    onCurrentChanged: labelPop.restart()
+    onCurrentChanged: if (!Motion.reduced) labelPop.restart()
     ParallelAnimation {
         id: labelPop
         NumberAnimation { target: nameLabel; property: "opacity"; from: 0; to: 1; duration: theme.animation.normal; easing.type: Easing.OutCubic }
@@ -93,7 +92,7 @@ FocusScope {
         preferredHighlightBegin: 0.5
         preferredHighlightEnd: 0.5
         highlightRangeMode: PathView.StrictlyEnforceRange
-        highlightMoveDuration: theme.animation.slow
+        highlightMoveDuration: Motion.reduced ? theme.animation.normal : theme.animation.slow
         property real spread: 1
         opacity: Math.min(1, spread * 2)
 
@@ -134,7 +133,7 @@ FocusScope {
             active: PathView.isCurrentItem
             property real bounce: 1
             transform: Scale { origin.x: btn.width / 2; origin.y: btn.height / 2; xScale: btn.bounce; yScale: btn.bounce }
-            onActiveChanged: if (active) pop.restart()
+            onActiveChanged: if (active && !Motion.reduced) pop.restart()
             SequentialAnimation { id: pop; NumberAnimation { target: btn; property: "bounce"; to: 1.18; duration: 90; easing.type: Easing.OutCubic } NumberAnimation { target: btn; property: "bounce"; to: 1; duration: 260; easing.type: Easing.OutBack; easing.overshoot: 2 } }
             // A side button first moves to the middle; the middle one runs.
             onClicked: PathView.isCurrentItem ? root.activate(index) : dial.currentIndex = index

@@ -166,7 +166,7 @@ Column {
             height: grid.cellHeight
             Emoji {
                 anchors.centerIn: parent; size: 27; text: root.toned(cell.modelData)
-                scale: pick.pressed ? theme.animation.pressScale : grid.currentIndex === cell.index ? 1.25 : 1
+                scale: pick.pressed ? theme.animation.pressScale : grid.currentIndex === cell.index && !Motion.reduced ? 1.25 : 1
                 Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
             }
             MouseArea {

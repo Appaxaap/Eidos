@@ -26,7 +26,7 @@ Item {
         id: icon
         width: 36; height: 36; radius: theme.radius.sm
         color: theme.colors.card
-        scale: tap.pressed ? theme.animation.pressScale : root.selected ? 1.08 : 1
+        scale: tap.pressed ? theme.animation.pressScale : root.selected && !Motion.reduced ? 1.08 : 1
         Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
         anchors.left: parent.left; anchors.leftMargin: theme.spacing.md; anchors.verticalCenter: parent.verticalCenter
         IconImage { source: root.iconSource; width: 26; height: 26; anchors.centerIn: parent }

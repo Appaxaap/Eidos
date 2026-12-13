@@ -3,11 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../ui"
 
 // User options, saved to disk whenever one changes.
 Scope {
     id: root
     readonly property alias values: adapter
+    Binding { target: Motion; property: "reduced"; value: adapter.reduceMotion }
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     // Which of the meters to show, by name.
@@ -100,6 +102,7 @@ Scope {
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property bool corners: true
+            property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
             property bool reserveSpace: true

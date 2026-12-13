@@ -89,7 +89,7 @@ Column {
         radius: theme.radius.sm
         color: hover.hovered ? theme.colors.notchHover : "transparent"
         Behavior on color { ColorAnimation { duration: theme.animation.fast } }
-        scale: press.pressed ? 0.97 : 1
+        scale: press.pressed && !Motion.reduced ? 0.97 : 1
         Behavior on scale { NumberAnimation { duration: theme.animation.press; easing.type: Easing.OutCubic } }
         Rise { target: row; order: Positioner.index; distance: 6 }
         HoverHandler { id: hover }

@@ -14,6 +14,7 @@ Item {
 
     Translate { id: lift; y: rise.distance }
     Component.onCompleted: {
+        if (Motion.reduced) return
         rise.target.opacity = 0
         rise.target.transform = lift
         start.start()
