@@ -64,7 +64,10 @@ Column {
         Repeater {
             model: ScriptModel { values: root.outputs }
             DeviceRow {
+                id: dev
                 required property var modelData
+                required property int index
+                Rise { target: dev; order: dev.index }
                 width: parent.width
                 code: (modelData.port ? modelData.port.type === "Headphones" || modelData.port.type === "Headset"
                     : /head(set|phone)|bluez/i.test(modelData.node.name)) ? "headphones" : "speaker"
@@ -93,6 +96,8 @@ Column {
             Column {
                 id: app
                 required property var modelData
+                required property int index
+                Rise { target: app; order: app.index + 2 }
                 readonly property var live: modelData.nodes.filter(n => n.audio)
                 readonly property real level: live.length ? Math.max(...live.map(n => n.audio.volume)) : 0
                 readonly property bool allMuted: live.length > 0 && live.every(n => n.audio.muted)
