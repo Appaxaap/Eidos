@@ -37,6 +37,7 @@ step qdbus6 org.kde.KWin /Scripting org.kde.kwin.Scripting.unloadScript eidos-ti
 for key in EidosTilingToggle EidosTilingFloat; do
     step kwriteconfig6 --file kglobalshortcutsrc --group kwin --key "$key" --delete
 done
+step kwriteconfig6 --file kwinrc --group Script-eidos-tiling --key reduceMotion --delete
 
 # Alt+Tab back to KDE's default, only if one of ours is selected.
 if [[ "$(kreadconfig6 --file kwinrc --group TabBox --key LayoutName)" == eidos-* ]]; then
