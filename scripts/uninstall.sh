@@ -67,6 +67,10 @@ if [ -f "$portals" ] && [ -f "$system" ]; then
     fi
 fi
 
+# The accent colours Eidos gave Ghostty. A line in Ghostty's own config still
+# points at this file, but it is marked optional, so Ghostty ignores a missing one.
+rm -f "$config/ghostty/eidos-colors"
+
 if [ -e "$config/fontconfig/conf.d/99-eidos-emoji.conf" ]; then
     rm -f "$config/fontconfig/conf.d/99-eidos-emoji.conf"
     fc-cache -f >/dev/null 2>&1
