@@ -54,6 +54,8 @@ FloatingWindow {
         { value: "wallpaper", label: "Accent" },
         { value: "custom", label: "Custom" }
     ]
+    // The time the lock screen pictures show: 14:41, in the chosen clock style.
+    readonly property var sampleTime: Qt.formatTime(new Date(2026, 0, 1, 14, 41), prefs.values.clock24 ? "HH:mm" : "hh:mm ap").split(" ")[0].split(":")
     readonly property bool customBackground: !backgrounds.some(b => b.value === prefs.values.background)
     function pickBackground(value) {
         if (value === "custom") colourPicker.running = true
@@ -633,7 +635,7 @@ FloatingWindow {
                                                 Repeater { model: 4; Rectangle { width: 5; height: 5; radius: 3; color: "white" } }
                                             }
                                         }
-                                        StyledText { anchors.horizontalCenter: parent.horizontalCenter; y: 28; text: "09:41"; color: "white"; font.pixelSize: 44; font.weight: Font.Black }
+                                        StyledText { anchors.horizontalCenter: parent.horizontalCenter; y: 28; text: window.sampleTime.join(":"); color: "white"; font.pixelSize: 44; font.weight: Font.Black }
                                     }
                                     // Classic: hours, picture, minutes, then the password.
                                     Item {
@@ -643,9 +645,9 @@ FloatingWindow {
                                             anchors.horizontalCenter: parent.horizontalCenter
                                             y: 12
                                             spacing: 8
-                                            StyledText { text: "09"; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
+                                            StyledText { text: window.sampleTime[0]; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
                                             Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 34; height: 34; radius: 17; color: theme.colors.accent }
-                                            StyledText { text: "41"; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
+                                            StyledText { text: window.sampleTime[1]; color: "white"; font.pixelSize: 44; font.weight: Font.Light }
                                         }
                                         Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 76; width: 80; height: 13; radius: 7; color: "black" }
                                     }
