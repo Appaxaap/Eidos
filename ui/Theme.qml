@@ -75,7 +75,7 @@ QtObject {
         readonly property int morph: 420
         readonly property int press: 110       // squeeze when pressed
         readonly property int hover: 150       // grow when hovered
-        readonly property int stagger: 28      // delay between items entering
+        readonly property int stagger: 45      // delay between items entering
         readonly property real hoverScale: 1.04
         readonly property real pressScale: 0.95
         readonly property real expressiveSpring: 3.2
