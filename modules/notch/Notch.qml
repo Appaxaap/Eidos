@@ -389,16 +389,19 @@ Scope {
         screen: root.screen
         visible: root.screen !== null && root.barred
         anchors { top: true; left: true; right: true }
-        implicitHeight: theme.notch.idleHeight
+        // Room under the bar for the rounded screen corners.
+        implicitHeight: theme.notch.idleHeight + 18
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
+        // Only the bar takes the pointer; the corners let it through.
+        mask: Region { item: bar }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-bar"
 
         BarView {
             id: bar
             width: parent.width
-            height: parent.height
+            height: theme.notch.idleHeight
             prefs: root.prefsService
             workspaces: root.workspacesService
             microphone: root.microphoneService
