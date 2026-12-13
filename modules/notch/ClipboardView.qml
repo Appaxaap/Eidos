@@ -106,6 +106,7 @@ Column {
             id: row
             required property var modelData
             required property int index
+            Rise { target: row; order: row.index }
             readonly property bool picture: modelData.kind === "image"
             width: list.width
             height: picture ? 92 : Math.max(52, label.implicitHeight + 18)

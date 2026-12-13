@@ -117,6 +117,7 @@ Column {
             id: entry
             required property var modelData
             required property int index
+            Rise { target: entry; order: entry.index }
             readonly property bool asking: root.pairing === modelData
             function group(device) { return device && device.paired ? "Your devices" : "New devices" }
             width: list.width

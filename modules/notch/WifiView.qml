@@ -105,6 +105,7 @@ Column {
             id: entry
             required property var modelData
             required property int index
+            Rise { target: entry; order: entry.index }
             readonly property bool asking: root.passwordFor === modelData
             function group(network) { return network && (network.known || network.connected) ? "Your networks" : "Other networks" }
             width: list.width

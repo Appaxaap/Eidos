@@ -20,7 +20,7 @@ Item {
     }
     SequentialAnimation {
         id: start
-        PauseAnimation { duration: Math.min(rise.order, 10) * theme.animation.stagger }
+        PauseAnimation { duration: rise.order < 8 ? rise.order * theme.animation.stagger : 0 }
         ParallelAnimation {
             NumberAnimation { target: rise.target; property: "opacity"; to: 1; duration: theme.animation.normal; easing.type: Easing.OutCubic }
             NumberAnimation { target: lift; property: "y"; to: 0; duration: theme.animation.slow; easing.type: Easing.OutCubic }

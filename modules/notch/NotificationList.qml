@@ -58,6 +58,8 @@ Item {
         delegate: Rectangle {
             id: row
             required property var modelData
+            required property int index
+            Rise { target: row; order: row.index }
             width: view.width
             height: 60
             radius: theme.radius.md
