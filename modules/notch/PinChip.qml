@@ -22,6 +22,9 @@ Rectangle {
     radius: theme.radius.sm
     color: mouse.containsMouse && app ? theme.colors.notchHover : theme.colors.card
     z: offset !== 0 ? 1 : 0
+    Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+    scale: mouse.pressed ? theme.animation.pressScale : mouse.containsMouse && app && offset === 0 ? theme.animation.hoverScale : 1
+    Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
     transform: Translate { x: root.vertical ? 0 : root.offset; y: root.vertical ? root.offset : 0 }
     border.width: launcher.full || launcher.dropSlot === index ? 1 : 0
     border.color: theme.colors.accent
