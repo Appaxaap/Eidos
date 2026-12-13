@@ -58,6 +58,8 @@ Item {
         color: timerMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
         Behavior on width { NumberAnimation { duration: theme.animation.normal; easing.type: Easing.OutCubic } }
         Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+        scale: timerMouse.pressed ? theme.animation.pressScale : timerMouse.containsMouse ? theme.animation.hoverScale : 1
+        Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
         Row {
             id: timerLine
             anchors.centerIn: parent
@@ -111,7 +113,10 @@ Item {
                 code: root.player === null ? "music_note" : root.player.isPlaying ? "pause" : "play_arrow"
                 size: 18
             }
+            scale: artMouse.pressed ? theme.animation.pressScale : 1
+            Behavior on scale { NumberAnimation { duration: theme.animation.press; easing.type: Easing.OutBack } }
             MouseArea {
+                id: artMouse
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
