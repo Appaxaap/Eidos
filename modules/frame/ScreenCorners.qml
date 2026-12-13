@@ -4,11 +4,13 @@ import QtQuick
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "../../ui"
 
-// Black rounded corners over every screen, above all windows, click-through.
+// Rounded corners in the bar's colour over every screen, above all windows, click-through.
 Scope {
     id: root
     property int radius: 23
+    Theme { id: theme }
 
     component Corner: PanelWindow {
         id: corner
@@ -35,7 +37,7 @@ Scope {
             }
             ShapePath {
                 strokeWidth: -1
-                fillColor: "black"
+                fillColor: theme.colors.notch
                 startX: 0; startY: 0
                 PathLine { x: root.radius; y: 0 }
                 PathArc { x: 0; y: root.radius; radiusX: root.radius; radiusY: root.radius; direction: PathArc.Counterclockwise }

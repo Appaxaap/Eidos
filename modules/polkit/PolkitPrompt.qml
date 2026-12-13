@@ -114,7 +114,7 @@ PanelWindow {
                 width: window.expanded ? 400 : 72
                 height: window.expanded ? content.implicitHeight + 56 : 46
                 radius: window.expanded ? 28 : height / 2
-                color: "#000000"
+                color: theme.colors.notch
                 border.width: 1
                 border.color: "#2EFFFFFF"   // its edge on a dark wallpaper
                 clip: true
@@ -124,6 +124,7 @@ PanelWindow {
 
                 // The pill, before it opens.
                 Lock.LockMark {
+                    color: theme.colors.primaryText
                     anchors.centerIn: parent
                     opacity: window.expanded ? 0 : 1
                     Behavior on opacity { NumberAnimation { duration: 160 } }
@@ -144,6 +145,7 @@ PanelWindow {
                         width: 56; height: 56; radius: 28
                         color: theme.colors.notchRaised
                         Lock.LockMark {
+                            color: theme.colors.primaryText
                             anchors.centerIn: parent
                             scale: 1.3
                             open: window.unlocked
@@ -249,6 +251,7 @@ PanelWindow {
                                             anchors.verticalCenterOffset: character.lift
                                             width: 16
                                             height: 16
+                                            fillColor: theme.colors.primaryText
                                             kind: character.kind
                                             morph: character.melt
                                             scale: character.pop * (1 - 0.2 * character.melt) * (character.leaving ? character.presence : 1)

@@ -43,6 +43,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Autohide:** the notch and island slip away when idle. Push the mouse to the top edge to bring them back; notifications and shortcuts show them as usual. On by default, turn it off in Settings under Mouse and windows. The full bar never hides
 - **More than one screen:** the full Eidos stays on the main screen (the one KDE marks as primary). Every other screen gets a slim bar with the app in front, the date and time, and a brightness button. The date opens the calendar and the button opens brightness and dimming on that screen. Brightness uses DDC (`ddcutil`); dimming works on any screen. Turn the slim bar off in Settings, under Look
 - **Accent colour from your wallpaper**
+- **Background colour:** black, a few dark colours, a dark shade of the accent colour, or any colour you pick (Settings → Look)
 
 ### Quick settings and system
 - **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, brightness and volume, with notifications in their own column

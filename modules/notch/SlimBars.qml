@@ -128,7 +128,7 @@ Scope {
                         transform: Scale { origin.x: 9; xScale: corner.index ? -1 : 1 }
                         ShapePath {
                             strokeWidth: -1
-                            fillColor: "black"
+                            fillColor: theme.colors.notch
                             startX: 0; startY: 0
                             PathLine { x: 18; y: 0 }
                             PathArc { x: 0; y: 18; radiusX: 18; radiusY: 18; direction: PathArc.Counterclockwise }

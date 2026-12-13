@@ -44,6 +44,28 @@ FloatingWindow {
         { file: "lofi-drop", label: "Lo-fi drop" }
     ]
 
+    readonly property var backgrounds: [
+        { value: "#000000", label: "Black" },
+        { value: "#141417", label: "Graphite" },
+        { value: "#0D1526", label: "Navy" },
+        { value: "#0B1C17", label: "Forest" },
+        { value: "#1B1024", label: "Plum" },
+        { value: "#220E14", label: "Wine" },
+        { value: "wallpaper", label: "Accent" },
+        { value: "custom", label: "Custom" }
+    ]
+    readonly property bool customBackground: !backgrounds.some(b => b.value === prefs.values.background)
+    function pickBackground(value) {
+        if (value === "custom") colourPicker.running = true
+        else prefs.values.background = value
+    }
+    // KDE's own colour picker. Cancel prints nothing.
+    Process {
+        id: colourPicker
+        command: ["kdialog", "--title", "Choose a background colour", "--getcolor", "--default", Accent.background.toString()]
+        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.background = picked } }
+    }
+
     // needs: switches that must be on. style: only shown for that style.
     // offBar: hidden while the bar already shows the meters.
     readonly property var pages: [
@@ -333,6 +355,56 @@ FloatingWindow {
                                 text: choice.modelData[2]
                                 color: theme.colors.secondaryText
                                 font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // The colour behind the bar and the panels.
+                Rectangle {
+                    visible: window.page === 0 && !window.searching
+                    width: parent.width
+                    height: 104
+                    radius: 20
+                    color: theme.colors.card
+                    StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: "Background colour"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+                    Row {
+                        id: swatches
+                        x: theme.spacing.lg; y: 40
+                        width: parent.width - x * 2
+                        Gradient {
+                            id: rainbow
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0; color: "#E5484D" }
+                            GradientStop { position: 0.33; color: "#F5D90A" }
+                            GradientStop { position: 0.66; color: "#30A46C" }
+                            GradientStop { position: 1; color: "#3E63DD" }
+                        }
+                        Repeater {
+                            model: window.backgrounds
+                            Item {
+                                id: swatch
+                                required property var modelData
+                                readonly property bool custom: modelData.value === "custom"
+                                readonly property bool chosen: custom ? window.customBackground : window.prefs.values.background === modelData.value
+                                width: swatches.width / window.backgrounds.length
+                                height: 52
+                                Rectangle {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    width: 30; height: 30; radius: 15
+                                    color: swatch.custom ? Accent.background : swatch.modelData.value === "wallpaper" ? Accent.darkTint : swatch.modelData.value
+                                    gradient: swatch.custom && !swatch.chosen ? rainbow : null
+                                    border.width: 2
+                                    border.color: swatch.chosen ? theme.colors.accent : swatchMouse.containsMouse ? theme.colors.secondaryText : theme.colors.outlineVariant
+                                }
+                                StyledText {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    anchors.bottom: parent.bottom
+                                    text: swatch.modelData.label
+                                    color: swatch.chosen ? theme.colors.accent : theme.colors.secondaryText
+                                    font.pixelSize: theme.typography.caption
+                                }
+                                MouseArea { id: swatchMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.pickBackground(swatch.modelData.value) }
                             }
                         }
                     }
