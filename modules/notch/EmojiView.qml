@@ -164,8 +164,13 @@ Column {
             required property int index
             width: grid.cellWidth
             height: grid.cellHeight
-            Emoji { anchors.centerIn: parent; size: 27; text: root.toned(cell.modelData) }
+            Emoji {
+                anchors.centerIn: parent; size: 27; text: root.toned(cell.modelData)
+                scale: pick.pressed ? theme.animation.pressScale : grid.currentIndex === cell.index ? 1.25 : 1
+                Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
+            }
             MouseArea {
+                id: pick
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
