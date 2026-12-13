@@ -44,10 +44,14 @@ Item {
                 width: 80; height: 80
                 radius: theme.radius.sm
                 color: theme.colors.notchRaised
+                scale: artMouse.pressed ? theme.animation.pressScale : artMouse.containsMouse ? theme.animation.hoverScale : 1
+                Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
                 Glyph { anchors.centerIn: parent; code: "music_note"; size: 30 }
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
                 MouseArea {
+                    id: artMouse
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: if (root.player && root.player.canRaise) root.player.raise()
                 }
