@@ -10,11 +10,11 @@ Scope {
     readonly property alias values: adapter
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
-    // While the bar shows the meters, the panels leave them out.
     // Which of the meters to show, by name.
-    readonly property var shownMeters: ({ cpu: adapter.monitorCpu, ram: adapter.monitorRam, disk: adapter.monitorDisk, net: adapter.monitorNetwork })
-    readonly property bool anyMeter: adapter.monitorCpu || adapter.monitorRam || adapter.monitorDisk || adapter.monitorNetwork
-    readonly property bool monitorOnBar: style === "bar" && adapter.monitor && anyMeter && adapter.monitorBar
+    readonly property var shownMeters: ({ cpu: values.monitorCpu, ram: values.monitorRam, disk: values.monitorDisk, net: values.monitorNetwork })
+    readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
+    // While the bar shows the meters, the panels leave them out.
+    readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
 
     // Alt+Tab belongs to KWin, so a choice here is handed to it by a script.
     // "kde" is only applied when picked, to leave System Settings in charge.
