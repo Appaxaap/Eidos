@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Registers Eidos's global shortcuts with KDE Plasma. Pass --remove to undo."""
-import os, pathlib, subprocess, sys
+import json, os, pathlib, subprocess, sys
 from gi.repository import Gio, GLib
 
 META, SHIFT, ALT = 0x10000000, 0x02000000, 0x08000000
@@ -10,6 +10,9 @@ KDE_CLIPBOARD = ["plasmashell", "show-on-mouse-pos", "plasmashell", "Show Clipbo
 KDE_EMOJI = ["org.kde.plasma.emojier.desktop", "_launch", "Emoji Selector", "Emoji Selector"]
 KDE_SCREENSHOT = ["org.kde.spectacle.desktop", "_launch", "Spectacle", "Spectacle"]
 PRINT = 0x01000009
+# KDE's actions that Eidos takes keys from: what Eidos sets, and KDE's own keys.
+TAKEN = [(KDE_MENU, [ALT_F1], [META_TAP, ALT_F1]), (KDE_CLIPBOARD, [], [META | 0x56]),
+         (KDE_EMOJI, [], [META | 0x2E]), (KDE_SCREENSHOT, [], [PRINT, META | SHIFT | 0x53])]
 SET_PRESENT, NO_AUTOLOADING = 2, 4  # without "present", KDE stores a key but never listens for it
 SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("launcher", "Eidos launcher", "Meta\tMeta+Space", [META_TAP, META | 0x20]),
@@ -23,7 +26,10 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 9)]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
-apps = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "applications"
+data = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share")
+apps = data / "applications"
+# The keys the user had on those actions before Eidos took them, so uninstall can give them back.
+previous_file = data / "eidos" / "previous-shortcuts.json"
 remove = "--remove" in sys.argv
 bus = Gio.bus_get_sync(Gio.BusType.SESSION)
 
@@ -65,10 +71,13 @@ if remove:
         component = f"eidos-key-{function}.desktop"
         accel("unregister", "(ss)", component, "_launch")
         (apps / component).unlink(missing_ok=True)
-    accel("setForeignShortcut", "(asai)", KDE_MENU, [META_TAP, ALT_F1])
-    accel("setForeignShortcut", "(asai)", KDE_CLIPBOARD, [META | 0x56])
-    accel("setForeignShortcut", "(asai)", KDE_EMOJI, [META | 0x2E])
-    accel("setForeignShortcut", "(asai)", KDE_SCREENSHOT, [PRINT, META | SHIFT | 0x53])
+    try:
+        previous = json.loads(previous_file.read_text())
+    except (OSError, ValueError):
+        previous = {}  # none saved: KDE's own keys
+    for action, _, kde_keys in TAKEN:
+        accel("setForeignShortcut", "(asai)", action, previous.get("/".join(action[:2]), kde_keys))
+    previous_file.unlink(missing_ok=True)
     sys.exit()
 
 changed = set()
@@ -83,11 +92,25 @@ for function, name, shortcut, keys in SHORTCUTS:
 if changed:
     subprocess.run(["kbuildsycoca6"], check=True, capture_output=True)
 
+# Remember the user's own keys before taking them. Keys that are already what
+# Eidos sets, or none at all, are not saved: uninstall then uses KDE's own.
+try:
+    previous = json.loads(previous_file.read_text())
+except (OSError, ValueError):
+    previous = {}
+for action, ours, _ in TAKEN:
+    now = keys_of(action)
+    name = "/".join(action[:2])
+    if name not in previous and now and now != set(ours):
+        previous[name] = sorted(now)
+if previous:
+    previous_file.parent.mkdir(parents=True, exist_ok=True)
+    previous_file.write_text(json.dumps(previous))
+
 # The Windows key opens Eidos's launcher, so take it from KDE's menu first.
-set_foreign(KDE_MENU, [ALT_F1])
-set_foreign(KDE_CLIPBOARD, [])  # Win+V is Eidos's now
-set_foreign(KDE_EMOJI, [])      # and so is Win+.
-set_foreign(KDE_SCREENSHOT, [])  # and Print; Spectacle keeps its other keys
+# Win+V, Win+. and Print are Eidos's now; Spectacle keeps its other keys.
+for action, ours, _ in TAKEN:
+    set_foreign(action, ours)
 for function, name, shortcut, keys in SHORTCUTS:
     component = f"eidos-key-{function}.desktop"
     action = [component, "_launch", name, name]
