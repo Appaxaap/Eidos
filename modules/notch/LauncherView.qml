@@ -11,7 +11,7 @@ Column {
     id: root
     required property var prefs
     required property var stats
-    readonly property bool monitoring: prefs.values.monitor && prefs.values.monitorLauncher && !prefs.monitorOnBar
+    readonly property bool monitoring: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher && !prefs.monitorOnBar
     readonly property bool metersAtSide: monitoring && !prefs.values.monitorAtBottom
     readonly property bool metersAtBottom: monitoring && prefs.values.monitorAtBottom
     property var calculatorResult: null
@@ -189,6 +189,7 @@ Column {
             height: parent.height
             vertical: true
             stats: root.stats
+            shown: root.prefs.shownMeters
             onOpened: root.dismissed()
         }
 
@@ -246,6 +247,7 @@ Column {
         visible: root.metersAtBottom
         width: parent.width
         stats: root.stats
+        shown: root.prefs.shownMeters
         onOpened: root.dismissed()
     }
 }

@@ -35,6 +35,8 @@ Item {
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
     readonly property Item mediaItem: mediaRow
+    // Nothing to show in it right now.
+    readonly property bool empty: row.implicitWidth === 0
     implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
     Theme { id: theme }
 

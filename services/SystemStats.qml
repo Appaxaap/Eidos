@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Processor, memory and disk use. Only reads while something is showing it.
+// Processor, memory, disk use and network speed. Only reads while something is showing it.
 // Processor, memory and temperature come straight from the files Linux keeps
 // them in, so the regular reading starts no programs. Free disk space has no
 // such file and changes slowly, so `df` runs only every half minute.
@@ -15,11 +15,18 @@ Scope {
     property real memoryTotal: 0
     property real diskFree: 0
     property real diskTotal: 0
+    property real download: 0     // bytes per second, all real network cards together
+    property real upload: 0
+    property real peak: 1048576   // fastest speed seen so far (at least 1 MB/s), so the meters have a scale
     property var previous: null
+    property var previousNet: null
     property string sensor: ""    // the processor's temperature file, found once
 
     onActiveChanged: {
         previous = null
+        previousNet = null
+        download = 0
+        upload = 0
         if (active) disk.running = true
     }
 
@@ -36,7 +43,32 @@ Scope {
         memoryUsed = memoryTotal - value("MemAvailable")
     }
 
+    // Adds up every card except the loopback and the virtual ones that
+    // containers and virtual machines make, so traffic is not counted twice.
+    function readNetwork(text) {
+        let received = 0, sent = 0
+        for (const line of text.split("\n").slice(2)) {
+            const colon = line.indexOf(":")
+            if (colon < 0) continue
+            const name = line.slice(0, colon).trim()
+            if (name === "lo" || /^(veth|docker|br-|virbr|podman|cni|flannel)/.test(name)) continue
+            const fields = line.slice(colon + 1).trim().split(/\s+/).map(Number)
+            received += fields[0] || 0
+            sent += fields[8] || 0
+        }
+        const now = Date.now()
+        const before = previousNet
+        previousNet = { received: received, sent: sent, time: now }
+        // A card that went away makes the totals drop. Skip that reading.
+        if (!before || now <= before.time || received < before.received || sent < before.sent) return
+        const seconds = (now - before.time) / 1000
+        download = (received - before.received) / seconds
+        upload = (sent - before.sent) / seconds
+        peak = Math.max(peak, download, upload)
+    }
+
     FileView { id: stat; path: "/proc/stat"; printErrors: false; onLoaded: root.readCpu(text()) }
+    FileView { id: netdev; path: "/proc/net/dev"; printErrors: false; onLoaded: root.readNetwork(text()) }
     FileView { id: meminfo; path: "/proc/meminfo"; printErrors: false; onLoaded: root.readMemory(text()) }
     FileView {
         id: heat
@@ -72,6 +104,7 @@ Scope {
         onTriggered: {
             stat.reload()
             meminfo.reload()
+            netdev.reload()
             if (root.sensor) heat.reload()
         }
     }

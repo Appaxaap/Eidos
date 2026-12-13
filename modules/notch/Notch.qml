@@ -168,7 +168,7 @@ Scope {
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
         id: systemStats
-        active: prefs.values.monitor && (root.mode === "controls" && prefs.values.monitorControls
+        active: prefs.values.monitor && prefs.anyMeter && (root.mode === "controls" && prefs.values.monitorControls
                                          || root.mode === "launcher" && prefs.values.monitorLauncher
             || root.barred && prefs.values.monitorBar)
     }
@@ -179,7 +179,7 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
-    readonly property int launcherWidth: prefs.values.monitor && prefs.values.monitorLauncher
+    readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
         && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {

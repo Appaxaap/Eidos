@@ -44,7 +44,7 @@ Item {
     Behavior on reveal { NumberAnimation { duration: theme.animation.slow; easing.type: Easing.OutCubic } }
     Component.onCompleted: loaded = detail
     Theme { id: theme }
-    readonly property bool usageShown: prefs.values.monitor && prefs.values.monitorControls && !prefs.monitorOnBar
+    readonly property bool usageShown: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorControls && !prefs.monitorOnBar
 
     function settings(module) {
         Launch.run(["kcmshell6", module])
@@ -265,6 +265,7 @@ Item {
                 height: 92
                 compact: true
                 stats: root.stats
+                shown: root.prefs.shownMeters
                 onOpened: root.dismissed()
             }
         }

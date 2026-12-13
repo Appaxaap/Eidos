@@ -72,10 +72,20 @@ Item {
 
     // After the workspaces when spread out, otherwise just left of the middle.
     BarMeters {
-        visible: root.prefs.values.monitor && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        visible: root.prefs.values.monitor && (root.prefs.values.monitorCpu || root.prefs.values.monitorRam || root.prefs.values.monitorDisk) && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
         anchors.verticalCenter: parent.verticalCenter
         x: root.spread ? leftSide.x + leftSide.width + theme.spacing.md : middle.x - width - theme.spacing.md
         stats: root.stats
+        shown: ({ cpu: root.prefs.shownMeters.cpu, ram: root.prefs.shownMeters.ram, disk: root.prefs.shownMeters.disk, net: false })
+    }
+
+    // The network speed sits on the right, before the status icons when spread out, otherwise just right of the middle.
+    BarMeters {
+        visible: root.prefs.values.monitor && root.prefs.values.monitorNetwork && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        anchors.verticalCenter: parent.verticalCenter
+        x: root.spread ? rightSide.x - width : middle.x + middle.width + theme.spacing.md
+        stats: root.stats
+        shown: ({ cpu: false, ram: false, disk: false, net: true })
     }
 
     Row {
@@ -180,6 +190,7 @@ Item {
     }
 
     Row {
+        id: rightSide
         visible: root.spread
         anchors.right: parent.right; anchors.rightMargin: theme.spacing.md
         height: parent.height
@@ -188,6 +199,7 @@ Item {
         // Microphone in use and waiting notifications.
         IdleView {
             part: "status"
+            visible: !empty   // otherwise it leaves a gap before the icons
             width: implicitWidth
             height: parent.height
             prefs: root.prefs

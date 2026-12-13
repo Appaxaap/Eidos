@@ -6,10 +6,12 @@ import "../../ui"
 import "../../ui/components"
 import "../../services"
 
-// Three small meters, side by side or stacked. Clicking opens KDE's System Monitor.
+// Three small meters (four with the network speed), side by side or stacked. Clicking opens KDE's System Monitor.
 Rectangle {
     id: root
     required property var stats
+    property var shown: ({ cpu: true, ram: true, disk: true, net: true })
+    readonly property int count: meters.length
     property bool vertical: false
     property bool compact: false   // short rows, for a half-width block
     signal opened()
@@ -23,17 +25,24 @@ Rectangle {
         const gb = bytes / 1073741824
         return gb >= 10 ? Math.round(gb) + " GB" : gb >= 1 ? gb.toFixed(1) + " GB" : Math.round(gb * 1024) + " MB"
     }
+    // Short, so it fits the narrow meters: 1.2M, 80K.
+    function speed(bytes) {
+        return bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + "M" : bytes >= 1024 ? Math.round(bytes / 1024) + "K" : "0"
+    }
     readonly property var meters: [
-        { label: "CPU", level: stats.cpu, warn: stats.temperature >= 90,
+        { key: "cpu", label: "CPU", level: stats.cpu, warn: stats.temperature >= 90,
           detail: stats.temperature ? stats.temperature + "°" : "",
           text: Math.round(stats.cpu * 100) + "%" + (stats.temperature ? "  " + stats.temperature + "°" : "") },
-        { label: "RAM", level: stats.memoryTotal ? stats.memoryUsed / stats.memoryTotal : 0, warn: stats.memoryTotal > 0 && stats.memoryUsed / stats.memoryTotal >= 0.9,
+        { key: "ram", label: "RAM", level: stats.memoryTotal ? stats.memoryUsed / stats.memoryTotal : 0, warn: stats.memoryTotal > 0 && stats.memoryUsed / stats.memoryTotal >= 0.9,
           detail: size(stats.memoryUsed),
           text: (stats.memoryUsed / 1073741824).toFixed(1) + " / " + size(stats.memoryTotal) },
-        { label: "Disk", level: stats.diskTotal ? 1 - stats.diskFree / stats.diskTotal : 0, warn: stats.diskTotal > 0 && stats.diskFree / stats.diskTotal <= 0.1,
+        { key: "disk", label: "Disk", level: stats.diskTotal ? 1 - stats.diskFree / stats.diskTotal : 0, warn: stats.diskTotal > 0 && stats.diskFree / stats.diskTotal <= 0.1,
           detail: size(stats.diskFree),
-          text: size(stats.diskFree) + " free" }
-    ]
+          text: size(stats.diskFree) + " free" },
+        { key: "net", label: "Net", level: Math.min(1, Math.max(stats.download, stats.upload) / stats.peak), warn: false,
+          detail: "↑" + speed(stats.upload), down: "↓" + speed(stats.download),
+          text: "↓" + speed(stats.download) + " ↑" + speed(stats.upload) }
+    ].filter(entry => shown[entry.key] !== false)
 
     MouseArea {
         id: mouse
@@ -49,12 +58,12 @@ Rectangle {
         anchors.margins: theme.spacing.md
         spacing: theme.spacing.lg
         Repeater {
-            model: 3
+            model: root.count
             Column {
                 id: meter
                 required property int index
                 readonly property var entry: root.meters[index]
-                width: (row.width - row.spacing * 2) / 3
+                width: (row.width - row.spacing * (root.count - 1)) / root.count
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 6
                 Item {
@@ -91,9 +100,9 @@ Rectangle {
         anchors.left: parent.left; anchors.right: parent.right
         anchors.margins: theme.spacing.md
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: root.count > 3 ? 6 : 8
         Repeater {
-            model: root.compact ? 3 : 0
+            model: root.compact ? root.count : 0
             Item {
                 id: line
                 required property int index
@@ -102,6 +111,7 @@ Rectangle {
                 height: 15
                 StyledText { anchors.verticalCenter: parent.verticalCenter; text: line.entry.label; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
                 Rectangle {
+                    visible: line.entry.key !== "net"
                     x: 34
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - x - 46
@@ -120,7 +130,7 @@ Rectangle {
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
                     // Disk reads as space left; the others as how busy they are.
-                    text: line.index === 2 ? line.entry.detail : Math.round(line.entry.level * 100) + "%"
+                    text: line.entry.key === "net" ? line.entry.text : line.entry.key === "disk" ? line.entry.detail : Math.round(line.entry.level * 100) + "%"
                     color: line.entry.warn ? "#ff6b6b" : theme.colors.primaryText
                     font.pixelSize: theme.typography.label
                     font.weight: Font.DemiBold
@@ -135,13 +145,13 @@ Rectangle {
         anchors.fill: parent
         anchors.margins: theme.spacing.sm
         Repeater {
-            model: root.vertical ? 3 : 0
+            model: root.vertical ? root.count : 0
             Item {
                 id: block
                 required property int index
                 readonly property var entry: root.meters[index]
                 width: stack.width
-                height: stack.height / 3
+                height: stack.height / root.count
                 Column {
                     anchors.centerIn: parent
                     spacing: 4
@@ -149,7 +159,7 @@ Rectangle {
                     Rectangle {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: 6
-                        height: 48
+                        height: root.count > 3 ? 30 : 48
                         radius: 3
                         color: theme.colors.notchHover
                         Rectangle {
@@ -170,14 +180,14 @@ Rectangle {
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
                         // Disk reads as space left; the others as how busy they are.
-                        text: block.index === 2 ? block.entry.detail : Math.round(block.entry.level * 100) + "%"
+                        text: block.entry.key === "net" ? block.entry.down : block.entry.key === "disk" ? block.entry.detail : Math.round(block.entry.level * 100) + "%"
                         color: block.entry.warn ? "#ff6b6b" : theme.colors.primaryText
                         font.pixelSize: theme.typography.caption
                         font.weight: Font.DemiBold
                     }
                     StyledText {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: block.index === 2 ? "free" : block.entry.detail
+                        text: block.entry.key === "disk" ? "free" : block.entry.detail
                         color: theme.colors.secondaryText
                         font.pixelSize: 9
                     }

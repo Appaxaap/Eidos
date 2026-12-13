@@ -62,8 +62,12 @@ FloatingWindow {
             { key: "workspaces", icon: "apps", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
             { key: "notifications", icon: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
             { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },
-        { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are.", options: [
+        { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are, and how fast your network is.", options: [
             { key: "monitor", icon: "monitoring", label: "Show PC usage", hint: "Off hides it everywhere" },
+            { key: "monitorCpu", icon: "monitoring", label: "Processor", hint: "How busy it is, and its temperature", needs: ["monitor"] },
+            { key: "monitorRam", icon: "monitoring", label: "Memory", needs: ["monitor"] },
+            { key: "monitorDisk", icon: "monitoring", label: "Disk space", hint: "How much is free", needs: ["monitor"] },
+            { key: "monitorNetwork", icon: "wifi", label: "Network speed", hint: "Download and upload", needs: ["monitor"] },
             { key: "monitorBar", icon: "monitor", label: "On the top bar", hint: "Always in view, so the menus leave it out", needs: ["monitor"], style: "bar" },
             { key: "monitorControls", icon: "settings", label: "In quick settings", hint: "The panel with Wi-Fi and volume", offBar: true, needs: ["monitor"] },
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },

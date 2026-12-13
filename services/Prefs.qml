@@ -11,7 +11,10 @@ Scope {
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     // While the bar shows the meters, the panels leave them out.
-    readonly property bool monitorOnBar: style === "bar" && adapter.monitor && adapter.monitorBar
+    // Which of the meters to show, by name.
+    readonly property var shownMeters: ({ cpu: adapter.monitorCpu, ram: adapter.monitorRam, disk: adapter.monitorDisk, net: adapter.monitorNetwork })
+    readonly property bool anyMeter: adapter.monitorCpu || adapter.monitorRam || adapter.monitorDisk || adapter.monitorNetwork
+    readonly property bool monitorOnBar: style === "bar" && adapter.monitor && anyMeter && adapter.monitorBar
 
     // Alt+Tab belongs to KWin, so a choice here is handed to it by a script.
     // "kde" is only applied when picked, to leave System Settings in charge.
@@ -108,6 +111,10 @@ Scope {
             property int skinTone: 0
             property bool pinsAtSide: false
             property bool monitor: true           // main switch for the system meters
+            property bool monitorCpu: true
+            property bool monitorRam: true
+            property bool monitorDisk: true
+            property bool monitorNetwork: true    // download and upload speed beside the meters
             property bool monitorBar: true
             property bool monitorControls: true
             property bool monitorLauncher: true
