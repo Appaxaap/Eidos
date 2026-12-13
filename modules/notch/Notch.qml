@@ -119,7 +119,8 @@ Scope {
         show(page)
     }
     function toggle(next) {
-        if (next === "settings") { show(next); return }
+        if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
+        else if (next === "settings") { show(next); return }
         if (view !== next) { anchorX = -1; panelScreen = null }   // keyboard shortcuts open in the middle, on the main monitor
         show(view === next ? "idle" : next)
         keyboard = view !== "idle"

@@ -45,6 +45,7 @@ FocusScope {
             { t: "switch", key: "slimBars", label: "Slim bar on other monitors" },
             { t: "switch", key: "corners", label: "Round screen corners" },
             { t: "switch", key: "reduceMotion", label: "Reduce motion" },
+            { t: "switch", key: "modernSettings", label: "Modern settings", hint: "On opens settings out of the notch. Off opens a window" },
             { t: "switch", key: "wallpaperAccent", label: "Match colours to your wallpaper", hint: "Off uses the colour set in KDE" },
             { t: "switch", key: "pinsAtSide", label: "Favourite apps beside the app menu" } ] },
         { title: "Show or hide", icon: "apps", rows: [

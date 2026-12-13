@@ -75,6 +75,7 @@ FloatingWindow {
             { key: "barSpread", icon: "monitor", label: "Use the whole width of the bar", hint: "Off puts everything together in the middle", style: "bar" },
             { key: "slimBars", icon: "monitor", label: "Slim bar on other monitors", hint: "Shows the app, date and brightness on a second screen. Off leaves it bare" },
             { key: "corners", icon: "crop", label: "Round screen corners", hint: "Makes the corners of the screen curved" },
+            { key: "modernSettings", icon: "settings", label: "Modern settings", hint: "On opens settings out of the notch. Off opens a window" },
             { key: "reduceMotion", icon: "timer", label: "Reduce motion", hint: "Panels and buttons move the plain, older way" },
             { key: "wallpaperAccent", icon: "brightness_6", label: "Match colours to your wallpaper", hint: "Off uses the colour set in KDE" },
             { key: "pinsAtSide", icon: "keep", label: "Favourite apps beside the app menu", hint: "Off puts them above the list of apps" } ] },

@@ -102,6 +102,7 @@ Scope {
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property bool corners: true
+            property bool modernSettings: false   // settings open out of the notch, not in a window
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
