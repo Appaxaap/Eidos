@@ -57,6 +57,7 @@ Column {
                 readonly property bool today: date.toDateString() === root.now.toDateString()
                 width: root.width / 7
                 height: 33
+                Rise { target: cell; order: Math.floor(cell.index / 7); distance: 6 }
                 Rectangle { anchors.centerIn: parent; width: 28; height: 28; radius: 14; color: theme.colors.accent; visible: cell.today }
                 StyledText {
                     anchors.centerIn: parent
