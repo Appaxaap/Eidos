@@ -89,7 +89,7 @@ if (typeof workspace !== "undefined") {
         if (!s || !s.on) return;
         for (const p of layout(s.tree, area(s))) {
             if (p.w.fullScreen || p.w.minimized) continue;
-            p.w.frameGeometry = Qt.rect(p.r.x, p.r.y, p.r.width, p.r.height);
+            p.w.frameGeometry = { x: p.r.x, y: p.r.y, width: p.r.width, height: p.r.height };
         }
     }
     function leave(w, restore) {
@@ -100,7 +100,7 @@ if (typeof workspace !== "undefined") {
         if (s) { s.tree = remove(s.tree, w); retile(k) }
         const back = home.get(w);
         home.delete(w);
-        if (restore && back && !w.fullScreen) w.frameGeometry = Qt.rect(back.x, back.y, back.width, back.height);
+        if (restore && back && !w.fullScreen) w.frameGeometry = { x: back.x, y: back.y, width: back.width, height: back.height };
     }
     function reconsider(w) {
         const want = wanted(w), now = where.has(w) ? where.get(w) : null;
@@ -131,7 +131,8 @@ if (typeof workspace !== "undefined") {
     workspace.windowRemoved.connect(w => { leave(w, false); floating.delete(w); wired.delete(w) });
 
     registerShortcut("EidosTilingToggle", "Eidos: tile windows on this screen and desktop", "Meta+Alt+T", () => {
-        const output = workspace.activeScreen, desktop = workspace.currentDesktop;
+        const front = workspace.activeWindow;
+        const output = front && front.output && !ours(front) ? front.output : workspace.activeScreen, desktop = workspace.currentDesktop;
         const k = keyOf(output, desktop);
         const s = spaces[k] || (spaces[k] = { on: false, tree: null, output: output, desktop: desktop });
         s.on = !s.on;
