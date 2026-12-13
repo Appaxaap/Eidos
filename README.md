@@ -53,7 +53,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **System tray** with app menus, and **PC usage meters** for processor, memory and disk
 
 ### Everyday tools
-- **App menu** with search, calculator, KDE settings search and four pinned apps
+- **App menu** with search, calculator, KDE settings search and up to eight pinned apps (drag to reorder)
 - **Notifications** with pop-ups, history and a choice of sounds
 - **Media player** with a hover card and seek bar
 - **Clipboard history** and **emoji picker**
@@ -251,7 +251,7 @@ It uses parts of KDE's own lock screen that a Plasma feature update (6.8 to 6.9,
 | `Print Screen` or `Windows + Shift + S` | Screenshot |
 | `Windows + X` | Power menu |
 | `Windows + W` | Overview |
-| `Windows + Alt + 1…4` | Pinned apps |
+| `Windows + Alt + 1…8` | Pinned apps |
 | `Alt + Tab` | Window switcher |
 
 ### Command line
@@ -271,7 +271,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `monitor <screen> <panel>` | open `calendar` or `monitor` (brightness and dimming) on another screen, e.g. `monitor HDMI-A-1 calendar` |
 | `search <text>` | open the app menu with a search typed in |
-| `app1` … `app4` | start a pinned app |
+| `app1` … `app8` | start a pinned app |
 | `style` | cycle notch, island, bar |
 | `close` | close any panel |
 

@@ -97,7 +97,7 @@ FloatingWindow {
     readonly property var shortcuts: [
         ["Windows key", "App menu"], ["Windows + N", "Quick settings"], ["Windows + Shift + N", "These settings"],
         ["Windows + V", "Things you copied"], ["Windows + .", "Emoji"], ["Windows + X", "Shut down, restart, sleep"], ["Windows + W", "Overview"],
-        ["Windows + Alt + 1 to 4", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
+        ["Windows + Alt + 1 to 8", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
     ]
     readonly property var current: pages[page]
     property string query: ""
