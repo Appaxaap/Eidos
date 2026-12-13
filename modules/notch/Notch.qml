@@ -92,6 +92,7 @@ Scope {
         if (next === "wallpaper") Qt.callLater(() => wallpaperPage.item?.reset())
         if (next === "timer") Qt.callLater(() => timerPage.item?.reset())
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
+        if (next === "prefspanel") Qt.callLater(() => prefsPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
         if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
@@ -298,6 +299,7 @@ Scope {
             Qt.callLater(() => launcherPage.item?.setQuery(query))
         }
         function settings(): void { root.toggle("settings") }
+        function settingsNotch(): void { root.toggle("prefspanel") }
         function close(): void { root.show("idle") }
         // Cycle notch, dynamic island and bar, e.g. from a shortcut.
         function style(): void {
@@ -469,7 +471,7 @@ Scope {
         }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-notch"
-        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
             : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
@@ -509,11 +511,12 @@ Scope {
                 : root.mode === "timer" ? timerPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
+                : root.mode === "prefspanel" ? prefsPage.item
                 : root.mode === "monitor" ? monitorPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: 336, power: 404, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
+                calendar: 336, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -646,6 +649,16 @@ Scope {
                     sourceComponent: LauncherView {
                         stats: root.statsService
                         prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: prefsPage
+                    width: 500 - theme.spacing.lg * 2
+                    open: root.mode === "prefspanel"
+                    sourceComponent: SettingsNotchView {
+                        prefs: root.prefsService
+                        notifications: root.notificationService
                         onDismissed: root.show("idle")
                     }
                 }
