@@ -17,6 +17,7 @@ Rectangle {
     radius: theme.radius.sm
     color: hover.hovered ? theme.colors.notchHover : connected ? theme.colors.notchRaised : "transparent"
 
+    Behavior on color { ColorAnimation { duration: theme.animation.fast } }
     HoverHandler { id: hover; onHoveredChanged: if (!hovered) root.confirming = false }
     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.activated() }
 

@@ -16,6 +16,9 @@ Rectangle {
     color: mouse.containsMouse ? theme.colors.notchRaised : theme.colors.card
     border.width: 1
     border.color: theme.colors.border
+    Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+    scale: mouse.pressed ? 0.98 : 1
+    Behavior on scale { NumberAnimation { duration: theme.animation.press; easing.type: Easing.OutCubic } }
 
     MouseArea {
         id: mouse

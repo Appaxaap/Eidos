@@ -14,6 +14,8 @@ Rectangle {
     radius: height / 2
     color: active ? theme.colors.accent : mouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
     Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+    scale: mouse.pressed ? theme.animation.pressScale : mouse.containsMouse ? theme.animation.hoverScale : 1
+    Behavior on scale { NumberAnimation { duration: mouse.pressed ? theme.animation.press : theme.animation.hover; easing.type: Easing.OutBack } }
     Glyph {
         anchors.centerIn: parent
         code: root.code
