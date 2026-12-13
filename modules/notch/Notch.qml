@@ -672,62 +672,42 @@ Scope {
                     }
                 }
                 // These are built when opened and freed after, to save memory.
-                Loader {
+                LazyPage {
                     id: clipboardPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 512 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "clipboard"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "clipboard" || opacity > 0
+                    open: root.mode === "clipboard"
+                    cache: false
                     sourceComponent: ClipboardView {
                         clipboard: root.clipboardService
                         now: root.now
                         onDismissed: root.show("idle")
                     }
                 }
-                Loader {
+                LazyPage {
                     id: emojiPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 440 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "emoji"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "emoji" || opacity > 0
+                    open: root.mode === "emoji"
+                    cache: false
                     sourceComponent: EmojiView {
                         prefs: root.prefsService
                         onDismissed: root.show("idle")
                     }
                 }
-                Loader {
+                LazyPage {
                     id: wallpaperPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 520 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "wallpaper"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "wallpaper" || opacity > 0
+                    open: root.mode === "wallpaper"
+                    cache: false
                     sourceComponent: WallpaperView {
                         prefs: root.prefsService
                         onDismissed: root.show("idle")
                     }
                 }
-                Loader {
+                LazyPage {
                     id: timerPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 400 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "timer"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "timer" || opacity > 0
+                    open: root.mode === "timer"
+                    cache: false
                     sourceComponent: TimerView {
                         keeper: timekeeper
                         onDismissed: root.show("idle")
@@ -739,30 +719,20 @@ Scope {
                     open: root.mode === "monitor"
                     sourceComponent: MonitorView { monitors: monitorService; name: root.monitorName }
                 }
-                Loader {
+                LazyPage {
                     id: calendarPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 336 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "calendar"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "calendar" || opacity > 0
+                    open: root.mode === "calendar"
+                    cache: false
                     sourceComponent: CalendarView {
                         now: root.now
                     }
                 }
-                Loader {
+                LazyPage {
                     id: powerPage
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: theme.spacing.lg
                     width: 404 - theme.spacing.lg * 2
-                    visible: opacity > 0
-                    enabled: root.mode === "power"
-                    opacity: enabled ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
-                    active: root.mode === "power" || opacity > 0
+                    open: root.mode === "power"
+                    cache: false
                     sourceComponent: PowerView {
                         updates: root.updatesService
                         onDismissed: root.show("idle")
