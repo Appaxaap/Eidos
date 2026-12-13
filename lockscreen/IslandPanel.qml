@@ -13,6 +13,7 @@ Item {
     property bool showPassword: false
     property bool expanded: false
     property bool showClock: true
+    property bool clock24: false   // set in Panel.qml by install-lockscreen.sh
     property bool passwordInputVisible: true
     property bool noPasswordUnlock: false
     property string userImage
@@ -62,7 +63,7 @@ Item {
     property date now: new Date()
     Timer { interval: 1000; running: true; repeat: true; onTriggered: panel.now = new Date() }
     // "hh" is only 12-hour when an am/pm marker is part of the same format.
-    readonly property string time: Qt.formatTime(now, "hh:mm ap").split(" ")[0]
+    readonly property string time: Qt.formatTime(now, panel.clock24 ? "HH:mm" : "hh:mm ap").split(" ")[0]
 
     FontLoader { id: clockFont; source: "fonts/GoogleSansFlex.ttf" }
 

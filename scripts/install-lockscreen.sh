@@ -1,6 +1,7 @@
 #!/bin/bash
 # Makes KDE show the Eidos lock screen. Undo with:  install-lockscreen.sh --remove
-#   install-lockscreen.sh [classic|island]   pick a design (Settings does this)
+#   install-lockscreen.sh [classic|island] [true|false]
+#       pick a design, and a 24-hour clock or not (Settings does this)
 #
 # KDE takes the lock screen from its desktop package. A copy of that package in
 # the home folder wins over the system one, so this builds one where only the
@@ -57,8 +58,16 @@ case "$1" in
     *) design=$(cat "$panel" "$pkg/eidos-lockscreen/Panel.qml" 2>/dev/null \
                 | grep -ow 'IslandPanel\|LockPanel' | tail -1) ;;
 esac
+design=${design:-LockPanel}
+case "$2" in
+    true|false) clock24=$2 ;;
+    *) clock24=$(cat "$panel" "$pkg/eidos-lockscreen/Panel.qml" 2>/dev/null | grep -o 'clock24: true' | head -1) ;;
+esac
 write_design() {   # in one step, so a lock can never read half a file
-    printf '%s {}\n' "${design:-LockPanel}" > "$panel.new"
+    case "$clock24" in
+        *true) echo "$design { clock24: true }" ;;
+        *) echo "$design {}" ;;
+    esac > "$panel.new"
     mv "$panel.new" "$panel"
 }
 
@@ -66,8 +75,9 @@ if [ -e "$pkg" ] && [ ! -e "$mark" ]; then
     echo "Not touching $pkg: it is not ours." >&2
     exit 1
 fi
-# Already installed and only the design changes: touch nothing else.
-if { [ "$1" = classic ] || [ "$1" = island ]; } && [ -e "$panel" ] && [ ! -e "$paused" ] && [ ! -L "$pkg/contents/logout" ]; then
+# Already installed and only the design or clock changes: touch nothing else.
+# A copy from before the 24-hour clock would not load with it, so that one is replaced.
+if { [ "$1" = classic ] || [ "$1" = island ]; } && grep -qs clock24 "$pkg/contents/lockscreen/$design.qml" && [ ! -e "$paused" ] && [ ! -L "$pkg/contents/logout" ]; then
     write_design
     exit 0
 fi

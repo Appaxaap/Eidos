@@ -27,8 +27,14 @@ Scope {
     }
     // KDE draws the lock screen from its own copy of ours; a script changes it.
     function applyLockScreen() {
-        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), adapter.lockScreen])
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), adapter.lockScreen, String(values.clock24)])
     }
+    // Keeps the installed lock screen's clock like ours, without changing its design.
+    function matchLockClock() {
+        if (root.installedLock === "" || lockPanel.text().includes("clock24: true") === values.clock24) return
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), root.installedLock, String(values.clock24)])
+    }
+    onTimeFormatChanged: root.matchLockClock()
     function followStyle() {
         if (adapter.altTab !== "kde") applySwitcher()
         if (adapter.overview !== "kde") applyOverview()
@@ -62,8 +68,11 @@ Scope {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
-        onLoaded: root.installedLock = text().indexOf("IslandPanel") >= 0 ? "island"
-            : text().indexOf("LockPanel") >= 0 ? "classic" : ""
+        onLoaded: {
+            root.installedLock = text().indexOf("IslandPanel") >= 0 ? "island"
+                : text().indexOf("LockPanel") >= 0 ? "classic" : ""
+            root.matchLockClock()
+        }
         onLoadFailed: root.installedLock = ""
     }
 
