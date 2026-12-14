@@ -28,7 +28,8 @@ step "qmllint"
 # CI's Arch container; another Qt version can give a slightly different count.
 max_warnings=292
 qmllint=$(command -v qmllint6 || command -v qmllint || echo /usr/lib/qt6/bin/qmllint)
-mapfile -t qmls < <(git ls-files '*.qml')
+# The KWin script cannot be linted: its org.kde.kwin module only exists inside KWin.
+mapfile -t qmls < <(git ls-files '*.qml' ':!:scripts/tiling/main.qml')
 log=$(mktemp)
 "$qmllint" "${qmls[@]}" > "$log" 2>&1 || { cat "$log"; echo "qmllint stopped with an error"; failed=1; }
 count=$(grep -c '^Warning' "$log")
