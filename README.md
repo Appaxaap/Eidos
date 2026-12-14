@@ -186,6 +186,7 @@ KDE Plasma 6 on Wayland.
 | `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
 | `arch-update` | installing updates from the power menu on Arch (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
 
+| [KDE Rounded Corners](https://github.com/matinlotfali/KDE-Rounded-Corners) (AUR: `kwin-effect-rounded-corners-git`) | rounded corners on other apps' windows, so tiled windows match the shell. Build it on your own KWin version; a prebuilt package made for another version will not load |
 NetworkManager, BlueZ and UPower provide Wi-Fi, Bluetooth and battery, as on a normal Plasma install.
 
 > [!NOTE]
