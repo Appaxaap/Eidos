@@ -26,9 +26,7 @@ Scope {
                 return null
             }
             visible: split !== null
-            anchors { left: true; right: true; top: true }
-            margins.top: split ? split.y + split.h / 2 - height / 2 - modelData.y : 0
-            implicitHeight: 72
+            anchors { left: true; right: true; top: true; bottom: true }
             exclusionMode: ExclusionMode.Ignore
             color: "transparent"
             mask: Region { item: pill }
@@ -40,7 +38,7 @@ Scope {
                 readonly property real rest: win.split ? win.split.x + win.split.w / 2 - win.modelData.x - width / 2 : 0
                 width: 14
                 height: 56
-                anchors.verticalCenter: parent.verticalCenter
+                y: win.split ? win.split.y + win.split.h / 2 - win.modelData.y - height / 2 : 0
                 radius: width / 2
                 color: drag.pressed || drag.containsMouse ? theme.colors.accent : theme.colors.outlineVariant
                 border.width: 1

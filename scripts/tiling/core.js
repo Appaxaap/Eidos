@@ -173,13 +173,21 @@ function publish() {
         if (!s.on || s.desktop !== kw.currentDesktop || !s.tree || !s.tree.a || s.tree.a.a || s.tree.b.a) return;
         var r = layout(s.tree, area(s));
         if (r.length !== 2) return;
-        var a = r[0].r, b = r[1].r;
+        var wa = r[0].w, wb = r[1].w;
+        if (wa.minimized || wb.minimized || wa.fullScreen || wb.fullScreen || gone.has(wa) || gone.has(wb)) return;
+        // Where the windows really are, so a pill never outlives its split.
+        var fa = wa.frameGeometry, fb = wb.frameGeometry, a = r[0].r, b = r[1].r;
+        if (Math.abs(fa.x - a.x) > 4 || Math.abs(fb.x - b.x) > 4 || Math.abs(fa.y - a.y) > 4) return;
         list.push(s.tree.dir === "h"
             ? { screen: String(s.output.name), dir: "h", x: a.x + a.width, y: a.y, w: b.x - a.x - a.width, h: a.height, x0: a.x, span: b.x + b.width - a.x, ratio: s.tree.ratio || 0.5 }
             : { screen: String(s.output.name), dir: "v", x: a.x, y: a.y + a.height, w: a.width, h: b.y - a.y - a.height, ratio: s.tree.ratio || 0.5 });
     });
+    beating = list.length > 0;
     notify(JSON.stringify(list));
 }
+// While a pill is up, say so again every second: Eidos drops it if this stops.
+var beating = false;
+function beat() { if (beating) publish() }
 // "screen|ratio": moves the split of that screen on the current desktop.
 function resize(text) {
     var part = String(text).split("|"), ratio = Math.min(0.8, Math.max(0.2, parseFloat(part[1])));

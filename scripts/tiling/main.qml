@@ -22,6 +22,8 @@ Item {
         method: "Splits"
     }
 
+    Timer { interval: 1000; running: true; repeat: true; onTriggered: T.beat() }
+
     Timer {
         id: ticker
         interval: 16

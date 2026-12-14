@@ -35,10 +35,16 @@ Scope {
                 const text = listener.expecting ? line.match(/^\s+string "(.*)"$/) : null
                 if (!text) return
                 listener.expecting = false
+                // Silence means the script is gone or the windows moved away.
+                stale.restart()
+                if (text[1] === root.last) return
+                root.last = text[1]
                 try { root.splits = JSON.parse(text[1]) } catch (e) { root.splits = [] }
             }
         }
     }
+    property string last: ""
+    Timer { id: stale; interval: 3000; onTriggered: { root.last = ""; root.splits = [] } }
     Timer { id: relisten; interval: 2000; onTriggered: listener.resting = false }
     onWantedChanged: if (!wanted) splits = []
 }
