@@ -169,6 +169,8 @@ Scope {
     ActiveApp { id: activeApp; wanted: (prefs.style === "bar" && prefs.values.barSpread) || (prefs.values.slimBars && monitorService.others.length > 0) }
     // Window tiling, off until Meta+Alt+T.
     Tiling {}
+    TilingSplits { id: tilingSplits }
+    SplitHandle { tiling: tilingSplits }
     Notifications { id: notifications; prefs: root.prefsService }
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {

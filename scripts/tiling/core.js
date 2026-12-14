@@ -13,11 +13,11 @@ const leaf = w => ({ w: w });
 function place(node, r, out) {
     if (!node.a) { out.push({ w: node.w, r: r }); return }
     if (node.dir === "h") {
-        const aw = Math.round((r.width - GAP) / 2);
+        const aw = Math.round((r.width - GAP) * (node.ratio || 0.5));
         place(node.a, { x: r.x, y: r.y, width: aw, height: r.height }, out);
         place(node.b, { x: r.x + aw + GAP, y: r.y, width: r.width - aw - GAP, height: r.height }, out);
     } else {
-        const ah = Math.round((r.height - GAP) / 2);
+        const ah = Math.round((r.height - GAP) * (node.ratio || 0.5));
         place(node.a, { x: r.x, y: r.y, width: r.width, height: ah }, out);
         place(node.b, { x: r.x, y: r.y + ah + GAP, width: r.width, height: r.height - ah - GAP }, out);
     }
@@ -160,6 +160,37 @@ function retile(k) {
         if (p.w.fullScreen || p.w.minimized) return;
         glide(p.w, p.r);
     });
+    publish();
+}
+// Eidos draws a pill handle in the gap of every two-window split on this
+// desktop. It is told where they are, and answers with resize().
+var notify = function () {};
+function setNotify(fn) { notify = fn }
+function publish() {
+    var list = [];
+    Object.keys(spaces).forEach(function (k) {
+        var s = spaces[k];
+        if (!s.on || s.desktop !== kw.currentDesktop || !s.tree || !s.tree.a || s.tree.a.a || s.tree.b.a) return;
+        var r = layout(s.tree, area(s));
+        if (r.length !== 2) return;
+        var a = r[0].r, b = r[1].r;
+        list.push(s.tree.dir === "h"
+            ? { screen: String(s.output.name), dir: "h", x: a.x + a.width, y: a.y, w: b.x - a.x - a.width, h: a.height, x0: a.x, span: b.x + b.width - a.x, ratio: s.tree.ratio || 0.5 }
+            : { screen: String(s.output.name), dir: "v", x: a.x, y: a.y + a.height, w: a.width, h: b.y - a.y - a.height, ratio: s.tree.ratio || 0.5 });
+    });
+    notify(JSON.stringify(list));
+}
+// "screen|ratio": moves the split of that screen on the current desktop.
+function resize(text) {
+    var part = String(text).split("|"), ratio = Math.min(0.8, Math.max(0.2, parseFloat(part[1])));
+    if (!(ratio > 0)) return;
+    Object.keys(spaces).forEach(function (k) {
+        var s = spaces[k];
+        if (s.on && s.desktop === kw.currentDesktop && String(s.output.name) === part[0] && s.tree && s.tree.a) {
+            s.tree.ratio = ratio;
+            retile(k);
+        }
+    });
 }
 function leave(w, restore) {
     var k = where.get(w);
@@ -200,6 +231,7 @@ function start() {
     kw.windowAdded.connect(function (w) { wire(w); reconsider(w) });
     kw.windowRemoved.connect(function (w) { gone.add(w); glides.delete(w); leave(w, false); floating.delete(w); wired.delete(w); fill() });
     kw.stackingOrder.forEach(wire);
+    kw.currentDesktopChanged.connect(publish);
 }
 function toggle() {
     var front = kw.activeWindow;
@@ -214,6 +246,7 @@ function toggle() {
         Array.from(where.keys()).forEach(function (w) { if (where.get(w) === k) leave(w, true) });
         s.tree = null;
     }
+    publish();
 }
 function floatFront() {
     var w = kw.activeWindow;
