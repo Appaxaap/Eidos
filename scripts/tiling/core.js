@@ -73,6 +73,7 @@ var spaces = {};        // "screen|desktop" -> { on, tree, output, desktop }
 var where = new Map();  // window -> its space key
 var home = new Map();   // window -> where it was before tiling
 var floating = new Set();
+var gone = new Set();    // closed windows: KWin can still list them for a moment
 var wired = new Set();
 var glides = new Map(); // window -> { from, to, t0 }
 var settings = { reduced: false };
@@ -85,9 +86,26 @@ function tileable(w) {
         && !w.onAllDesktops && w.desktops.length === 1 && !!w.output;
 }
 function wanted(w) {
-    if (!tileable(w)) return null;
+    if (gone.has(w) || !tileable(w)) return null;
     var k = keyOf(w.output, w.desktops[0]);
-    return spaces[k] && spaces[k].on ? k : null;
+    if (!spaces[k] || !spaces[k].on) return null;
+    // Two windows to a screen: the rest stay floating until there is room.
+    return where.get(w) === k || count(k) < MAX_TILES ? k : null;
+}
+var MAX_TILES = 2;
+function count(k) {
+    var n = 0;
+    where.forEach(function (v) { if (v === k) n++ });
+    return n;
+}
+// Room has opened up: the window that was in front takes it.
+function fill() {
+    Object.keys(spaces).forEach(function (k) {
+        if (!spaces[k].on) return;
+        kw.stackingOrder.slice().reverse().forEach(function (w) {
+            if (!where.has(w) && wanted(w) === k) reconsider(w);
+        });
+    });
 }
 function area(s) { return kw.clientArea(MAXIMIZE_AREA, s.output, s.desktop) }
 function box(r) { return { x: r.x, y: r.y, width: r.width, height: r.height } }
@@ -100,10 +118,20 @@ function spring(t) {
     return 1 - Math.exp(-DAMPING * w0 * t) * (Math.cos(wd * t) + DAMPING / s * Math.sin(wd * t));
 }
 function put(w, r) {
+    var g = w.frameGeometry;
+    if (!g) return;   // the window is already gone
+    if (g.x === Math.round(r.x) && g.y === Math.round(r.y) && g.width === Math.round(r.width) && g.height === Math.round(r.height)) return;
     w.frameGeometry = { x: Math.round(r.x), y: Math.round(r.y), width: Math.round(r.width), height: Math.round(r.height) };
 }
+// Only the position glides. A window that is resized on every frame makes its
+// app redraw each time and jitters, so the size changes once, at the start.
 function glide(w, to) {
+    if (!w.frameGeometry) { glides.delete(w); return }
     var from = box(w.frameGeometry);
+    if (from.width !== to.width || from.height !== to.height) {
+        from.width = to.width; from.height = to.height;
+        if (!settings.reduced) put(w, from);
+    }
     if (settings.reduced || (from.x === to.x && from.y === to.y && from.width === to.width && from.height === to.height)) {
         glides.delete(w);
         put(w, to);
@@ -117,8 +145,7 @@ function tick() {
         var t = (Date.now() - g.t0) / 1000;
         if (t >= TOTAL) { glides.delete(w); put(w, g.to); return }
         var e = spring(t), f = g.from, o = g.to;
-        put(w, { x: f.x + (o.x - f.x) * e, y: f.y + (o.y - f.y) * e,
-                 width: f.width + (o.width - f.width) * e, height: f.height + (o.height - f.height) * e });
+        put(w, { x: f.x + (o.x - f.x) * e, y: f.y + (o.y - f.y) * e, width: o.width, height: o.height });
     });
     if (glides.size === 0) clock(false);
 }
@@ -145,6 +172,7 @@ function leave(w, restore) {
     if (restore && back && !w.fullScreen) glide(w, back);
 }
 function reconsider(w) {
+    if (gone.has(w)) return;
     var want = wanted(w), now = where.has(w) ? where.get(w) : null;
     if (now === want) return;
     if (now !== null) leave(w, false);
@@ -158,7 +186,7 @@ function reconsider(w) {
 function wire(w) {
     if (wired.has(w)) return;
     wired.add(w);
-    var again = function () { reconsider(w) };
+    var again = function () { reconsider(w); fill() };
     w.minimizedChanged.connect(again);
     w.fullScreenChanged.connect(again);
     w.desktopsChanged.connect(again);
@@ -170,7 +198,7 @@ function wire(w) {
 function init(ws) { kw = ws }
 function start() {
     kw.windowAdded.connect(function (w) { wire(w); reconsider(w) });
-    kw.windowRemoved.connect(function (w) { glides.delete(w); leave(w, false); floating.delete(w); wired.delete(w) });
+    kw.windowRemoved.connect(function (w) { gone.add(w); glides.delete(w); leave(w, false); floating.delete(w); wired.delete(w); fill() });
     kw.stackingOrder.forEach(wire);
 }
 function toggle() {
@@ -181,7 +209,7 @@ function toggle() {
     s.on = !s.on;
     if (s.on) {
         s.tree = null;
-        kw.stackingOrder.filter(function (w) { return wanted(w) === k }).forEach(reconsider);
+        kw.stackingOrder.slice().reverse().forEach(function (w) { if (wanted(w) === k) reconsider(w) });
     } else {
         Array.from(where.keys()).forEach(function (w) { if (where.get(w) === k) leave(w, true) });
         s.tree = null;
@@ -191,5 +219,5 @@ function floatFront() {
     var w = kw.activeWindow;
     if (!w || ours(w)) return;
     if (floating.has(w)) { floating.delete(w); reconsider(w) }
-    else { floating.add(w); leave(w, true) }
+    else { floating.add(w); leave(w, true); fill() }
 }
