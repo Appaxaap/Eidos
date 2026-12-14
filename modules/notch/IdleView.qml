@@ -23,10 +23,10 @@ Item {
     required property var workspaces
     required property var prefs
     required property var microphone
-    // The spread-out bar uses this in pieces: "media" in the middle, "timer" beside the clock, "status"
-    // (microphone and notifications) on the right. Empty means everything.
+    // The spread-out bar uses this in pieces: "media" in the middle, "timer" beside the clock, "mic"
+    // (the microphone pill) beside it, "status" (waiting notifications) on the right. Empty means everything.
     property string part: ""
-    readonly property bool showMedia: part !== "status" && part !== "timer" && prefs.values.media && player !== null
+    readonly property bool showMedia: part !== "status" && part !== "timer" && part !== "mic" && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
@@ -56,7 +56,7 @@ Item {
 
         // An app is using the microphone: click the name to go to it.
         Rectangle {
-            visible: root.part !== "media" && root.part !== "timer" && root.microphone.indicate
+            visible: (root.part === "" || root.part === "mic") && root.microphone.indicate
             anchors.verticalCenter: parent.verticalCenter
             width: micRow.width + 4
             height: 26

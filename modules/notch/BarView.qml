@@ -187,6 +187,16 @@ Item {
             keeper: root.keeper
             onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
         }
+        // An app is using the microphone, in the middle where it is seen.
+        IdleView {
+            part: "mic"
+            visible: !empty
+            width: implicitWidth
+            height: parent.height
+            prefs: root.prefs
+            workspaces: root.workspaces
+            microphone: root.microphone
+        }
     }
 
     Row {
@@ -196,7 +206,7 @@ Item {
         height: parent.height
         spacing: theme.spacing.xs
 
-        // Microphone in use and waiting notifications.
+        // Waiting notifications.
         IdleView {
             part: "status"
             visible: !empty   // otherwise it leaves a gap before the icons
