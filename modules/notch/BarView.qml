@@ -229,20 +229,23 @@ Item {
             onClicked: root.open(page, this)
         }
         Status {
+            visible: root.prefs.values.barWifi
             code: Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
             page: "wifi"
         }
         Status {
+            visible: root.prefs.values.barBluetooth
             code: root.adapter && root.adapter.enabled ? "bluetooth" : "bluetooth_disabled"
             page: "bluetooth"
         }
         Status {
+            visible: root.prefs.values.barSound
             code: root.audio.icon
             page: "sound"
         }
         Rectangle {
             id: charge
-            visible: !!(root.battery && root.battery.isLaptopBattery)
+            visible: root.prefs.values.barBattery && !!(root.battery && root.battery.isLaptopBattery)
             anchors.verticalCenter: parent.verticalCenter
             width: chargeText.width + theme.spacing.md
             height: 28

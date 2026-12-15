@@ -97,6 +97,10 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property bool barWifi: true           // bar: status icons on the right, each on its own
+            property bool barBluetooth: true
+            property bool barSound: true
+            property bool barBattery: true
             property bool quickWifi: true         // quick settings buttons, each on its own
             property bool quickBluetooth: true
             property bool quickFocus: true
