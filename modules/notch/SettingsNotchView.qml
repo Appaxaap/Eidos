@@ -57,15 +57,8 @@ FocusScope {
             { t: "switch", key: "workspaces", label: "Desktop dots" },
             { t: "switch", key: "notifications", label: "Notifications" },
             { t: "switch", key: "notificationsAside", label: "Notifications beside quick settings", needs: ["notifications"] },
-            { t: "preview", style: "bar" },
-            { t: "switch", key: "barWifi", label: "Wi-Fi icon", style: "bar" },
-            { t: "switch", key: "barBluetooth", label: "Bluetooth icon", style: "bar" },
-            { t: "switch", key: "barSound", label: "Sound icon", style: "bar" },
-            { t: "switch", key: "barBattery", label: "Battery", style: "bar" },
-            { t: "switch", key: "quickWifi", label: "Wi-Fi button in quick settings" },
-            { t: "switch", key: "quickBluetooth", label: "Bluetooth button in quick settings" },
-            { t: "switch", key: "quickFocus", label: "Focus button in quick settings" },
-            { t: "switch", key: "quickNight", label: "Night light button in quick settings" } ] },
+            { t: "preview", style: "bar" }
+            ] },
         { title: "PC usage", icon: "monitoring", rows: [
             { t: "switch", key: "monitor", label: "Show PC usage", hint: "Off hides it everywhere" },
             { t: "switch", key: "monitorCpu", label: "Processor", needs: ["monitor"] },
