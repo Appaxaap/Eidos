@@ -87,7 +87,11 @@ FloatingWindow {
             { key: "clock24", icon: "schedule", label: "24-hour clock", hint: "Shows 14:30 instead of 2:30 PM", needs: ["clock"] },
             { key: "workspaces", icon: "apps", label: "Desktop dots", hint: "One dot for each virtual desktop. Click to switch" },
             { key: "notifications", icon: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
-            { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] } ] },
+            { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] },
+            { key: "quickWifi", icon: "wifi", label: "Wi-Fi button in quick settings", hint: "Off hides it from the quick settings panel" },
+            { key: "quickBluetooth", icon: "bluetooth", label: "Bluetooth button in quick settings", hint: "Off hides it from the quick settings panel" },
+            { key: "quickFocus", icon: "do_not_disturb_on", label: "Focus button in quick settings", hint: "Off hides it from the quick settings panel" },
+            { key: "quickNight", icon: "bedtime", label: "Night light button in quick settings", hint: "Off hides it from the quick settings panel" } ] },
         { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are, and how fast your network is.", options: [
             { key: "monitor", icon: "monitoring", label: "Show PC usage", hint: "Off hides it everywhere" },
             { key: "monitorCpu", icon: "monitoring", label: "Processor", hint: "How busy it is, and its temperature", needs: ["monitor"] },

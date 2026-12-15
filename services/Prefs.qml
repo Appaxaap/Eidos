@@ -97,6 +97,10 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property bool quickWifi: true         // quick settings buttons, each on its own
+            property bool quickBluetooth: true
+            property bool quickFocus: true
+            property bool quickNight: true
             property bool notificationsAside: true  // quick settings: own column, or underneath
             property bool focus: false
             property bool wallpaperAccent: true

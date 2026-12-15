@@ -144,14 +144,17 @@ Item {
                 spacing: theme.spacing.sm
                 Rectangle {
                     width: parent.width
-                    height: 108
+                    visible: root.prefs.values.quickWifi || root.prefs.values.quickBluetooth
+                    height: links.height + theme.spacing.sm
                     radius: theme.radius.lg
                     color: theme.colors.notchRaised
                     Column {
+                        id: links
                         x: theme.spacing.sm; y: theme.spacing.sm
                         width: parent.width - x * 2
                         spacing: theme.spacing.sm
                         Link {
+                            visible: root.prefs.values.quickWifi
                             width: parent.width
                             active: Networking.wifiEnabled
                             code: Networking.wifiEnabled ? "wifi" : "wifi_off"
@@ -160,6 +163,7 @@ Item {
                                 onOpened: root.detail = "wifi"
                         }
                         Link {
+                            visible: root.prefs.values.quickBluetooth
                             width: parent.width
                             active: !!(root.adapter && root.adapter.enabled)
                             code: active ? "bluetooth" : "bluetooth_disabled"
@@ -170,17 +174,22 @@ Item {
                     }
                 }
                 Row {
+                    id: chips
+                    readonly property int count: (root.prefs.values.quickFocus ? 1 : 0) + (root.prefs.values.quickNight ? 1 : 0)
+                    visible: count > 0
                     width: parent.width
                     spacing: theme.spacing.sm
                     Chip {
-                        width: (switches.width - parent.spacing) / 2
+                        visible: root.prefs.values.quickFocus
+                        width: (switches.width - (chips.count - 1) * parent.spacing) / chips.count
                         code: "do_not_disturb_on"
                         title: "Focus"
                         active: root.prefs.values.focus
                         onToggled: root.prefs.values.focus = !root.prefs.values.focus
                     }
                     Chip {
-                        width: (switches.width - parent.spacing) / 2
+                        visible: root.prefs.values.quickNight
+                        width: (switches.width - (chips.count - 1) * parent.spacing) / chips.count
                         code: "bedtime"
                         title: "Night"
                         active: root.nightEnabled && !root.nightInhibited
@@ -191,7 +200,7 @@ Item {
             TallSlider {
                 id: display
                 visible: root.brightness.available
-                height: switches.height
+                height: Math.max(switches.height, 108)
                 code: "brightness_6"
                 value: root.brightness.value
                 onMoved: value => root.brightness.setBrightness(value)
@@ -199,7 +208,7 @@ Item {
             }
             TallSlider {
                 id: sound
-                height: switches.height
+                height: Math.max(switches.height, 108)
                 code: root.audio.icon
                 value: root.audio.volume
                 dimmed: root.audio.muted
