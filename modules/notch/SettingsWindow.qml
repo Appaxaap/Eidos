@@ -760,6 +760,13 @@ FloatingWindow {
                     }
                 }
 
+                BarPreview {
+                    visible: window.prefs.style === "bar" && window.shownOptions.some(o => o.key === "barWifi")
+                    width: parent.width
+                    height: implicitHeight
+                    prefs: window.prefs
+                }
+
                 Rectangle {
                     visible: window.shownOptions.length > 0
                     width: parent.width

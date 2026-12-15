@@ -57,6 +57,7 @@ FocusScope {
             { t: "switch", key: "workspaces", label: "Desktop dots" },
             { t: "switch", key: "notifications", label: "Notifications" },
             { t: "switch", key: "notificationsAside", label: "Notifications beside quick settings", needs: ["notifications"] },
+            { t: "preview", style: "bar" },
             { t: "switch", key: "barWifi", label: "Wi-Fi icon", style: "bar" },
             { t: "switch", key: "barBluetooth", label: "Bluetooth icon", style: "bar" },
             { t: "switch", key: "barSound", label: "Sound icon", style: "bar" },
@@ -129,7 +130,7 @@ FocusScope {
         const q = query.trim().toLowerCase()
         if (q === "") return []
         return categories.reduce((all, c) => all.concat(c.rows.map(r => Object.assign({ from: c.title }, r))), [])
-            .filter(r => visibleRow(r) && r.t !== "background" && (r.label + " " + (r.hint || "") + " " + r.from).toLowerCase().includes(q))
+            .filter(r => visibleRow(r) && r.t !== "background" && r.t !== "preview" && (r.label + " " + (r.hint || "") + " " + r.from).toLowerCase().includes(q))
     }
     readonly property var shown: searching ? results : category >= 0 ? categories[category].rows.filter(visibleRow) : []
 
@@ -283,12 +284,13 @@ FocusScope {
                         Item {
                             id: rowBox
                             width: parent.width
-                            height: swL.active ? swL.height : chL.active ? chL.height : sdL.active ? sdL.height : bgL.active ? bgL.height : txL.height
+                            height: swL.active ? swL.height : chL.active ? chL.height : sdL.active ? sdL.height : bgL.active ? bgL.height : pvL.active ? pvL.height : txL.height
                             Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             Loader { id: swL; width: parent.width; active: row.modelData.t === "switch"; sourceComponent: Component { SwitchRow { r: row.modelData } } }
                             Loader { id: chL; width: parent.width; active: row.modelData.t === "choice"; sourceComponent: Component { ChoiceRow { r: row.modelData } } }
                             Loader { id: sdL; width: parent.width; active: row.modelData.t === "sound"; sourceComponent: Component { SoundRow { r: row.modelData } } }
                             Loader { id: bgL; width: parent.width; active: row.modelData.t === "background"; sourceComponent: Component { BackgroundRow {} } }
+                            Loader { id: pvL; width: parent.width; active: row.modelData.t === "preview"; sourceComponent: Component { BarPreview { prefs: root.prefs } } }
                             Loader { id: txL; width: parent.width; active: row.modelData.t === "text"; sourceComponent: Component { TextRow { r: row.modelData } } }
                         }
                     }
