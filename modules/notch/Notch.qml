@@ -159,6 +159,7 @@ Scope {
     }
     Binding { target: Accent; property: "fromWallpaper"; value: prefs.values.wallpaperAccent }
     Binding { target: Accent; property: "background"; value: prefs.values.background === "wallpaper" ? Accent.darkTint : prefs.values.background }
+    Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
     Microphone { id: microphone }

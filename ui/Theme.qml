@@ -4,16 +4,16 @@ import "."
 QtObject {
     component Colors: QtObject {
         readonly property color background: "#090B0C"
-        readonly property color notch: Accent.background
+        readonly property color notch: Qt.rgba(Accent.background.r, Accent.background.g, Accent.background.b, 1 - Accent.backgroundTransparency)
         readonly property color notchRaised: lift("#17171B")
         readonly property color notchHover: lift("#25252B")
-        readonly property color surface: "#66111416"
-        readonly property color elevatedSurface: "#661A1D1F"
-        readonly property color surfaceContainer: "#6616191B"
-        readonly property color surfaceContainerHigh: "#66222629"
-        readonly property color primaryContainer: "#6625292B"
+        readonly property color surface: fade("#66111416")
+        readonly property color elevatedSurface: fade("#661A1D1F")
+        readonly property color surfaceContainer: fade("#6616191B")
+        readonly property color surfaceContainerHigh: fade("#66222629")
+        readonly property color primaryContainer: fade("#6625292B")
         readonly property color primaryContainerText: "#F1F3F4"
-        readonly property color secondaryContainer: "#66202426"
+        readonly property color secondaryContainer: fade("#66202426")
         readonly property color secondaryContainerText: "#E2E5E7"
         readonly property color card: lift("#0E0E11")
         readonly property color border: lift("#1E1E23")
@@ -29,7 +29,10 @@ QtObject {
         // Shades are given as they look on black: added to a dark background, taken from a light one.
         function lift(shade: color): color {
             const way = light ? -1 : 1
-            return Qt.rgba(notch.r + way * shade.r, notch.g + way * shade.g, notch.b + way * shade.b, 1)
+            return Qt.rgba(notch.r + way * shade.r, notch.g + way * shade.g, notch.b + way * shade.b, 1 - Accent.backgroundTransparency)
+        }
+        function fade(value: color): color {
+            return Qt.rgba(value.r, value.g, value.b, value.a * (1 - Accent.backgroundTransparency))
         }
     }
 

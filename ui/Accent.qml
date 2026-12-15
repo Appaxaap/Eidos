@@ -12,6 +12,7 @@ Singleton {
     property color systemColor: "#3DAEE9"
     // What the bar and panels are drawn on. Theme picks shades and text that read on it.
     property color background: "#000000"
+    property real backgroundTransparency: 0
     readonly property color darkTint: Qt.hsla(Math.max(0, color.hslHue), Math.min(color.hslSaturation, 0.45), 0.1, 1)
     property url wallpaper: ""
     readonly property color wallpaperColor: pick(quantizer.colors)

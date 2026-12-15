@@ -515,7 +515,7 @@ FocusScope {
         }
     component BackgroundRow: Rectangle {
             id: bg
-            height: 96; radius: 14
+            height: 154; radius: 14
             color: theme.colors.card
             StyledText { x: 16; y: 12; text: "Background colour"; color: theme.colors.primaryText; font.pixelSize: theme.typography.status }
             Row {
@@ -543,6 +543,7 @@ FocusScope {
                     }
                 }
             }
+            TransparencySlider { x: 12; y: 94; width: parent.width - 24; prefs: root.prefs }
         }
     component TextRow: Rectangle {
             id: tx

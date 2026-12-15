@@ -1,6 +1,7 @@
 module Eidos.Ui.Components
 FloatingSurface 1.0 FloatingSurface.qml
 BarPreview 1.0 BarPreview.qml
+TransparencySlider 1.0 TransparencySlider.qml
 Glyph 1.0 Glyph.qml
 IconButton 1.0 IconButton.qml
 LevelBar 1.0 LevelBar.qml
