@@ -91,7 +91,7 @@ FloatingWindow {
             { key: "barWifi", icon: "wifi", label: "Wi-Fi icon", hint: "Shown on the right of the bar", style: "bar" },
             { key: "barBluetooth", icon: "bluetooth", label: "Bluetooth icon", hint: "Shown on the right of the bar", style: "bar" },
             { key: "barSound", icon: "volume_up", label: "Sound icon", hint: "Shown on the right of the bar", style: "bar" },
-            { key: "barBattery", icon: "battery_full", label: "Battery percentage", hint: "Shown on the right of the bar", style: "bar" },
+            { key: "barBattery", icon: "battery_full", label: "Battery", hint: "Shown on the right of the bar", style: "bar" },
             { key: "quickWifi", icon: "wifi", label: "Wi-Fi button in quick settings", hint: "Off hides it from the quick settings panel" },
             { key: "quickBluetooth", icon: "bluetooth", label: "Bluetooth button in quick settings", hint: "Off hides it from the quick settings panel" },
             { key: "quickFocus", icon: "do_not_disturb_on", label: "Focus button in quick settings", hint: "Off hides it from the quick settings panel" },

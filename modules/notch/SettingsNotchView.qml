@@ -60,7 +60,7 @@ FocusScope {
             { t: "switch", key: "barWifi", label: "Wi-Fi icon", style: "bar" },
             { t: "switch", key: "barBluetooth", label: "Bluetooth icon", style: "bar" },
             { t: "switch", key: "barSound", label: "Sound icon", style: "bar" },
-            { t: "switch", key: "barBattery", label: "Battery percentage", style: "bar" },
+            { t: "switch", key: "barBattery", label: "Battery", style: "bar" },
             { t: "switch", key: "quickWifi", label: "Wi-Fi button in quick settings" },
             { t: "switch", key: "quickBluetooth", label: "Bluetooth button in quick settings" },
             { t: "switch", key: "quickFocus", label: "Focus button in quick settings" },
