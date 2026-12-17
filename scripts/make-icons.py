@@ -16,7 +16,7 @@ logout lunch_dining mic mic_off monitoring mood mouse music_note network_wifi_1_
 network_wifi_2_bar network_wifi_3_bar notes notifications notifications_off pause pets
 play_arrow power_settings_new restart_alt schedule search settings signal_wifi_0_bar
 signal_wifi_4_bar skip_next skip_previous smartphone speaker sports_esports sports_soccer
-volume_off volume_up waving_hand wifi wifi_off battery_full battery_charging person lock_open
+volume_off volume_up waving_hand wifi wifi_off lan battery_full battery_charging person lock_open
 crop window monitor record copy save edit timer fingerprint switch_user snowflake visibility eco
 content_paste memory balanced turbo folder wallpaper wb_sunny cloud rainy thunderstorm foggy partly_cloudy_day location_on add remove
 """.split()
@@ -32,7 +32,7 @@ directions_car=directions-bus
 
 def full(name):
     name = OTHER.get(name, name.replace("_", "-"))
-    return name if name.endswith("-rounded") or name == "battery-android-full" else name + "-rounded"
+    return name if name.endswith("-rounded") or name in ("battery-android-full", "lan") else name + "-rounded"
 
 
 ICONS = {name: full(name) for name in NAMES}

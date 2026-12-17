@@ -10,6 +10,7 @@ import "../../services"
 Column {
     id: root
     readonly property var device: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var cables: Networking.devices.values.filter(d => d.type === DeviceType.Wired && (d.connected || d.state === ConnectionState.Connecting))
     // Network of the latest connection attempt, and the one awaiting a password.
     property var target: null
     property var passwordFor: null
@@ -88,6 +89,18 @@ Column {
         checked: Networking.wifiEnabled
         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         onBack: root.back()
+    }
+
+    Repeater {
+        model: root.cables
+        DeviceRow {
+            required property var modelData
+            width: root.width
+            code: "lan"
+            title: "Ethernet"
+            connected: modelData.connected
+            subtitle: (modelData.connected ? "Connected · " : "Connecting… · ") + modelData.name
+        }
     }
 
     // Problems that are not about the password being typed.

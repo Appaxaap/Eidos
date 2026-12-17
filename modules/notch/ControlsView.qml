@@ -21,6 +21,7 @@ Item {
     property date now: new Date()
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var wired: Networking.devices.values.find(d => d.type === DeviceType.Wired && d.connected) ?? null
     readonly property var network: wifi ? wifi.networks.values.find(n => n.connected) ?? null : null
     readonly property var connectedDevice: adapter ? adapter.devices.values.find(d => d.connected) ?? null : null
     readonly property var battery: UPower.displayDevice
@@ -156,10 +157,10 @@ Item {
                         Link {
                             visible: root.prefs.values.quickWifi
                             width: parent.width
-                            active: Networking.wifiEnabled
-                            code: Networking.wifiEnabled ? "wifi" : "wifi_off"
-                            title: "Wi-Fi"
-                            subtitle: !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
+                            active: Networking.wifiEnabled || !!root.wired
+                            code: root.wired ? "lan" : Networking.wifiEnabled ? "wifi" : "wifi_off"
+                            title: root.wired ? "Ethernet" : "Wi-Fi"
+                            subtitle: root.wired ? "Connected" : !Networking.wifiEnabled ? "Off" : root.network ? root.network.name : "Not connected"
                                 onOpened: root.detail = "wifi"
                         }
                         Link {
