@@ -9,8 +9,9 @@ import "../../services"
 
 Column {
     id: root
-    readonly property var device: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
-    readonly property var cables: Networking.devices.values.filter(d => d.type === DeviceType.Wired && (d.connected || d.state === ConnectionState.Connecting))
+    readonly property var devices: Networking.devices.values
+    readonly property var device: devices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var cables: devices.filter(d => d.type === DeviceType.Wired && (d.connected || d.state === ConnectionState.Connecting))
     // Network of the latest connection attempt, and the one awaiting a password.
     property var target: null
     property var passwordFor: null
