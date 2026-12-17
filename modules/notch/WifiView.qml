@@ -55,6 +55,10 @@ Column {
             root.back()
         }
     }
+    function openSettings() {
+        Launch.run(["kcmshell6", "kcm_networkmanagement"])
+        root.dismissed()
+    }
     function askPassword(network) {
         entered = ""
         passwordFor = network
@@ -86,7 +90,7 @@ Column {
         width: parent.width
         title: "Wi-Fi"
         settable: true
-        onSettingsRequested: { Launch.run(["kcmshell6", "kcm_networkmanagement"]); root.dismissed() }
+        onSettingsRequested: root.openSettings()
         checked: Networking.wifiEnabled
         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         onBack: root.back()
@@ -101,6 +105,7 @@ Column {
             title: "Ethernet"
             connected: modelData.connected
             subtitle: (modelData.connected ? "Connected · " : "Connecting… · ") + modelData.name
+            onActivated: root.openSettings()
         }
     }
 
