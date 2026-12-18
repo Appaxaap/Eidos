@@ -7,15 +7,19 @@ repo="$(git rev-parse --show-toplevel)"
 
 branch="$(git symbolic-ref --short -q HEAD)"
 remote="$(git config "branch.$branch.remote")"
-web="$(git remote get-url "${remote:-origin}" | sed -nE 's#^(https://([^@/]*@)?|ssh://git@|git@)github\.com[:/]([^/]+/[^/]+)$#https://github.com/\3#p')"
+# Only accept a GitHub owner/repository path with URL-safe characters. The
+# remote is repository-controlled, and its contents go into a terminal OSC.
+web="$(git remote get-url "${remote:-origin}" | sed -nE 's#^(https://([^@/]*@)?|ssh://git@|git@)github\.com[:/]([[:alnum:]_.-]+/[[:alnum:]_.-]+)(\.git)?$#https://github.com/\3#p')"
 web="${web%.git}"
 
 # Names and messages come from the repository: keep their control codes out.
 clean() { printf '%s' "$1" | tr -d '\000-\037\177'; }
 encode() { local s="${1//%/%25}"; s="${s//#/%23}"; printf '%s' "${s//\?/%3F}"; }
 link() { # url text
+    local url
+    url="$(clean "$1")"
     # shellcheck disable=SC1003 # \e\\ is the escape sequence terminator, not a quote
-    if [ -n "$web" ]; then printf '\e]8;;%s\e\\%s\e]8;;\e\\' "$1" "$2"; else printf '%s' "$2"; fi
+    if [ -n "$web" ]; then printf '\e]8;;%s\e\\%s\e]8;;\e\\' "$url" "$2"; else printf '%s' "$2"; fi
 }
 colour() { printf '\e[%sm%s' "$1" "$2"; }
 pill() { printf '\e[38;2;42;43;51m\e[48;2;42;43;51m%s\e[0m\e[38;2;42;43;51m\e[0m' "$1"; }
