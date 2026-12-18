@@ -414,7 +414,7 @@ Scope {
                     mark = Qt.rect(Math.min(start.x, end.x), Math.min(start.y, end.y), Math.abs(end.x - start.x), Math.abs(end.y - start.y))
                 }
                 onReleased: {
-                    if (mark.width >= 4 && mark.height >= 4) root.blurs = root.blurs.concat([mark])
+                    if (mark.width >= 4 && mark.height >= 4) root.blurs = root.blurs.concat([Qt.rect(mark.x, mark.y, mark.width, mark.height)])  // a copy: `mark` alone stays tied to the box being dragged
                     mark = Qt.rect(0, 0, 0, 0)
                 }
                 Rectangle {
