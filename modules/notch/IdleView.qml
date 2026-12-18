@@ -26,11 +26,12 @@ Item {
     // The spread-out bar uses this in pieces: "media" in the middle, "timer" beside the clock, "mic"
     // (the microphone pill) beside it, "status" (waiting notifications) on the right. Empty means everything.
     property string part: ""
+    readonly property bool showPrivacy: (part === "" || part === "mic") && prefs.values.privacyDots
     readonly property bool showMedia: part !== "status" && part !== "timer" && part !== "mic" && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -46,6 +47,31 @@ Item {
         iconSize: 15
         color: hovered ? theme.colors.notchHover : "transparent"
         anchors.verticalCenter: parent.verticalCenter
+    }
+
+    // A coloured dot and the app's name. Click to go to the app.
+    component PrivacyPill: Rectangle {
+        id: pill
+        property string app: ""
+        property string what: ""
+        property color tint
+        readonly property bool hovered: pillHover.hovered
+        visible: root.showPrivacy && app !== ""
+        anchors.verticalCenter: parent.verticalCenter
+        width: pillRow.width + 18
+        height: 26
+        radius: 13
+        color: Qt.alpha(tint, hovered ? 0.34 : 0.22)
+        HoverHandler { id: pillHover }
+        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.raise(pill.app, pill.app) }
+        Row {
+            id: pillRow
+            anchors.centerIn: parent
+            spacing: 6
+            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: pill.tint }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 90); elide: Text.ElideRight; textFormat: Text.PlainText; text: pill.app; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: pill.what; color: pill.tint; font.pixelSize: theme.typography.caption }
+        }
     }
 
     Row {
@@ -92,6 +118,9 @@ Item {
                 }
             }
         }
+
+        PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
+        PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
 
         // A timer is counting down: a ring around its icon and the time left.
         // A stopwatch: the time so far, and a ring that fills once a minute.

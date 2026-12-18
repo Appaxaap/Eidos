@@ -6,6 +6,8 @@ import Quickshell.Services.Pipewire
 // a call, nor whether it rings or has ended: some apps keep the mic afterwards.
 Item {
     id: root
+    // The camera and screen sharing, kept here so every view that has this has both.
+    readonly property Privacy privacy: Privacy {}
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream)
     // Skips volume meters, desktop-audio capture and Bluetooth's own stream.
     readonly property var capture: streams.find(n => n.properties["media.class"] === "Stream/Input/Audio"
@@ -43,11 +45,12 @@ Item {
         microphone.audio.muted = !muted
     }
     // Brings the app's window forward, using KWin's window search.
-    function open() {
+    function open() { raise(title, app) }
+    function raise(first, second) {
         Quickshell.execDetached(["sh", "-c",
             'find() { busctl --user call org.kde.KWin /WindowsRunner org.kde.krunner1 Match s "$1" | grep -o \'"[0-9]*_{[^}]*}"\' | head -n1 | tr -d \'"\'; }; '
             + 'id=$(find "$1"); [ -n "$id" ] || id=$(find "$2"); '
             + '[ -n "$id" ] && busctl --user call org.kde.KWin /WindowsRunner org.kde.krunner1 Run ss "$id" ""',
-            "sh", title, app])
+            "sh", first, second])
     }
 }

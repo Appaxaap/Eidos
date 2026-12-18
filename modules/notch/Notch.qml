@@ -175,7 +175,7 @@ Scope {
     Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
-    Microphone { id: microphone }
+    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots }
     Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }

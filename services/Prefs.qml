@@ -92,6 +92,7 @@ Scope {
             property bool media: true
             property bool mediaTitle: true
             property bool mediaButtons: true
+            property bool privacyDots: true
             property bool clock: true
             property bool clock24: false
             property bool workspaces: true
