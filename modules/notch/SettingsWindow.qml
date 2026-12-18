@@ -12,6 +12,7 @@ FloatingWindow {
     required property var prefs
     required property var notifications
     property var weather: null
+    property var meetings: null
     signal dismissed()
     readonly property bool focused: stage.Window.active
     property int page: 0
@@ -115,6 +116,7 @@ FloatingWindow {
         { title: "Weather", icon: "partly_cloudy_day", about: "The temperature in the Home card. Only the city name is sent, to Open-Meteo. Nothing is sent while this is off.", cityKey: "weatherCity", options: [
             { key: "weather", icon: "partly_cloudy_day", label: "Show the weather", hint: "In the Home card, beside the clock" },
             { key: "weatherFahrenheit", icon: "partly_cloudy_day", label: "Use Fahrenheit", hint: "Off shows Celsius" } ] },
+        { title: "Calendar", icon: "calendar_month", about: "Shows the next meeting 10 minutes before it starts, with a Join button. Paste the private iCal address of your calendar, or the path of an .ics file. It is read from where it points and nothing else is sent.", cityKey: "calendarLink", textIcon: "link", textHint: "https://…/basic.ics", secret: true, options: [] },
         { title: "Clipboard", icon: "content_paste", about: "The things you copied, shown with Windows + V. Kept for a day, pinned ones until you unpin them. Passwords from password managers are never kept.", options: [
             { key: "clipboardMemory", icon: "memory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out. Switching moves what is there now" } ] },
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
@@ -892,26 +894,32 @@ FloatingWindow {
                         color: theme.colors.notchRaised
                         border.width: city.activeFocus ? 1 : 0
                         border.color: theme.colors.accent
-                        Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: "location_on"; size: 18; color: theme.colors.secondaryText }
+                        Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: window.current.textIcon || "location_on"; size: 18; color: theme.colors.secondaryText }
                         TextInput {
                             id: city
                             x: 38; width: parent.width - 52
                             anchors.verticalCenter: parent.verticalCenter
                             clip: true
-                            text: window.prefs.values.weatherCity
+                            readonly property string key: window.current.cityKey || "weatherCity"
+                            onKeyChanged: text = window.prefs.values[key]
+                            Component.onCompleted: text = window.prefs.values[key]
+                            echoMode: window.current.secret && !activeFocus ? TextInput.Password : TextInput.Normal
                             color: theme.colors.primaryText
                             font.pixelSize: theme.typography.status
                             font.family: Fonts.text
                             selectionColor: theme.colors.accent
-                            onTextEdited: window.prefs.values.weatherCity = text
+                            onTextEdited: window.prefs.values[key] = text
                             Keys.onEscapePressed: window.dismissed()
-                            StyledText { visible: city.text === "" && !city.activeFocus; text: "Your city, for example Berlin"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
+                            StyledText { visible: city.text === "" && !city.activeFocus; text: window.current.textHint || "Your city, for example Berlin"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
                         }
                     }
                     StyledText {
                         id: cityNote
                         x: theme.spacing.md + 6; y: 56
-                        text: !window.weather || !window.prefs.values.weather || window.prefs.values.weatherCity.trim() === "" ? ""
+                        text: city.key === "calendarLink" ? (!window.meetings || window.prefs.values.calendarLink.trim() === "" ? ""
+                                : window.meetings.problem !== "" ? window.meetings.problem
+                                : window.meetings.read ? "Calendar read. Meetings in the next day: " + window.meetings.events.length : "Looking…")
+                            : !window.weather || !window.prefs.values.weather || window.prefs.values.weatherCity.trim() === "" ? ""
                             : window.weather.problem !== "" ? window.weather.problem
                             : window.weather.ready ? "Found " + window.weather.place + ", " + window.weather.degrees + window.weather.unit : "Looking…"
                         color: theme.colors.secondaryText

@@ -92,6 +92,8 @@ FocusScope {
             { t: "switch", key: "weather", label: "Show the weather", hint: "Only the city name is sent, to Open-Meteo" },
             { t: "switch", key: "weatherFahrenheit", label: "Use Fahrenheit" },
             { t: "text", key: "weatherCity", label: "City" } ] },
+        { title: "Calendar", icon: "calendar_month", rows: [
+            { t: "text", key: "calendarLink", label: "Link", secret: true } ] },
         { title: "Clipboard", icon: "content_paste", rows: [
             { t: "switch", key: "clipboardMemory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out" } ] },
         { title: "Password box", icon: "lock", rows: [
@@ -115,6 +117,7 @@ FocusScope {
         case "Screenshots": return v.screenshotTool === "kde" ? "Spectacle" : "Eidos"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse": return v.autohide ? "Hides when idle" : "Always visible"
+        case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
         case "Weather": return v.weather ? (v.weatherCity || "No city yet") : "Off"
         case "Clipboard": return v.clipboardMemory ? "Memory only" : "Saved"
         case "Password box": return v.polkitBox ? "Eidos" : "KDE's"
@@ -568,6 +571,7 @@ FocusScope {
                 font.pixelSize: theme.typography.status
                 font.family: Fonts.text
                 selectionColor: theme.colors.accent
+                echoMode: tx.r.secret && !activeFocus ? TextInput.Password : TextInput.Normal
                 onTextEdited: root.v[tx.r.key] = text
             }
         }

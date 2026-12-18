@@ -9,7 +9,7 @@ Add a name to NAMES and run this again when a new icon is needed.
 import json, pathlib, re, urllib.request
 
 NAMES = """
-apps arrow_back arrow_forward arrow_upward bedtime bluetooth bluetooth_disabled brightness_6
+apps arrow_back arrow_forward arrow_upward bedtime bluetooth bluetooth_disabled brightness_6 calendar_month
 check chevron_left chevron_right close content_paste_search delete delete_sweep directions_car
 do_not_disturb_on download draft emoji_symbols flag headphones keep keyboard lightbulb link lock
 logout lunch_dining mic mic_off monitoring mood mouse music_note network_wifi_1_bar

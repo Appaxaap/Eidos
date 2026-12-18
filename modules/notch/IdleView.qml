@@ -28,11 +28,12 @@ Item {
     property string part: ""
     readonly property bool showPrivacy: (part === "" || part === "mic") && prefs.values.privacyDots
     readonly property var job: (part === "" || part === "mic") && prefs.values.liveActivities ? microphone.activity.current : null
+    readonly property var meeting: part === "" || part === "mic" ? microphone.meetings.current : null
     readonly property bool showMedia: part !== "status" && part !== "timer" && part !== "mic" && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || meetingHover.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -122,6 +123,36 @@ Item {
 
         PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
         PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
+
+        // A meeting about to start.
+        Rectangle {
+            visible: root.meeting !== null
+            anchors.verticalCenter: parent.verticalCenter
+            width: meetingRow.width + 14
+            height: 26
+            radius: 13
+            color: Qt.alpha("#ff9f0a", 0.22)
+            HoverHandler { id: meetingHover }
+            Row {
+                id: meetingRow
+                x: 9
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 6
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 130); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.meeting ? root.meeting.title : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.meetings.when; color: "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                Rectangle {
+                    visible: root.meeting !== null && root.meeting.link !== ""
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: joinText.implicitWidth + 16
+                    height: 20
+                    radius: 10
+                    color: "#30d158"
+                    StyledText { id: joinText; anchors.centerIn: parent; text: "Join"; color: "#06210d"; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.meetings.join() }
+                }
+                IconButton { anchors.verticalCenter: parent.verticalCenter; width: 20; height: 20; code: "close"; iconSize: 12; onClicked: root.microphone.meetings.dismiss() }
+            }
+        }
 
         // Background work. A finished one can be clicked away.
         Rectangle {

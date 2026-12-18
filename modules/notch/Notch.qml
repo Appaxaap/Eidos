@@ -167,6 +167,7 @@ Scope {
             prefs: root.preferences
             notifications: root.notificationService
             weather: weatherData
+            meetings: root.microphoneService.meetings
             onDismissed: root.settingsOpen = false
         }
     }
@@ -175,7 +176,7 @@ Scope {
     Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
-    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities }
+    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink }
     Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }

@@ -234,6 +234,10 @@ A command that runs longer than 8 seconds shows in the notch, then "Done" or "Fa
 source ~/.config/quickshell/eidos/terminal/eidos-activity.zsh
 ```
 
+### Meeting countdown
+
+Paste your calendar's private iCal address (or the path of an `.ics` file) in Settings, Calendar. Ten minutes before a meeting the notch shows its name, with a Join button for Meet, Zoom, Teams, Webex and Jitsi links. The address is a secret: anyone who has it can read your calendar.
+
 ### Lock screen (separate, optional)
 
 ```bash
