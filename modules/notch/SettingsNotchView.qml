@@ -12,6 +12,7 @@ FocusScope {
     id: root
     required property var prefs
     required property var notifications
+    property bool panelOpen: false
     signal dismissed()
     property int category: -1
     property string query: ""
@@ -172,15 +173,20 @@ FocusScope {
                 Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutBack } }
                 Behavior on color { ColorAnimation { duration: 140 } }
                 opacity: 0
-                function enter() { tileIn.restart() }
+                property bool entranceStarted: false
+                function enter() { entranceStarted = true; tileIn.restart() }
                 SequentialAnimation {
                     id: tileIn
-                    running: true
                     PropertyAction { target: tile; property: "opacity"; value: 0 }
                     PauseAnimation { duration: 30 + tile.index * 28 }
                     NumberAnimation { target: tile; property: "opacity"; to: 1; duration: 240; easing.type: Easing.OutCubic }
                 }
-                Connections { target: root; function onHomeShownChanged() { if (root.homeShown) tile.enter() } }
+                Component.onCompleted: if (root.panelOpen && !tile.entranceStarted) tile.enter()
+                Connections {
+                    target: root
+                    function onPanelOpenChanged() { if (root.panelOpen && !tile.entranceStarted) tile.enter() }
+                    function onHomeShownChanged() { if (root.homeShown) tile.enter() }
+                }
                 Column {
                     anchors.centerIn: parent
                     spacing: 4

@@ -8,6 +8,7 @@ Loader {
     id: page
     property bool open: false
     property bool warm: false
+    property bool prewarm: false
     property bool cache: true       // false frees it as soon as it has faded
     property real settle: 0         // 0 away, 1 in place
     anchors.horizontalCenter: parent.horizontalCenter
@@ -15,7 +16,7 @@ Loader {
     visible: settle > 0
     enabled: open
     opacity: Motion.reduced ? settle : Math.min(1, settle * 1.4)
-    active: open || (cache && warm) || settle > 0
+    active: open || (cache && warm) || prewarm || settle > 0
     transform: [
         Scale { origin.x: page.width / 2; origin.y: 0; xScale: Motion.reduced ? 1 : 0.92 + 0.08 * page.settle; yScale: xScale },
         Translate { y: Motion.reduced ? 0 : (1 - page.settle) * 22 }

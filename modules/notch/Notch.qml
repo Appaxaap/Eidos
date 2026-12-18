@@ -66,6 +66,19 @@ Scope {
         settingsOpen = false
         if (!front) Qt.callLater(() => settingsOpen = true)
     }
+    // Build the settings page while idle so opening it does not build the UI too.
+    Timer {
+        id: settingsPrewarm
+        interval: 5000
+        repeat: true
+        running: true
+        onTriggered: {
+            if (root.mode === "idle") {
+                prefsPage.prewarm = true
+                stop()
+            }
+        }
+    }
     Timer {
         id: giveBack
         interval: 150   // after the shell lets go; a program just started takes the focus later
@@ -665,6 +678,7 @@ Scope {
                     sourceComponent: SettingsNotchView {
                         prefs: root.prefsService
                         notifications: root.notificationService
+                        panelOpen: root.mode === "prefspanel"
                         onDismissed: root.show("idle")
                     }
                 }
