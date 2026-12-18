@@ -17,7 +17,7 @@ network_wifi_2_bar network_wifi_3_bar notes notifications notifications_off paus
 play_arrow power_settings_new restart_alt schedule search settings signal_wifi_0_bar
 signal_wifi_4_bar skip_next skip_previous smartphone speaker sports_esports sports_soccer
 volume_off volume_up waving_hand wifi wifi_off lan battery_full battery_charging person lock_open
-crop window monitor record copy save edit timer fingerprint switch_user snowflake visibility eco
+crop window monitor record copy save edit timer fingerprint switch_user snowflake visibility eco blur_on
 content_paste memory balanced turbo folder wallpaper wb_sunny cloud rainy thunderstorm foggy partly_cloudy_day location_on add remove
 """.split()
 

@@ -21,6 +21,8 @@ Scope {
     property string windowShot: ""        // the active window on its own
     property string taking: "screen"      // what the running capture is for
     property int count: 0
+    property bool blurring: false         // dragging marks areas to blur
+    property var blurs: []                // those areas, in screen points
     property int serial: 0                // a new name each time, so nothing is cached
     readonly property bool picked: selection.width >= 8 && selection.height >= 8
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
@@ -54,6 +56,8 @@ Scope {
         wait.stop()
         step = "off"
         selection = Qt.rect(0, 0, 0, 0)
+        blurring = false
+        blurs = []
         mode = "area"
         const old = [screenShot, windowShot].filter(path => path !== "")
         if (old.length) Quickshell.execDetached(["rm", "-f"].concat(old))
@@ -62,6 +66,8 @@ Scope {
     // The overlay hides first, and needs a moment to leave the screen.
     function capture(what) {
         taking = what
+        blurring = false
+        blurs = []
         step = "capturing"
         wait.restart()
     }
@@ -215,7 +221,7 @@ Scope {
                 const path = root.folder + "eidos-shot-" + Date.now() + ".png"
                 // A window is written out again too: its own file goes when this closes.
                 const whole = root.mode === "window"
-                const target = whole ? single : cut
+                const target = whole ? windowBox : cut
                 target.grabToImage(result => {
                     if (result.saveToFile(path)) done(path)
                     else root.say("Screenshot failed", "Could not write the picture", "dialog-error")
@@ -236,12 +242,33 @@ Scope {
                     source: frozen.source
                     cache: false
                 }
+                Repeater {
+                    model: root.mode === "window" ? [] : root.blurs
+                    Blurred {
+                        required property rect modelData
+                        from: frozen
+                        area: modelData
+                        x: area.x - window.sel.x
+                        y: area.y - window.sel.y
+                    }
+                }
             }
             Image {
                 id: frozen
                 anchors.fill: parent
                 source: root.screenShot ? "file://" + root.screenShot : ""
                 cache: false
+            }
+
+            Repeater {
+                model: root.mode === "window" ? [] : root.blurs
+                Blurred {
+                    required property rect modelData
+                    from: frozen
+                    area: modelData
+                    x: area.x
+                    y: area.y
+                }
             }
 
             // Everything outside the selection is dimmed.
@@ -253,20 +280,34 @@ Scope {
             Shade { visible: window.framed; x: window.sel.x + window.sel.width; y: window.sel.y; width: parent.width - x; height: window.sel.height }
 
             // The window picture, in the middle at its own size or smaller.
-            Image {
-                id: single
+            Item {
+                id: windowBox
                 visible: root.mode === "window"
-                source: root.mode === "window" ? "file://" + root.windowShot : ""
-                cache: false
-                readonly property real fit: Math.min(1, (window.width - 160) / Math.max(1, sourceSize.width), (window.height - 220) / Math.max(1, sourceSize.height))
-                width: sourceSize.width * fit
-                height: sourceSize.height * fit
+                width: single.sourceSize.width * single.fit
+                height: single.sourceSize.height * single.fit
                 x: Math.round((window.width - width) / 2)
                 y: Math.round((window.height - height) / 2)
                 // Where it lands is known only once the picture and the overlay both have a size.
                 readonly property rect frame: Qt.rect(x, y, Math.round(width), Math.round(height))
-                onFrameChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
-                onStatusChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
+                onFrameChanged: if (root.mode === "window" && single.status === Image.Ready) root.selection = frame
+                Image {
+                    id: single
+                    anchors.fill: parent
+                    source: root.mode === "window" ? "file://" + root.windowShot : ""
+                    cache: false
+                    readonly property real fit: Math.min(1, (window.width - 160) / Math.max(1, sourceSize.width), (window.height - 220) / Math.max(1, sourceSize.height))
+                    onStatusChanged: if (root.mode === "window" && status === Image.Ready) root.selection = windowBox.frame
+                }
+                Repeater {
+                    model: root.mode === "window" ? root.blurs : []
+                    Blurred {
+                        required property rect modelData
+                        from: single
+                        area: Qt.rect(modelData.x - windowBox.x, modelData.y - windowBox.y, modelData.width, modelData.height)
+                        x: area.x
+                        y: area.y
+                    }
+                }
             }
 
             MouseArea {
@@ -349,6 +390,41 @@ Scope {
                 }
             }
 
+            // Drag to blur, right click a blurred part to take it away.
+            MouseArea {
+                id: paint
+                anchors.fill: parent
+                visible: root.blurring && root.picked
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                cursorShape: Qt.CrossCursor
+                property point start
+                property rect mark: Qt.rect(0, 0, 0, 0)
+                function within(x, y) {
+                    const s = window.sel
+                    return Qt.point(Math.max(s.x, Math.min(s.x + s.width, x)), Math.max(s.y, Math.min(s.y + s.height, y)))
+                }
+                onPressed: event => {
+                    if (event.button === Qt.RightButton)
+                        root.blurs = root.blurs.filter(r => event.x < r.x || event.y < r.y || event.x > r.x + r.width || event.y > r.y + r.height)
+                    else start = within(event.x, event.y)
+                }
+                onPositionChanged: event => {
+                    if (!(pressedButtons & Qt.LeftButton)) return
+                    const end = within(event.x, event.y)
+                    mark = Qt.rect(Math.min(start.x, end.x), Math.min(start.y, end.y), Math.abs(end.x - start.x), Math.abs(end.y - start.y))
+                }
+                onReleased: {
+                    if (mark.width >= 4 && mark.height >= 4) root.blurs = root.blurs.concat([mark])
+                    mark = Qt.rect(0, 0, 0, 0)
+                }
+                Rectangle {
+                    x: paint.mark.x; y: paint.mark.y; width: paint.mark.width; height: paint.mark.height
+                    color: "#40ffffff"
+                    border.width: 1
+                    border.color: "white"
+                }
+            }
+
             // What to capture.
             Rectangle {
                 id: modes
@@ -383,7 +459,7 @@ Scope {
                 }
             }
             Rectangle {
-                visible: modes.visible && (modes.hint !== "" || !root.picked)
+                visible: modes.visible && (modes.hint !== "" || !root.picked || root.blurring)
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: modes.y + modes.height + 8
                 width: hintText.width + 24; height: 28; radius: 14
@@ -391,7 +467,8 @@ Scope {
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
-                    text: modes.hint || "Drag to choose an area  ·  Esc to cancel"
+                    text: modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
+                        : "Drag to choose an area  ·  Esc to cancel")
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.caption
                 }
@@ -400,7 +477,7 @@ Scope {
             // What to do with it: right under the selection, or inside it when
             // there is no room below.
             Rectangle {
-                visible: root.picked && !drag.pressed
+                visible: root.picked && !drag.pressed && !paint.pressed
                 x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
                 y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
                     : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
@@ -412,6 +489,7 @@ Scope {
                     anchors.centerIn: parent
                     spacing: 6
                     Action { code: "copy"; label: "Copy"; primary: true; onClicked: root.keep("copy") }
+                    Action { code: "blur_on"; label: "Blur"; primary: root.blurring; onClicked: root.blurring = !root.blurring }
                     Action { code: "notes"; label: "Text"; onClicked: root.keep("text") }
                     Action { code: "save"; label: "Save"; onClicked: root.keep("save") }
                     Action { code: "edit"; label: "Edit"; onClicked: root.keep("edit") }
@@ -427,11 +505,26 @@ Scope {
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
                     else if (control && event.key === Qt.Key_S) root.keep("save")
                     else if (control && event.key === Qt.Key_T) root.keep("text")
+                    else if (control && event.key === Qt.Key_Z) root.blurs = root.blurs.slice(0, -1)
+                    else if (event.key === Qt.Key_B) root.blurring = !root.blurring
                     else return
                     event.accepted = true
                 }
             }
         }
+    }
+
+    // A part of a picture made unreadable: only one point in every 14 survives,
+    // smoothed, so it looks blurred and the text can't be recovered.
+    component Blurred: ShaderEffectSource {
+        required property Item from
+        required property rect area
+        width: area.width
+        height: area.height
+        sourceItem: from
+        sourceRect: area
+        textureSize: Qt.size(Math.max(1, Math.round(area.width / 14)), Math.max(1, Math.round(area.height / 14)))
+        smooth: true
     }
 
     component Action: Rectangle {
