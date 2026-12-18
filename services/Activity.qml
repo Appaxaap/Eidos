@@ -71,8 +71,8 @@ Item {
     Process {
         id: look
         command: ["sh", "-c", 'd=$(xdg-user-dir DOWNLOAD 2>/dev/null); d=${d:-$HOME/Downloads}
-            find "$d" -maxdepth 1 -type f -mmin -1 \\( -name "*.part" -o -name "*.crdownload" \\) -printf "part\\t%s\\t%f\\n" 2>/dev/null
-            find "$d" -maxdepth 1 -type f -cmin -0.2 ! -name "*.part" ! -name "*.crdownload" -printf "new\\t%s\\t%f\\n" 2>/dev/null
+            find "$d" -maxdepth 2 -type f -mmin -1 \\( -name "*.part" -o -name "*.crdownload" \\) -printf "part\\t%s\\t%f\\n" 2>/dev/null
+            find "$d" -maxdepth 2 -type f -cmin -0.2 ! -name "*.part" ! -name "*.crdownload" -printf "new\\t%s\\t%f\\n" 2>/dev/null
             [ -e /var/lib/pacman/db.lck ] && printf "lock\\t0\\tpacman\\n"; true']
         stdout: StdioCollector { onStreamFinished: root.read(text) }
     }
