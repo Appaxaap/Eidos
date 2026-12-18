@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell.Widgets
 import "../../ui"
 import "../../ui/components"
@@ -13,6 +14,52 @@ Item {
     readonly property real progress: timed ? Math.max(0, Math.min(1, player.position / length)) : 0
     implicitHeight: column.implicitHeight
     Theme { id: theme }
+
+    // Reuse the cover as a soft, darkened backdrop for the player card.
+    ClippingRectangle {
+        id: backdrop
+        x: -theme.spacing.sm
+        y: -theme.spacing.sm
+        width: parent.width + theme.spacing.sm * 2
+        height: parent.height + theme.spacing.sm * 2
+        radius: theme.radius.xl
+        color: theme.colors.notchRaised
+
+        Image {
+            id: backdropArtwork
+            anchors.fill: parent
+            source: root.player ? root.player.trackArtUrl : ""
+            sourceSize: Qt.size(720, 480)
+            fillMode: Image.PreserveAspectCrop
+            asynchronous: true
+            visible: false
+        }
+        MultiEffect {
+            anchors.fill: parent
+            source: backdropArtwork
+            visible: backdropArtwork.status === Image.Ready
+            blurEnabled: true
+            blur: 0.42
+            blurMax: 36
+            blurMultiplier: 1.0
+            autoPaddingEnabled: false
+        }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: "#48070B10" }
+                GradientStop { position: 0.58; color: "#60070B10" }
+                GradientStop { position: 1.0; color: "#80070B10" }
+            }
+        }
+        Rectangle {
+            anchors.fill: parent
+            radius: backdrop.radius
+            color: "transparent"
+            border.width: 1
+            border.color: Qt.rgba(theme.colors.border.r, theme.colors.border.g, theme.colors.border.b, 0.5)
+        }
+    }
 
     // Players do not announce the passing of time; ask while the card shows and
     // something plays. Paused, the position stands still.
@@ -44,25 +91,16 @@ Item {
                 width: 80; height: 80
                 radius: theme.radius.sm
                 color: theme.colors.notchRaised
-                scale: artMouse.pressed ? theme.animation.pressScale : artMouse.containsMouse ? theme.animation.hoverScale : 1
-                Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
                 Glyph { anchors.centerIn: parent; code: "music_note"; size: 30 }
                 Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
-                MouseArea {
-                    id: artMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.player && root.player.canRaise) root.player.raise()
-                }
             }
             Column {
                 width: parent.width - art.width - parent.spacing
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 2
-                StyledText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.trackTitle || root.player.identity : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.Bold }
+                StyledText { width: parent.width; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.trackTitle || root.player.identity : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.bodyLarge; font.weight: Font.Bold }
                 StyledText { visible: text !== ""; width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.trackArtist || "" : ""; color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
-                StyledText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.identity : ""; color: theme.colors.accent; font.pixelSize: theme.typography.caption }
+                StyledText { width: parent.width; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.player ? root.player.identity : ""; color: theme.colors.accent; font.pixelSize: theme.typography.label }
             }
         }
 
