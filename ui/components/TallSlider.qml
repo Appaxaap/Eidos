@@ -16,7 +16,7 @@ Rectangle {
     // The fill never gets shorter than this, so the icon always sits on it.
     readonly property int foot: 66
     // Text and icons on the fill, which is dark on a light background.
-    readonly property color ink: theme.colors.light ? theme.colors.notch : theme.colors.background
+    readonly property color ink: theme.colors.light ? Qt.alpha(theme.colors.notch, 1) : theme.colors.background
     readonly property real filled: foot + (height - foot) * Math.max(0, Math.min(1, value))
     width: 62
     radius: 22

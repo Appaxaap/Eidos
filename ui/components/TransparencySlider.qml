@@ -34,13 +34,13 @@ Item {
         radius: 2
         color: theme.colors.outlineVariant
         Rectangle {
-            width: parent.width * root.value / 0.8
+            width: parent.width * root.value
             height: parent.height
             radius: parent.radius
             color: theme.colors.accent
         }
         Rectangle {
-            x: parent.width * root.value / 0.8 - width / 2
+            x: parent.width * root.value - width / 2
             anchors.verticalCenter: parent.verticalCenter
             width: 14
             height: 14
@@ -59,7 +59,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         function setValue(mouseX) {
             const amount = Math.max(0, Math.min(1, mouseX / width))
-            root.prefs.values.backgroundTransparency = Math.round(amount * 80) / 100
+            root.prefs.values.backgroundTransparency = Math.round(amount * 100) / 100
         }
         onPressed: mouse => setValue(mouse.x)
         onPositionChanged: mouse => { if (pressed) setValue(mouse.x) }

@@ -57,7 +57,7 @@ Scope {
                     spacing: 4
                     Repeater {
                         model: 3
-                        Rectangle { width: 4; height: 4; radius: 2; color: theme.colors.notch; opacity: 0.7 }
+                        Rectangle { width: 4; height: 4; radius: 2; color: Qt.alpha(theme.colors.notch, 1); opacity: 0.7 }
                     }
                 }
 
