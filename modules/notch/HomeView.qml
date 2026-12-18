@@ -49,6 +49,7 @@ Item {
     // The timer: a small button, which shows what is left while one runs.
     Rectangle {
         id: timerButton
+        z: 1
         readonly property bool busy: root.keeper !== null && root.keeper.busy
         x: 140
         y: 14
