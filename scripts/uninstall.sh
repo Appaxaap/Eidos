@@ -76,7 +76,7 @@ fi
 
 # The accent colours Eidos gave Ghostty. A line in Ghostty's own config still
 # points at this file, but it is marked optional, so Ghostty ignores a missing one.
-rm -f "$config/ghostty/eidos-colors"
+rm -f "$config/ghostty/eidos-colors" "$config/fish/conf.d/eidos-activity.fish"
 
 if [ -e "$config/fontconfig/conf.d/99-eidos-emoji.conf" ]; then
     rm -f "$config/fontconfig/conf.d/99-eidos-emoji.conf"

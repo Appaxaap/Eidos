@@ -27,11 +27,12 @@ Item {
     // (the microphone pill) beside it, "status" (waiting notifications) on the right. Empty means everything.
     property string part: ""
     readonly property bool showPrivacy: (part === "" || part === "mic") && prefs.values.privacyDots
+    readonly property var job: (part === "" || part === "mic") && prefs.values.liveActivities ? microphone.activity.current : null
     readonly property bool showMedia: part !== "status" && part !== "timer" && part !== "mic" && prefs.values.media && player !== null
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || timerHover.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -121,6 +122,53 @@ Item {
 
         PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
         PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
+
+        // Background work. A finished one can be clicked away.
+        Rectangle {
+            id: jobPill
+            readonly property color tint: !root.job || root.job.state === "running" ? "#0a84ff" : root.job.state === "done" ? "#30d158" : "#ff453a"
+            visible: root.job !== null
+            anchors.verticalCenter: parent.verticalCenter
+            width: jobRow.width + 18
+            height: 26
+            radius: 13
+            color: Qt.alpha(tint, jobHover.hovered ? 0.34 : 0.22)
+            HoverHandler { id: jobHover }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.activity.drop(root.job.key) }
+            Row {
+                id: jobRow
+                anchors.centerIn: parent
+                spacing: 6
+                Rectangle {
+                    id: jobDot
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7; height: 7; radius: 3.5
+                    color: jobPill.tint
+                    SequentialAnimation on opacity {
+                        running: root.job !== null && root.job.state === "running" && !Motion.reduced
+                        loops: Animation.Infinite
+                        onRunningChanged: if (!running) jobDot.opacity = 1
+                        NumberAnimation { to: 0.25; duration: 700 }
+                        NumberAnimation { to: 1; duration: 700 }
+                    }
+                }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 120); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: root.job ? root.job.name : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: jobPill.tint
+                    font.pixelSize: theme.typography.caption
+                    text: {
+                        const job = root.job
+                        if (!job) return ""
+                        if (job.state !== "running") return job.state === "done" ? "Done" : "Failed"
+                        if (job.detail !== "") return job.detail
+                        const s = Math.max(0, Math.floor((root.microphone.activity.now - job.since) / 1000))
+                        return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                    }
+                }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; visible: root.microphone.activity.shown.length > 1; text: "+" + (root.microphone.activity.shown.length - 1); color: theme.colors.primaryText; font.pixelSize: theme.typography.caption }
+            }
+        }
 
         // A timer is counting down: a ring around its icon and the time left.
         // A stopwatch: the time so far, and a ring that fills once a minute.

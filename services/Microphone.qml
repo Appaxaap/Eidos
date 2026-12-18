@@ -8,6 +8,8 @@ Item {
     id: root
     // The camera and screen sharing, kept here so every view that has this has both.
     readonly property Privacy privacy: Privacy {}
+    // Background work, kept here for the same reason.
+    readonly property Activity activity: Activity {}
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream)
     // Skips volume meters, desktop-audio capture and Bluetooth's own stream.
     readonly property var capture: streams.find(n => n.properties["media.class"] === "Stream/Input/Audio"

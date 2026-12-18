@@ -57,6 +57,7 @@ FocusScope {
             { t: "switch", key: "clock24", label: "24-hour clock", hint: "Shows 14:30 instead of 2:30 PM", needs: ["clock"] },
             { t: "switch", key: "workspaces", label: "Desktop dots" },
             { t: "switch", key: "notifications", label: "Notifications" },
+            { t: "switch", key: "liveActivities", label: "Downloads and long commands", hint: "Progress, then Done or Failed" },
             { t: "switch", key: "privacyDots", label: "Camera and screen sharing dots", hint: "Shows which app is using them" },
             { t: "switch", key: "notificationsAside", label: "Notifications beside quick settings", needs: ["notifications"] },
             { t: "preview", style: "bar" }

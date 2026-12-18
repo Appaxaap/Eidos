@@ -175,7 +175,7 @@ Scope {
     Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
-    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots }
+    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities }
     Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
@@ -308,6 +308,9 @@ Scope {
         function app7(): void { root.openPinned(6) }
         function app8(): void { root.openPinned(7) }
         function appmenu(): void { if (activeApp.app) root.toggle("app") }
+        // Sent by the shell hook in terminal/ when a command starts and ends.
+        function jobStart(id: string, command: string): void { microphone.activity.start(id, command) }
+        function jobEnd(id: string, status: int): void { microphone.activity.end(id, status) }
         function wifi(): void { root.toggle("wifi") }
         function bluetooth(): void { root.toggle("bluetooth") }
         function battery(): void { root.toggle("battery") }

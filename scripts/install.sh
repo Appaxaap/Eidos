@@ -13,10 +13,10 @@ bash "$source/scripts/check-requirements.sh"
 mkdir -p "$target" "$units"
 # --remove-destination replaces each file with a new one instead of writing into
 # it, so a running Eidos keeps reading its old files (fonts, images) safely.
-cp -R --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen} "$target"/
+cp -R --remove-destination "$source"/{shell.qml,modules,services,ui,scripts,sounds,lockscreen,terminal} "$target"/
 # Files taken out of the project are taken out of the installed copy too, so an
 # old file cannot be loaded by mistake.
-for dir in modules services ui scripts sounds lockscreen; do
+for dir in modules services ui scripts sounds lockscreen terminal; do
     (cd "$target/$dir" && find . -type f) | while IFS= read -r file; do
         [ -e "$source/$dir/$file" ] || rm -f "$target/$dir/$file"
     done
@@ -31,6 +31,14 @@ else
 fi
 # Left over from the old name, Aither, and from the old way of starting at login.
 rm -f "$autostart/eidos-shell.desktop" "$autostart/aither-shell.desktop" "${XDG_CONFIG_HOME:-$HOME/.config}/fontconfig/conf.d/99-aither-emoji.conf"
+
+# Long commands show in the notch. fish reads this folder by itself; for zsh see
+# terminal/eidos-activity.zsh. Undo: delete the file.
+if command -v fish >/dev/null; then
+    hooks="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d"
+    mkdir -p "$hooks"
+    cp "$source/terminal/eidos-activity.fish" "$hooks/eidos-activity.fish"
+fi
 
 # Memory: hand unused memory back to the system sooner. On laptops where the
 # screen runs on Intel or AMD, also don't load NVIDIA's driver, which a bar

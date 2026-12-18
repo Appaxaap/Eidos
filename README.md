@@ -226,6 +226,14 @@ When Eidos first runs it also sets KWin's Alt+Tab to the *Cards* switcher, and g
 
 Only one program can show notifications. If Plasma's own notification widget is running, disable it so Eidos can receive them.
 
+### Long commands in the notch
+
+A command that runs longer than 8 seconds shows in the notch, then "Done" or "Failed". fish works after installing (open a new terminal). For zsh, add this line to `~/.zshrc`:
+
+```sh
+source ~/.config/quickshell/eidos/terminal/eidos-activity.zsh
+```
+
 ### Lock screen (separate, optional)
 
 ```bash
