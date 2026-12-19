@@ -104,24 +104,16 @@ Item {
         MouseArea { id: linkMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: link.opened() }
     }
 
-    // A small switch: the whole pill flips it.
+    // A small switch, icon only: the whole pill flips it and lights up when on.
     component Chip: Rectangle {
         id: chip
         property string code
-        property string title
         property bool active: false
         signal toggled()
         height: 48
         radius: height / 2
-        color: chipMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
-        Rectangle {
-            x: 5
-            anchors.verticalCenter: parent.verticalCenter
-            width: 38; height: 38; radius: 19
-            color: chip.active ? theme.colors.accent : theme.colors.notchHover
-            Glyph { anchors.centerIn: parent; code: chip.code; size: 15; color: chip.active ? theme.colors.background : theme.colors.primaryText }
-        }
-        StyledText { x: 51; width: parent.width - x - theme.spacing.sm; elide: Text.ElideRight; anchors.verticalCenter: parent.verticalCenter; text: chip.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+        color: chip.active ? theme.colors.accent : chipMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+        Glyph { anchors.centerIn: parent; code: chip.code; size: 18; color: chip.active ? theme.colors.background : theme.colors.primaryText }
         MouseArea { id: chipMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: chip.toggled() }
     }
 
@@ -176,33 +168,29 @@ Item {
                         }
                     }
                 }
-                Flow {
+                Row {
                     id: chips
-                    // Two to a row. One left over takes a whole row.
                     readonly property int count: (root.prefs.values.quickFocus ? 1 : 0) + (root.prefs.values.quickNight ? 1 : 0) + 1
-                    readonly property real half: (width - spacing) / 2
+                    readonly property real each: (width - (count - 1) * spacing) / count
                     width: parent.width
                     spacing: theme.spacing.sm
                     Chip {
                         visible: root.prefs.values.quickFocus
-                        width: chips.count === 1 ? chips.width : chips.half
+                        width: chips.each
                         code: "do_not_disturb_on"
-                        title: "Focus"
                         active: root.prefs.values.focus
                         onToggled: root.prefs.values.focus = !root.prefs.values.focus
                     }
                     Chip {
                         visible: root.prefs.values.quickNight
-                        width: chips.count === 1 ? chips.width : chips.half
+                        width: chips.each
                         code: "bedtime"
-                        title: "Night"
                         active: root.nightEnabled && !root.nightInhibited
                         onToggled: root.toggleNightLight()   // opens its setup the first time
                     }
                     Chip {
-                        width: chips.count % 2 ? chips.width : chips.half
+                        width: chips.each
                         code: "visibility"
-                        title: "Keep awake"
                         active: root.awake.running
                         onToggled: root.awake.running = !root.awake.running
                     }
