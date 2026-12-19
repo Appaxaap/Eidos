@@ -21,7 +21,12 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         checked: root.prefs.values.blurBackground
-        onToggled: root.prefs.values.blurBackground = !root.prefs.values.blurBackground
+        onToggled: {
+            const on = !root.prefs.values.blurBackground
+            // A solid background hides the blur, so make it see-through too.
+            if (on && root.prefs.values.backgroundTransparency === 0) root.prefs.values.backgroundTransparency = 0.4
+            root.prefs.values.blurBackground = on
+        }
     }
 
     StyledText {
