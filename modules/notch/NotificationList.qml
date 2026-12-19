@@ -13,6 +13,23 @@ Item {
     implicitHeight: service.count === 0 ? 56 : heading.height + view.anchors.topMargin + view.height
     Theme { id: theme }
 
+    // "Clear all": the cards leave one after another, then they are dismissed.
+    // Only the ones on screen at the click; a new arrival is kept.
+    property var leaving: []
+    readonly property int step: theme.animation.stagger
+    function clearAll() {
+        if (Motion.reduced) { service.clear(); return }
+        leaving = service.list.map(n => n.id)
+        finish.start()
+    }
+    function dismissLeaving() {
+        const ids = leaving
+        leaving = []
+        for (const n of service.list.filter(n => ids.includes(n.id))) service.dismiss(n)
+    }
+    Timer { id: finish; interval: theme.animation.normal + Math.min(root.leaving.length, 6) * root.step; onTriggered: root.dismissLeaving() }
+    Component.onDestruction: if (finish.running) dismissLeaving()
+
     Rectangle {
         anchors.fill: parent
         visible: root.service.count === 0
@@ -39,7 +56,7 @@ Item {
             text: "Clear all"
             color: clearMouse.containsMouse ? theme.colors.primaryText : theme.colors.secondaryText
             font.pixelSize: theme.typography.caption
-            MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.service.clear() }
+            MouseArea { id: clearMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.clearAll() }
         }
     }
 
@@ -60,6 +77,14 @@ Item {
             required property var modelData
             required property int index
             Rise { target: row; order: row.index }
+            SequentialAnimation {
+                running: root.leaving.includes(row.modelData.id)
+                PauseAnimation { duration: Math.min(row.index, 6) * root.step }
+                ParallelAnimation {
+                    NumberAnimation { target: row; property: "x"; to: row.width; duration: theme.animation.normal; easing.type: Easing.InCubic }
+                    NumberAnimation { target: row; property: "opacity"; to: 0; duration: theme.animation.normal; easing.type: Easing.InCubic }
+                }
+            }
             width: view.width
             height: 60
             radius: theme.radius.md
