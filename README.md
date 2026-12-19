@@ -228,7 +228,7 @@ Only one program can show notifications. If Plasma's own notification widget is 
 
 ### Long commands in the notch
 
-A command that runs longer than 8 seconds shows in the notch, then "Done" or "Failed". fish works after installing (open a new terminal). For zsh, add this line to `~/.zshrc`:
+A command that runs longer than 8 seconds shows in the notch, then "Done" or "Failed". Click it to see everything running, go back to the window a command was started in, or hide it. Right click hides it straight away. fish works after installing (open a new terminal). For zsh, add this line to `~/.zshrc`:
 
 ```sh
 source ~/.config/quickshell/eidos/terminal/eidos-activity.zsh

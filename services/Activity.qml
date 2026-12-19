@@ -7,7 +7,8 @@ import Quickshell.Io
 Item {
     id: root
     property bool wanted: true
-    // { key, name, detail, state: "running" | "done" | "failed", since }
+    // { key, name, detail, state: "running" | "done" | "failed", since, window, hidden }
+    // `window` is the one a command was started in, "" for downloads and packages.
     property var jobs: []
     property var closed: []     // commands that ended before their start arrived
     property double now: Date.now()
@@ -16,27 +17,42 @@ Item {
     readonly property int patience: 8000
     // These wait for the user, so they are not work to report.
     readonly property var interactive: /^(vim?|nvim|nano|hx|emacs|ssh|mosh|tmux|herdr|screen|less|more|man|top|htop|btop|watch|tail|journalctl|claude|codex|fish|zsh|bash|sh|su|python3?|node|lazygit|yazi|ranger|nnn|fzf)$/
-    readonly property var shown: jobs.filter(j => j.state !== "running" || now - j.since >= (j.key.startsWith("cmd:") ? patience : 0))
+    readonly property var shown: jobs.filter(j => !j.hidden && (j.state !== "running" || now - j.since >= (j.key.startsWith("cmd:") ? patience : 0)))
     readonly property var current: shown.length ? shown[shown.length - 1] : null
 
-    function put(key, name, detail, state) {
+    function put(key, name, detail, state, window) {
         const old = jobs.find(j => j.key === key)
-        const job = { key: key, name: name, detail: detail, state: state, since: old && old.state === state ? old.since : Date.now() }
+        const same = !!old && old.state === state
+        // A hidden one comes back once, to say how it ended.
+        const job = { key: key, name: name, detail: detail, state: state, since: same ? old.since : Date.now(),
+            window: window || (old ? old.window : ""), hidden: same && old.hidden }
         jobs = old ? jobs.map(j => j.key === key ? job : j) : jobs.concat([job])
         now = Date.now()
     }
     function drop(key) { jobs = jobs.filter(j => j.key !== key) }
+    // Put away without forgetting it: a running download would only be found again.
+    function hide(key) {
+        const job = jobs.find(j => j.key === key)
+        if (!job || job.state !== "running") drop(key)
+        else jobs = jobs.map(j => j.key === key ? Object.assign({}, j, { hidden: true }) : j)
+    }
+    // How long it stays after ending: a failure is worth more than a glance.
+    function expired(job) { return job.state !== "running" && now - job.since > (job.state === "failed" ? 60000 : 6000) }
 
     // Only the program and its action are kept: the rest can hold passwords.
     function label(command) {
         const words = command.trim().split(/\s+/).filter(w => !/^(sudo|doas|env|time|nice|nohup)$|=|^-/.test(w))
         const program = (words[0] || "").split("/").pop()
         if (interactive.test(program)) return ""
-        return /^[A-Za-z][\w:-]{0,15}$/.test(words[1] || "") ? program + " " + words[1] : program
+        const plain = w => /^[A-Za-z][\w:-]{0,15}$/.test(w || "")
+        if (!plain(words[1])) return program
+        // "npm run dev" says which script; "npm run" alone does not.
+        if (words[1] === "run" && /^(npm|pnpm|yarn|bun)$/.test(program) && plain(words[2])) return program + " run " + words[2]
+        return program + " " + words[1]
     }
-    function start(id, command) {
+    function start(id, command, window) {
         const name = label(command)
-        if (wanted && name !== "" && !closed.includes(id)) put("cmd:" + id, name, "", "running")
+        if (wanted && name !== "" && !closed.includes(id)) put("cmd:" + id, name, "", "running", window)
     }
     function end(id, status) {
         closed = closed.concat([id]).slice(-20)
@@ -89,8 +105,8 @@ Item {
         running: root.jobs.length > 0
         onTriggered: {
             root.now = Date.now()
-            if (root.jobs.some(j => j.state !== "running" && root.now - j.since > 6000))
-                root.jobs = root.jobs.filter(j => j.state === "running" || root.now - j.since <= 6000)
+            if (root.jobs.some(j => root.expired(j)))
+                root.jobs = root.jobs.filter(j => !root.expired(j))
         }
     }
     onWantedChanged: if (!wanted) jobs = []

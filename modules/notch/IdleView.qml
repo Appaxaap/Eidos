@@ -14,6 +14,7 @@ Item {
     // When both are going, the countdown wins: it is the one that ends.
     property var keeper: null
     signal timerClicked()
+    signal jobsClicked()
     readonly property bool timerShown: showTimer || timerBox.width > 0
     readonly property bool timerActive: keeper !== null && keeper.timerStarted && !keeper.timerDone
     readonly property bool watchActive: keeper !== null && keeper.watchElapsed > 0
@@ -154,7 +155,7 @@ Item {
             }
         }
 
-        // Background work. A finished one can be clicked away.
+        // Background work. A click shows it; a right click puts it away.
         Rectangle {
             id: jobPill
             readonly property color tint: !root.job || root.job.state === "running" ? "#0a84ff" : root.job.state === "done" ? "#30d158" : "#ff453a"
@@ -165,7 +166,12 @@ Item {
             radius: 13
             color: Qt.alpha(tint, jobHover.hovered ? 0.34 : 0.22)
             HoverHandler { id: jobHover }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.activity.drop(root.job.key) }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onClicked: event => event.button === Qt.RightButton ? root.microphone.activity.hide(root.job.key) : root.jobsClicked()
+            }
             Row {
                 id: jobRow
                 anchors.centerIn: parent

@@ -69,6 +69,7 @@ Item {
         now: root.now
         keeper: root.keeper
         onTimerClicked: root.pageRequested("timer", middle.mapToItem(root, middle.width / 2, 0).x)
+        onJobsClicked: root.open("jobs", middle)
         HoverHandler { id: middleHover }
     }
 
@@ -191,6 +192,7 @@ Item {
         }
         // An app is using the microphone, in the middle where it is seen.
         IdleView {
+            id: micPart
             part: "mic"
             visible: !empty
             width: implicitWidth
@@ -198,6 +200,7 @@ Item {
             prefs: root.prefs
             workspaces: root.workspaces
             microphone: root.microphone
+            onJobsClicked: root.open("jobs", micPart)
         }
     }
 
