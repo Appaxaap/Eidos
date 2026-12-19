@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "../../ui"
 import "../../ui/components"
+import "../../ui/Shortcuts.js" as Shortcuts
 
 // Settings as an ordinary window: sections on the left, their options on the right.
 FloatingWindow {
@@ -128,12 +129,6 @@ FloatingWindow {
     readonly property string version: versionFile.loaded ? versionFile.text().trim().replace(/^v/, "") : "development"
     FileView { id: versionFile; path: Quickshell.shellPath("version"); printErrors: false }
     readonly property string repository: "github.com/Appaxaap/Eidos"
-    // What the keyboard does, for the About page.
-    readonly property var shortcuts: [
-        ["Windows key", "App menu"], ["Windows + N", "Quick settings"], ["Windows + Shift + N", "These settings"],
-        ["Windows + V", "Things you copied"], ["Windows + .", "Emoji"], ["Windows + X", "Shut down, restart, sleep"], ["Windows + W", "Overview"],
-        ["Windows + Alt + 1 to 8", "Open a favourite app"], ["Print Screen", "Take a screenshot"]
-    ]
     readonly property var current: pages[page]
     property string query: ""
     readonly property bool searching: query.trim() !== ""
@@ -867,7 +862,7 @@ FloatingWindow {
                     Card {
                         Heading { text: "Keyboard shortcuts" }
                         Repeater {
-                            model: window.shortcuts
+                            model: Shortcuts.list
                             Line { required property var modelData; name: modelData[0]; value: modelData[1] }
                         }
                     }

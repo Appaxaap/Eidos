@@ -266,6 +266,7 @@ It uses parts of KDE's own lock screen that a Plasma feature update (6.8 to 6.9,
 | `Windows + W` | Overview |
 | `Windows + Alt + 1…8` | Pinned apps |
 | `Alt + Tab` | Window switcher |
+| `Windows + /` | All of these on one card |
 
 ### Command line
 
@@ -281,6 +282,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `home`, `calendar`, `power` | toggle those panels |
 | `clipboard`, `emoji`, `wallpaper`, `timer`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
+| `shortcuts` | show all keyboard shortcuts |
 | `awake` | turn Keep awake on or off |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `monitor <screen> <panel>` | open `calendar` or `monitor` (brightness and dimming) on another screen, e.g. `monitor HDMI-A-1 calendar` |

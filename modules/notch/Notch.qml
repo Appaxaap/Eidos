@@ -326,6 +326,7 @@ Scope {
         function bluetooth(): void { root.toggle("bluetooth") }
         function battery(): void { root.toggle("battery") }
         function sound(): void { root.toggle("sound") }
+        function shortcuts(): void { root.toggle("shortcuts") }
         function awake(): void { keepAwake.running = !keepAwake.running }
         function search(query: string): void {
             root.anchorX = -1
@@ -588,9 +589,10 @@ Scope {
                 : root.mode === "monitor" ? monitorPage.item
                 : root.mode === "toast" ? toastPage.item
                 : root.mode === "app" ? appPage.item
-                : root.mode === "jobs" ? jobsPage.item : null
+                : root.mode === "jobs" ? jobsPage.item
+                : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: 336, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320 })[root.mode]
+                calendar: 336, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -748,6 +750,12 @@ Scope {
                         apps: root.activeAppService
                         onDismissed: root.show("idle")
                     }
+                }
+                LazyPage {
+                    id: shortcutsPage
+                    width: 400 - theme.spacing.lg * 2
+                    open: root.mode === "shortcuts"
+                    sourceComponent: ShortcutsView {}
                 }
                 LazyPage {
                     id: jobsPage
