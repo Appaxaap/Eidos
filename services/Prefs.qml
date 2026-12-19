@@ -113,6 +113,7 @@ Scope {
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property real backgroundTransparency: 0.0 // 0 = opaque, 1 = no background
+            property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
             property bool corners: true
             property bool modernSettings: false   // settings open out of the notch, not in a window
             property bool reduceMotion: false     // panels move the plain, older way

@@ -7,7 +7,22 @@ Item {
     readonly property real value: prefs.values.backgroundTransparency
     Theme { id: theme }
 
-    implicitHeight: 52
+    implicitHeight: 84
+
+    StyledText {
+        anchors.left: parent.left
+        anchors.verticalCenter: blur.verticalCenter
+        text: "Blur background"
+        color: theme.colors.primaryText
+        font.pixelSize: theme.typography.caption
+    }
+    Toggle {
+        id: blur
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        checked: root.prefs.values.blurBackground
+        onToggled: root.prefs.values.blurBackground = !root.prefs.values.blurBackground
+    }
 
     StyledText {
         anchors.left: parent.left

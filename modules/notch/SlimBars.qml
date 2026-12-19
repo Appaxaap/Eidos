@@ -54,6 +54,14 @@ Scope {
                 mask: Region { item: strip }
                 WlrLayershell.layer: WlrLayer.Top
                 WlrLayershell.namespace: "eidos-slimbar"
+                BackgroundEffect.blurRegion: root.prefs.values.blurBackground && root.prefs.values.backgroundTransparency > 0 ? barBlur : null
+
+                BarRegion {
+                    id: barBlur
+                    width: Math.round(strip.width)
+                    height: root.barHeight
+                    corners: root.prefs.values.corners
+                }
 
                 Rectangle {
                     id: strip

@@ -31,6 +31,7 @@ Scope {
     readonly property bool barred: prefs.style === "bar"
     readonly property bool notched: prefs.style !== "island"   // the bar's panels hang like a notch
     readonly property int topGap: notched ? 0 : theme.notch.gap
+    readonly property bool blurred: prefs.values.blurBackground && prefs.values.backgroundTransparency > 0
     // With the full bar, nothing hangs below it until something opens.
     readonly property bool tucked: (barred || away || autoHidden) && mode === "idle"
     // Autohide: the notch and island slip away when idle and return when the
@@ -427,6 +428,14 @@ Scope {
         mask: Region { item: bar }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-bar"
+        BackgroundEffect.blurRegion: root.blurred ? barBlur : null
+
+        BarRegion {
+            id: barBlur
+            width: Math.round(bar.width)
+            height: Math.round(bar.height)
+            corners: prefs.values.corners
+        }
 
         BarView {
             id: bar
@@ -494,6 +503,37 @@ Scope {
         }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-notch"
+        BackgroundEffect.blurRegion: !root.blurred || root.tucked ? null : root.notched ? notchBlur : islandBlur
+
+        // Blur follows the shape that is drawn: the pill or card, or the notch with its flares.
+        Region {
+            id: islandBlur
+            x: Math.round(island.x)
+            y: Math.round(island.y)
+            width: Math.round(island.width)
+            height: Math.round(island.height)
+            radius: Math.round(surface.radius)
+        }
+        Region {
+            id: notchBlur
+            x: Math.round(island.x) + theme.notch.flare
+            y: Math.round(island.y)
+            width: Math.round(island.width) - theme.notch.flare * 2
+            height: Math.round(island.height)
+            bottomLeftRadius: Math.round(notchShape.bottomRadius)
+            bottomRightRadius: Math.round(notchShape.bottomRadius)
+            CornerRegion {
+                size: theme.notch.flare
+                x: notchBlur.x - size
+                y: notchBlur.y
+            }
+            CornerRegion {
+                size: theme.notch.flare
+                x: notchBlur.x + notchBlur.width
+                y: notchBlur.y
+                centreRight: true
+            }
+        }
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
             : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
@@ -555,6 +595,7 @@ Scope {
             }
 
             NotchShape {
+                id: notchShape
                 visible: root.notched
                 anchors.fill: parent
                 fillColor: theme.colors.notch

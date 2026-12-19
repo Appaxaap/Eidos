@@ -373,7 +373,7 @@ FloatingWindow {
                 Rectangle {
                     visible: window.page === 0 && !window.searching
                     width: parent.width
-                    height: 158
+                    height: 190
                     radius: 20
                     color: theme.colors.card
                     StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: "Background colour"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }

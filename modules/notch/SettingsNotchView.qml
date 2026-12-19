@@ -526,7 +526,7 @@ FocusScope {
         }
     component BackgroundRow: Rectangle {
             id: bg
-            height: 154; radius: 14
+            height: 186; radius: 14
             color: theme.colors.card
             StyledText { x: 16; y: 12; text: "Background colour"; color: theme.colors.primaryText; font.pixelSize: theme.typography.status }
             Row {
