@@ -119,6 +119,7 @@ Scope {
     readonly property var workspacesService: workspaces
     readonly property var statsService: systemStats
     readonly property var audioService: audio
+    readonly property var keepAwakeProcess: keepAwake
     readonly property var microphoneService: microphone
     readonly property var brightnessService: brightness
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
@@ -177,6 +178,13 @@ Scope {
     Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
     Prefs { id: prefs }
     Audio { id: audio; onFeedback: root.flash("volume") }
+    // Keep awake: while this runs, the screen does not dim, lock or sleep on its
+    // own. It ends with Eidos, so a restart is back to normal.
+    Process {
+        id: keepAwake
+        command: ["setpriv", "--pdeathsig", "TERM", "kde-inhibit", "--power", "--screenSaver",
+            "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
+    }
     Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink }
     Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
@@ -318,6 +326,7 @@ Scope {
         function bluetooth(): void { root.toggle("bluetooth") }
         function battery(): void { root.toggle("battery") }
         function sound(): void { root.toggle("sound") }
+        function awake(): void { keepAwake.running = !keepAwake.running }
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
@@ -701,6 +710,7 @@ Scope {
                         audio: root.audioService
                         brightness: root.brightnessService
                         notifications: root.notificationService
+                        awake: root.keepAwakeProcess
                         prefs: root.prefsService
                         weather: weatherData
                         now: root.now

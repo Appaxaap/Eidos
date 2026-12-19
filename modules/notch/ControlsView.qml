@@ -16,6 +16,7 @@ Item {
     required property var brightness
     required property var prefs
     required property var notifications
+    required property var awake   // the process that holds the screen on
     required property var stats
     property var weather: null
     property date now: new Date()
@@ -175,15 +176,16 @@ Item {
                         }
                     }
                 }
-                Row {
+                Flow {
                     id: chips
-                    readonly property int count: (root.prefs.values.quickFocus ? 1 : 0) + (root.prefs.values.quickNight ? 1 : 0)
-                    visible: count > 0
+                    // Two to a row. One left over takes a whole row.
+                    readonly property int count: (root.prefs.values.quickFocus ? 1 : 0) + (root.prefs.values.quickNight ? 1 : 0) + 1
+                    readonly property real half: (width - spacing) / 2
                     width: parent.width
                     spacing: theme.spacing.sm
                     Chip {
                         visible: root.prefs.values.quickFocus
-                        width: (switches.width - (chips.count - 1) * parent.spacing) / chips.count
+                        width: chips.count === 1 ? chips.width : chips.half
                         code: "do_not_disturb_on"
                         title: "Focus"
                         active: root.prefs.values.focus
@@ -191,11 +193,18 @@ Item {
                     }
                     Chip {
                         visible: root.prefs.values.quickNight
-                        width: (switches.width - (chips.count - 1) * parent.spacing) / chips.count
+                        width: chips.count === 1 ? chips.width : chips.half
                         code: "bedtime"
                         title: "Night"
                         active: root.nightEnabled && !root.nightInhibited
                         onToggled: root.toggleNightLight()   // opens its setup the first time
+                    }
+                    Chip {
+                        width: chips.count % 2 ? chips.width : chips.half
+                        code: "visibility"
+                        title: "Keep awake"
+                        active: root.awake.running
+                        onToggled: root.awake.running = !root.awake.running
                     }
                 }
             }

@@ -46,7 +46,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Background colour:** black, a few dark colours, a dark shade of the accent colour, or any colour you pick (Settings → Look)
 
 ### Quick settings and system
-- **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, brightness and volume, with notifications in their own column
+- **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, Keep awake, brightness and volume, with notifications in their own column
 - **Wi-Fi:** type a network's password right under its name
 - **Bluetooth:** pair new devices in the panel, by confirming a code or typing a PIN
 - **Sound:** volume and a choice of where it plays
@@ -281,6 +281,7 @@ qs -p ~/.config/quickshell/eidos ipc call notch <command>
 | `home`, `calendar`, `power` | toggle those panels |
 | `clipboard`, `emoji`, `wallpaper`, `timer`, `wifi`, `bluetooth`, `battery`, `sound` | toggle those panels |
 | `screenshot` | open or close the screenshot tool |
+| `awake` | turn Keep awake on or off |
 | `appmenu` | menu for the app in front: new window, close (spread-out bar) |
 | `monitor <screen> <panel>` | open `calendar` or `monitor` (brightness and dimming) on another screen, e.g. `monitor HDMI-A-1 calendar` |
 | `search <text>` | open the app menu with a search typed in |
