@@ -9,7 +9,9 @@ import "../../services"
 
 Column {
     id: root
-    readonly property var device: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var devices: Networking.devices.values
+    readonly property var device: devices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var cables: devices.filter(d => d.type === DeviceType.Wired && (d.connected || d.state === ConnectionState.Connecting))
     // Network of the latest connection attempt, and the one awaiting a password.
     property var target: null
     property var passwordFor: null
@@ -53,6 +55,10 @@ Column {
             root.back()
         }
     }
+    function openSettings() {
+        Launch.run(["kcmshell6", "kcm_networkmanagement"])
+        root.dismissed()
+    }
     function askPassword(network) {
         entered = ""
         passwordFor = network
@@ -84,10 +90,23 @@ Column {
         width: parent.width
         title: "Wi-Fi"
         settable: true
-        onSettingsRequested: { Launch.run(["kcmshell6", "kcm_networkmanagement"]); root.dismissed() }
+        onSettingsRequested: root.openSettings()
         checked: Networking.wifiEnabled
         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         onBack: root.back()
+    }
+
+    Repeater {
+        model: root.cables
+        DeviceRow {
+            required property var modelData
+            width: root.width
+            code: "lan"
+            title: "Ethernet"
+            connected: modelData.connected
+            subtitle: (modelData.connected ? "Connected · " : "Connecting… · ") + modelData.name
+            onActivated: root.openSettings()
+        }
     }
 
     // Problems that are not about the password being typed.

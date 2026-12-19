@@ -34,7 +34,9 @@ Item {
     readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
     function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
     readonly property var adapter: Bluetooth.defaultAdapter
-    readonly property var wifi: Networking.devices.values.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var devices: Networking.devices.values
+    readonly property var wifi: devices.find(d => d.type === DeviceType.Wifi) ?? null
+    readonly property var wired: devices.find(d => d.type === DeviceType.Wired && d.connected) ?? null
     readonly property var battery: UPower.displayDevice
     // Which panel is open, to light up its icon.
     property string openView: "idle"
@@ -230,7 +232,7 @@ Item {
         }
         Status {
             visible: root.prefs.values.barWifi
-            code: Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
+            code: root.wired ? "lan" : Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
             page: "wifi"
         }
         Status {
