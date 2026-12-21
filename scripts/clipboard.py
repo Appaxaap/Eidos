@@ -35,8 +35,13 @@ class TooBig(Exception):
 
 def paste(kind, limit):
     """The clipboard's data of this type. Reads at most limit + 1 bytes, then stops the reader."""
-    process = subprocess.Popen(["wl-paste", "--no-newline", "--type", kind], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-    timer = threading.Timer(10, process.kill)    # a stuck wl-paste is stopped after 10 seconds
+    process = subprocess.Popen(["wl-paste", "--no-newline", "--type", kind], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True)
+    def stop():
+        try:
+            os.killpg(process.pid, 9)    # the whole group: wl-paste starts a helper that keeps the pipe open
+        except OSError:
+            pass
+    timer = threading.Timer(10, stop)    # a stuck wl-paste is stopped after 10 seconds
     timer.start()
     try:
         data = process.stdout.read(limit + 1)
@@ -46,7 +51,7 @@ def paste(kind, limit):
     finally:
         timer.cancel()
         if process.poll() is None:
-            process.kill()
+            stop()
             process.wait()
         process.stdout.close()
 
