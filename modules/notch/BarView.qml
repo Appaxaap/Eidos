@@ -33,7 +33,8 @@ Item {
     readonly property IdleView playerArea: spread ? music : middle
     readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
     readonly property bool overJob: middle.overJob || micPart.overJob
-    function jobX() { const item = middle.job !== null ? middle.jobItem : micPart.jobItem; return item.mapToItem(root, item.width / 2, 0).x }
+    // The pill that is on screen: the middle one is hidden when the bar is spread out.
+    function jobX() { const item = middle.visible && middle.job !== null ? middle.jobItem : micPart.jobItem; return item.mapToItem(root, item.width / 2, 0).x }
     function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var devices: Networking.devices.values
