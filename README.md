@@ -407,6 +407,16 @@ qs -p .
 
 Quickshell reloads when files change and prints QML errors to the terminal. To update the installed copy, run `bash scripts/install.sh` again, then `systemctl --user restart eidos.service`.
 
+## Privacy
+
+The clipboard history is the only part of Eidos that keeps what you copy. It stays on your computer.
+
+- **Memory only by default.** New installs keep the history in memory, which is cleared at logout. Turn off *Keep it in memory only* to save it to disk.
+- **Cleared on lock.** When the screen locks, unpinned items are removed. Pinned items stay. Turn off *Clear when the screen locks* to keep them.
+- **Not encrypted.** A saved history is a plain file, readable only by your user account. Full-disk encryption, which you can set up when you install your system, also protects it.
+- **Secrets are skipped.** Copies that a password manager marks as secret are not kept.
+- **Limits.** 200 unpinned entries, 50 pinned, 300 MB in all. Copies bigger than the limit are refused.
+
 ## Known limits
 
 Eidos is in beta. These are the things that are not done or not checked yet:
