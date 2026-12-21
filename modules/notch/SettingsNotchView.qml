@@ -132,7 +132,7 @@ FocusScope {
         return categories.reduce((all, c) => all.concat(c.rows.map(r => Object.assign({ from: c.title }, r))), [])
             .filter(r => visibleRow(r) && r.t !== "background" && r.t !== "preview" && (r.label + " " + (r.hint || "") + " " + r.from).toLowerCase().includes(q))
     }
-    readonly property var shown: searching ? results : category >= 0 ? categories[category].rows.filter(visibleRow) : []
+    readonly property var shown: searching ? results : category >= 0 && category < categories.length ? categories[category].rows.filter(visibleRow) : []
 
     // ---- search ----
     Rectangle {
