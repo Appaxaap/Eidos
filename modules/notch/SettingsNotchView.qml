@@ -95,7 +95,7 @@ FocusScope {
         { title: "Calendar", icon: "calendar_month", rows: [
             { t: "text", key: "calendarLink", label: "Link", secret: true } ] },
         { title: "Clipboard", icon: "content_paste", rows: [
-            { t: "switch", key: "clipboardMemory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out" },
+            { t: "switch", key: "clipboardMemory", label: "Keep unpinned items in memory only", hint: "Never saved to disk, and gone when you log out. Pinned items stay on disk" },
               { t: "switch", key: "clipboardClearOnLock", label: "Clear when the screen locks", hint: "Pinned items stay" } ] },
         { title: "Password box", icon: "lock", rows: [
             { t: "switch", key: "polkitBox", label: "Use the Eidos password box", hint: "Off gives you KDE's box back" } ] }

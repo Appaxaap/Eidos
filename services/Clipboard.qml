@@ -6,8 +6,8 @@ import Quickshell.Io
 Item {
     id: root
     readonly property string script: Quickshell.shellPath("scripts/clipboard.py")
-    // On: the history lives in the runtime folder (memory, emptied at logout)
-    // and is never written to disk.
+    // On: unpinned history lives in the runtime folder (memory, emptied at logout)
+    // and is never written to disk. Pinned items are always kept on disk.
     property bool memoryOnly: false
     // On: unpinned entries are cleared when the screen locks (pinned ones stay).
     property bool clearOnLock: true
@@ -15,7 +15,15 @@ Item {
     readonly property string folder: memoryOnly
         ? Quickshell.env("XDG_RUNTIME_DIR") + "/eidos/clipboard"
         : (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/eidos/clipboard"
+    // Pinned items are always on disk, in their own folder.
+    readonly property string pinnedFolder: (Quickshell.env("XDG_DATA_HOME") || Quickshell.env("HOME") + "/.local/share") + "/eidos/clipboard/pinned"
+    property var unpinned: []
+    property var pinnedEntries: []
     property var entries: []
+    function publish() {
+        const pinnedIds = new Set(pinnedEntries.map(e => e.id))
+        entries = unpinned.filter(e => !pinnedIds.has(e.id)).concat(pinnedEntries)
+    }
     // Pinned first, then newest first.
     readonly property var sorted: entries.slice().sort((a, b) => (b.pinned - a.pinned) || (b.time - a.time))
 
@@ -83,7 +91,20 @@ Item {
         printErrors: false
         onFileChanged: reload()
         onLoaded: {
-            try { root.entries = JSON.parse(text()) } catch (e) { root.entries = [] }
+            try { root.unpinned = JSON.parse(text()) } catch (e) { root.unpinned = [] }
+            root.publish()
+        }
+    }
+
+    FileView {
+        id: pinnedHistory
+        path: root.pinnedFolder + "/index.json"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try { root.pinnedEntries = JSON.parse(text()) } catch (e) { root.pinnedEntries = [] }
+            root.publish()
         }
     }
 }

@@ -10,8 +10,8 @@ before they are read into memory in full.
 prune                 drop expired entries
 adopt                 move the history kept in the other place (disk or memory) into this one
 
-With --memory first, the history is kept in the runtime folder, which is in
-memory and emptied at logout, so nothing copied is written to disk.
+With --memory first, unpinned history is kept in the runtime folder, which is in
+memory and emptied at logout. Pinned entries are always kept on disk.
 """
 import contextlib, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, threading, time
 
@@ -28,7 +28,7 @@ IN_MEMORY = sys.argv[1:2] == ["--memory"]
 if IN_MEMORY:
     del sys.argv[1]
 HOME, OTHER = (MEMORY, DISK) if IN_MEMORY else (DISK, MEMORY)
-INDEX = HOME / "index.json"
+PINNED = DISK / "pinned"              # pinned entries, on disk in either mode
 
 class TooBig(Exception):
     """The clipboard holds more than a limit allows."""
@@ -73,17 +73,41 @@ def current():
         return "text", "text/plain;charset=utf-8", text
     return None
 
+def read_index(folder):
+    try:
+        return json.loads((folder / "index.json").read_text())
+    except (OSError, ValueError):
+        return []
+
+def write_index(folder, entries):
+    temporary = folder / "index.tmp"
+    temporary.write_text(json.dumps(entries))
+    temporary.replace(folder / "index.json")
+
+def place(group, folder):
+    """Moves each entry's data into folder and points the entry there. Entries without data are dropped."""
+    kept = []
+    for entry in group:
+        target = folder / f"{entry['id']}.data"
+        source = pathlib.Path(entry["file"])
+        if source != target and source.exists():
+            shutil.move(str(source), target)
+        if target.exists():
+            entry["file"] = str(target)
+            kept.append(entry)
+    return kept
+
 @contextlib.contextmanager
 def history():
-    """The list of entries, locked; saved and cleaned up on the way out."""
+    """The list of entries, locked; saved and cleaned up on the way out.
+    Pinned entries always live in PINNED, on disk, so they survive logout."""
     HOME.mkdir(parents=True, exist_ok=True)
+    PINNED.mkdir(parents=True, exist_ok=True)
     with open(HOME / "lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        try:
-            entries = json.loads(INDEX.read_text())
-        except (OSError, ValueError):
-            entries = []
-        before = json.dumps(entries)
+        merged = {e["id"]: e for e in read_index(HOME)}
+        merged.update({e["id"]: e for e in read_index(PINNED)})
+        entries = list(merged.values())
         yield entries
         now, kept, unpinned = time.time(), [], 0
         for entry in sorted(entries, key=lambda e: -e["time"]):
@@ -99,25 +123,24 @@ def history():
                 break
             kept.remove(entry)
             total -= entry.get("size", 0)
-        names = {e["id"] for e in kept}
-        for file in HOME.glob("*.data"):
-            if file.stem not in names:
-                file.unlink()
-        if json.dumps(kept) != before or not INDEX.exists():
-            temporary = HOME / "index.tmp"
-            temporary.write_text(json.dumps(kept))
-            temporary.replace(INDEX)
+        pinned = place([e for e in kept if e["pinned"]], PINNED)
+        loose = place([e for e in kept if not e["pinned"]], HOME)
+        for folder, group in ((HOME, loose), (PINNED, pinned)):
+            names = {e["id"] for e in group}
+            for file in folder.glob("*.data"):
+                if file.stem not in names:
+                    file.unlink()
+        write_index(HOME, loose)
+        write_index(PINNED, pinned)
 
 def adopt(entries):
-    """Moves every entry kept in the other place into this one, then removes it there."""
+    """Moves the unpinned history kept in the other place into this one, then empties that place.
+    Pinned entries are already on disk and stay where they are."""
     if not OTHER.is_dir():
         return
     with open(OTHER / "lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        try:
-            theirs = json.loads((OTHER / "index.json").read_text())
-        except (OSError, ValueError):
-            theirs = []
+        theirs = read_index(OTHER)
         ours = {e["id"]: e for e in entries}
         for entry in theirs:
             source = OTHER / f"{entry['id']}.data"
@@ -131,7 +154,9 @@ def adopt(entries):
             shutil.copyfile(source, HOME / source.name)
             entry["file"] = str(HOME / source.name)
             entries.append(entry)
-    shutil.rmtree(OTHER, ignore_errors=True)
+    for file in OTHER.glob("*.data"):
+        file.unlink()
+    (OTHER / "index.json").unlink(missing_ok=True)
 
 def main(command, key=None):
     if command == "adopt":
