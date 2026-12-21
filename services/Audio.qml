@@ -64,7 +64,7 @@ Item {
     }
     Process {
         running: true
-        command: ["pactl", "subscribe"]
+        command: ["setpriv", "--pdeathsig", "TERM", "pactl", "subscribe"]
         stdout: SplitParser { onRead: line => { if (/ on (sink|card) #/.test(line)) portTimer.restart() } }
     }
     Timer { id: portTimer; interval: 300; onTriggered: portQuery.running = true }
