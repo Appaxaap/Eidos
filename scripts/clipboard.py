@@ -4,17 +4,23 @@
 store                 save what is on the clipboard now (run by wl-paste --watch)
 copy|pin|delete <id>  put an entry back on the clipboard, (un)pin it, remove it
 clear                 remove everything that isn't pinned
+
+Limits: 200 unpinned entries, 50 pinned, 300 MB in all. Oversized copies are refused
+before they are read into memory in full.
 prune                 drop expired entries
 adopt                 move the history kept in the other place (disk or memory) into this one
 
 With --memory first, the history is kept in the runtime folder, which is in
 memory and emptied at logout, so nothing copied is written to disk.
 """
-import contextlib, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, time
+import contextlib, fcntl, hashlib, json, os, pathlib, shutil, subprocess, sys, threading, time
 
 LIFETIME = 24 * 60 * 60
 LIMIT = 200                      # unpinned entries
 MAX_TEXT, MAX_IMAGE = 1_000_000, 20_000_000
+MAX_URIS = 1_000_000             # a list of copied files
+MAX_PINNED = 50                  # pinned entries
+MAX_TOTAL = 300_000_000          # bytes kept in all, pinned included
 os.umask(0o077)                  # the history is private
 DISK = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share") / "eidos/clipboard"
 MEMORY = pathlib.Path(os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}") / "eidos/clipboard"
@@ -24,9 +30,25 @@ if IN_MEMORY:
 HOME, OTHER = (MEMORY, DISK) if IN_MEMORY else (DISK, MEMORY)
 INDEX = HOME / "index.json"
 
-def paste(kind):
-    result = subprocess.run(["wl-paste", "--no-newline", "--type", kind], capture_output=True, timeout=10)
-    return result.stdout if result.returncode == 0 else b""
+class TooBig(Exception):
+    """The clipboard holds more than a limit allows."""
+
+def paste(kind, limit):
+    """The clipboard's data of this type. Reads at most limit + 1 bytes, then stops the reader."""
+    process = subprocess.Popen(["wl-paste", "--no-newline", "--type", kind], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    timer = threading.Timer(10, process.kill)    # a stuck wl-paste is stopped after 10 seconds
+    timer.start()
+    try:
+        data = process.stdout.read(limit + 1)
+        if len(data) > limit:
+            raise TooBig(kind)
+        return data if process.wait() == 0 else b""
+    finally:
+        timer.cancel()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+        process.stdout.close()
 
 def current():
     """(kind, mime type, data) of the clipboard, or None if it shouldn't be kept."""
@@ -36,16 +58,16 @@ def current():
     if "x-kde-passwordManagerHint" in types:
         return None
     if "text/uri-list" in types:
-        data = paste("text/uri-list")
+        data = paste("text/uri-list", MAX_URIS)
         if data.startswith(b"file:"):
             return "files", "text/uri-list", data
     text_type = next((t for t in ("text/plain;charset=utf-8", "UTF8_STRING", "text/plain") if t in types), None)
-    text = paste(text_type) if text_type else b""
+    text = paste(text_type, MAX_TEXT) if text_type else b""
     image_type = next((t for t in ("image/png", "image/jpeg", "image/webp", "image/gif", "image/bmp") if t in types), None)
     # A copied picture often carries its address as text; keep the picture.
     only_address = text.startswith((b"http://", b"https://")) and len(text.split()) == 1
     if image_type and (not text.strip() or only_address):
-        data = paste(image_type)
+        data = paste(image_type, MAX_IMAGE)
         return ("image", image_type, data) if 0 < len(data) <= MAX_IMAGE else None
     if text.strip() and len(text) <= MAX_TEXT:
         return "text", "text/plain;charset=utf-8", text
@@ -70,6 +92,13 @@ def history():
                 if now - entry["time"] > LIFETIME or unpinned > LIMIT:
                     continue
             kept.append(entry)
+        # Over the byte limit, the oldest unpinned entries go first; pinned ones stay.
+        total = sum(e.get("size", 0) for e in kept)
+        for entry in sorted((e for e in kept if not e["pinned"]), key=lambda e: e["time"]):
+            if total <= MAX_TOTAL:
+                break
+            kept.remove(entry)
+            total -= entry.get("size", 0)
         names = {e["id"] for e in kept}
         for file in HOME.glob("*.data"):
             if file.stem not in names:
@@ -110,7 +139,10 @@ def main(command, key=None):
             adopt(entries)
         return
     if command == "store":
-        found = current()
+        try:
+            found = current()
+        except TooBig:
+            return          # too big to keep: nothing is stored
         if not found:
             return
         kind, mime, data = found
@@ -133,6 +165,11 @@ def main(command, key=None):
                 subprocess.Popen(["wl-copy", "--type", entry["mime"]], stdin=data, close_fds=True,
                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         elif command == "pin" and entry:
+            if not entry["pinned"]:
+                pinned = [e for e in entries if e["pinned"]]
+                if len(pinned) >= MAX_PINNED or sum(e.get("size", 0) for e in pinned) + entry.get("size", 0) > MAX_TOTAL:
+                    print("Pinned history is full.", file=sys.stderr)
+                    return
             entry["pinned"] = not entry["pinned"]
             entry["time"] = time.time()      # an unpinned entry gets a fresh day
         elif command == "delete" and entry:
