@@ -38,6 +38,9 @@ Item {
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
+    // The live activity pill: hovering it opens the same list a click does.
+    readonly property bool overJob: jobHover.hovered
+    readonly property var jobItem: jobPill
     readonly property Item mediaItem: mediaRow
     // Nothing to show in it right now.
     readonly property bool empty: row.implicitWidth === 0

@@ -22,9 +22,13 @@ Scope {
     // Opened by a shortcut: take the keyboard so that Escape closes it.
     property bool keyboard: false
     // Cards that open by hovering and close again soon after leaving.
-    readonly property bool hovering: view === "home" || view === "media" || view === "app"
+    readonly property bool hovering: view === "home" || view === "media" || view === "app" || (view === "jobs" && hoverJobs)
+    // True while the jobs list is open because the pointer rests on the live activity pill.
+    property bool hoverJobs: false
+    // The pill, in the bar or on the island.
+    readonly property bool overJob: barred ? bar.overJob : idleView.overJob
     // The pointer is on what opened the card.
-    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock) || (view === "app" && bar.overApp)
+    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock) || (view === "app" && bar.overApp) || (view === "jobs" && overJob)
     onPlayerChanged: if (!player && view === "media") show("idle")
     readonly property var pages: ["launcher", "home", "controls", "calendar", "power"]
     property date now: new Date()
@@ -94,6 +98,7 @@ Scope {
         }
         leaveTimer.stop()
         keyboard = false
+        hoverJobs = false
         // The panel may have held the keyboard: give it back to the window behind.
         if (next === "idle" && view !== "idle") giveBack.restart()
         view = next
@@ -249,6 +254,16 @@ Scope {
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
+        }
+    }
+    Timer {
+        id: jobTimer
+        interval: 250
+        onTriggered: {
+            if (!prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
+            root.anchorX = root.barred ? bar.jobX() : -1
+            root.show("jobs")
+            root.hoverJobs = true
         }
     }
     Timer {
@@ -477,6 +492,10 @@ Scope {
                 if (overMedia) { leaveTimer.stop(); mediaTimer.restart() }
                 else { mediaTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
             }
+            onOverJobChanged: {
+                if (overJob) { leaveTimer.stop(); jobTimer.restart() }
+                else { jobTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
+            }
         }
     }
 
@@ -651,6 +670,10 @@ Scope {
                     // Moving from a control on to the clock still expands.
                     onOverControlsChanged: if (!overControls && islandHover.hovered) enterTimer.restart()
                     onOverTrackChanged: if (overTrack) mediaTimer.restart()
+                    onOverJobChanged: {
+                        if (overJob) { leaveTimer.stop(); jobTimer.restart() }
+                        else { jobTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
+                    }
                     workspaces: root.workspacesService
                     prefs: root.prefsService
                     player: root.player

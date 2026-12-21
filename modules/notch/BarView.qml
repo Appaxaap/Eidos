@@ -32,6 +32,8 @@ Item {
     // The pointer rests on the player: its card may open, under mediaX().
     readonly property IdleView playerArea: spread ? music : middle
     readonly property bool overMedia: playerArea.showMedia && playerArea.overMedia
+    readonly property bool overJob: middle.overJob || micPart.overJob
+    function jobX() { const item = middle.job !== null ? middle.jobItem : micPart.jobItem; return item.mapToItem(root, item.width / 2, 0).x }
     function mediaX() { const item = playerArea.mediaItem; return item.mapToItem(root, item.width / 2, 0).x }
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property var devices: Networking.devices.values
