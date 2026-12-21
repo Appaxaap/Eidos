@@ -411,7 +411,7 @@ Quickshell reloads when files change and prints QML errors to the terminal. To u
 
 The clipboard history is the only part of Eidos that keeps what you copy. It stays on your computer.
 
-- **Memory only by default.** New installs keep the history in memory, which is cleared at logout. Turn off *Keep it in memory only* to save it to disk.
+- **Memory only by default.** New installs keep unpinned items in memory, which is cleared at logout. Pinned items are always kept on disk, so they survive logout. Turn off *Keep unpinned items in memory only* to save unpinned items to disk too.
 - **Cleared on lock.** When the screen locks, unpinned items are removed. Pinned items stay. Turn off *Clear when the screen locks* to keep them.
 - **Not encrypted.** A saved history is a plain file, readable only by your user account. Full-disk encryption, which you can set up when you install your system, also protects it.
 - **Secrets are skipped.** Copies that a password manager marks as secret are not kept.
