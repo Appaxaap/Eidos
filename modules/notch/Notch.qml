@@ -186,7 +186,7 @@ Scope {
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
     Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink }
-    Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory }
+    Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory; clearOnLock: prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.

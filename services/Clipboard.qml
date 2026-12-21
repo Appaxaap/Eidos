@@ -9,6 +9,8 @@ Item {
     // On: the history lives in the runtime folder (memory, emptied at logout)
     // and is never written to disk.
     property bool memoryOnly: false
+    // On: unpinned entries are cleared when the screen locks (pinned ones stay).
+    property bool clearOnLock: true
     readonly property var helper: ["python3", script].concat(memoryOnly ? ["--memory"] : [])
     readonly property string folder: memoryOnly
         ? Quickshell.env("XDG_RUNTIME_DIR") + "/eidos/clipboard"
@@ -64,6 +66,14 @@ Item {
         }
     }
     Timer { id: retry; interval: 5000; onTriggered: if (!root.moving) watcher.running = true }
+    // KDE announces the lock on the session bus; each time, the unpinned history is cleared.
+    // setpriv ends the monitor together with Eidos.
+    Process {
+        id: lockWatch
+        command: ["setpriv", "--pdeathsig", "TERM", "dbus-monitor", "--session", "type='signal',interface='org.freedesktop.ScreenSaver',member='ActiveChanged'"]
+        running: root.clearOnLock
+        stdout: SplitParser { onRead: line => { if (line.includes("boolean true")) root.run("clear") } }
+    }
     Timer { interval: 5 * 60 * 1000; repeat: true; running: true; triggeredOnStart: true; onTriggered: root.refresh() }
 
     FileView {

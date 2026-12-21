@@ -119,7 +119,8 @@ FloatingWindow {
             { key: "weatherFahrenheit", icon: "partly_cloudy_day", label: "Use Fahrenheit", hint: "Off shows Celsius" } ] },
         { title: "Calendar", icon: "calendar_month", about: "Shows the next meeting 10 minutes before it starts, with a Join button. Paste the private iCal address of your calendar, or the path of an .ics file. It is read from where it points and nothing else is sent.", cityKey: "calendarLink", textIcon: "link", textHint: "https://…/basic.ics", secret: true, options: [] },
         { title: "Clipboard", icon: "content_paste", about: "The things you copied, shown with Windows + V. Kept for a day, pinned ones until you unpin them. Passwords from password managers are never kept.", options: [
-            { key: "clipboardMemory", icon: "memory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out. Switching moves what is there now" } ] },
+            { key: "clipboardMemory", icon: "memory", label: "Keep it in memory only", hint: "Never saved to disk, and gone when you log out. Switching moves what is there now" },
+            { key: "clipboardClearOnLock", icon: "lock", label: "Clear when the screen locks", hint: "Unpinned items are removed. Pinned items stay" } ] },
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "About", icon: "person", about: "", options: [] }

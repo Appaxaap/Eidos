@@ -128,6 +128,7 @@ Scope {
             property bool screenshotSound: true
             property bool polkitBox: false   // Eidos's own password box instead of KDE's
             property bool clipboardMemory: true    // clipboard history in memory only, never on disk
+            property bool clipboardClearOnLock: true   // unpinned clipboard history is cleared when the screen locks
             property string shutterSound: "shutter"   // "shutter" or "camera"
             property string recentEmoji: ""
             property string dimLevels: ""         // software dimming per extra monitor, "HDMI-A-1:0.3,..."
