@@ -6,7 +6,7 @@ import Quickshell.Io
 Item {
     id: root
     property string link: ""
-    property var events: []      // { title, start, end, allDay, link, place, people, notes }, times in seconds
+    property var events: []      // { title, start, end, allDay, link, page, place, people, notes }, times in seconds
     property string problem: ""
     property bool read: false
     property string dismissed: ""

@@ -4,6 +4,7 @@
 The link is read from standard input, not the command line: a private calendar
 link is a secret, and other users can see command lines.
 """
+import base64
 import calendar
 import html
 import json
@@ -11,6 +12,7 @@ import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -179,7 +181,28 @@ def describe(event):
             "link": found.group(0).rstrip(".)") if found else ""}
 
 
-def agenda(text, now):
+def google_calendar(link):
+    """The calendar's own name, which Google puts in its iCal address."""
+    found = re.search(r"google\.com/calendar/ical/([^/]+)/", link)
+    return urllib.parse.unquote(found.group(1)) if found else ""
+
+
+def page(event, moment, whole_day, owner):
+    """Where the event can be seen in a browser. Google leaves it out, so it is made from the event's name."""
+    uid = first(event, "UID")
+    if not owner or not uid.endswith("@google.com"):
+        address = first(event, "URL")
+        return address if address.startswith("https://") else ""
+    name = uid.removesuffix("@google.com")
+    if "RRULE" in event or "RECURRENCE-ID" in event:
+        planned = when(*event["RECURRENCE-ID"][0]) if "RECURRENCE-ID" in event else moment
+        day = planned.astimezone(timezone.utc).strftime("%Y%m%d" if whole_day else "%Y%m%dT%H%M%SZ")
+        name = re.sub(r"_R\d{8}(T\d{6}Z?)?$", "", name) + "_" + day
+    code = base64.urlsafe_b64encode(f"{name} {owner}".encode()).decode().rstrip("=")
+    return "https://calendar.google.com/calendar/event?eid=" + code
+
+
+def agenda(text, now, owner=""):
     earliest, latest = now - timedelta(days=366), now + timedelta(days=366)
     all_events = [e for e in events(text) if "DTSTART" in e]
     # A moved or cancelled occurrence replaces the one the rule would make.
@@ -193,7 +216,8 @@ def agenda(text, now):
             whole_day = "T" not in first(event, "DTSTART")
             lasts = length(event, start, whole_day)
             about = {**describe(event), "allDay": whole_day}
-            result += [{**about, "start": stamp(t, whole_day), "end": stamp(t + lasts, whole_day)}
+            result += [{**about, "start": stamp(t, whole_day), "end": stamp(t + lasts, whole_day),
+                        "page": page(event, t, whole_day, owner)}
                        for t in occurrences(event, start, replaced, latest) if earliest - lasts < t <= latest]
         except (ValueError, KeyError, OverflowError):
             continue  # one broken event must not hide the others
@@ -204,7 +228,8 @@ def agenda(text, now):
 
 if __name__ == "__main__":
     try:
-        found = agenda(read(sys.stdin.readline()), datetime.fromtimestamp(time.time()).astimezone())
+        link = sys.stdin.readline()
+        found = agenda(read(link), datetime.fromtimestamp(time.time()).astimezone(), google_calendar(link))
         print(json.dumps({"events": found}))
     except Exception as error:
         # Never the link itself: it is private.

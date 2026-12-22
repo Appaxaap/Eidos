@@ -20,7 +20,7 @@ Row {
     readonly property double dayStart: midnight(picked || now, 0)
     readonly property double dayEnd: midnight(picked || now, 1)
     readonly property var dayEvents: agenda ? meetings.between(dayStart, dayEnd) : []
-    onDayStartChanged: { opened = ""; list.contentY = 0 }
+    onDayStartChanged: { opened = ""; list.contentY = 0; settle.restart() }
     spacing: theme.spacing.lg
     Theme { id: theme }
 
@@ -134,7 +134,7 @@ Row {
     Rectangle { visible: root.agenda; width: 1; height: sheet.height; color: theme.colors.border }
     Column {
         visible: root.agenda
-        width: 300
+        width: 400
         height: sheet.height
         spacing: theme.spacing.sm
         Item {
@@ -163,8 +163,35 @@ Row {
             contentHeight: rows.height
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+            // Today opens at the event that is on, or the next one, once the rows have their places.
+            readonly property bool filled: root.dayEvents.length > 0
+            onFilledChanged: settle.restart()
+            function toNow() {
+                const clock = root.now.getTime() / 1000
+                if (clock < root.dayStart || clock >= root.dayEnd) return
+                const row = events.itemAt(root.dayEvents.findIndex(e => !e.allDay && e.end > clock))
+                if (row) glide.to = Math.max(0, Math.min(row.y, contentHeight - height))
+                if (row) glide.restart()
+            }
+            Timer { id: settle; interval: 60; running: true; onTriggered: list.toNow() }
+            NumberAnimation { id: glide; target: list; property: "contentY"; duration: Motion.reduced ? 0 : theme.animation.slow; easing.type: Easing.OutCubic }
+            onMovementStarted: glide.stop()
+
+            // A thin bar at the edge, only when there is more to scroll to.
+            Rectangle {
+                id: scrollBar
+                visible: list.contentHeight > list.height
+                x: list.width - width
+                y: list.contentY + list.visibleArea.yPosition * list.height
+                width: 3
+                height: Math.max(16, list.visibleArea.heightRatio * list.height)
+                radius: 1.5
+                color: theme.colors.secondaryText
+                opacity: list.moving ? 0.8 : 0.4
+                Behavior on opacity { NumberAnimation { duration: 200 } }
+            }
             Column {
-                visible: root.dayEvents.length === 0
+                visible: !list.filled
                 width: list.width
                 y: (list.height - height) / 2
                 spacing: theme.spacing.sm
@@ -182,21 +209,24 @@ Row {
 
             Column {
                 id: rows
-                width: parent.width
+                width: list.width - (scrollBar.visible ? 9 : 0)
                 spacing: theme.spacing.xs
                 Repeater {
+                    id: events
                     model: root.dayEvents.length
                     Rectangle {
                         id: row
                         required property int index
                         // Looked up by place, so the rows stay put when the calendar is read again.
-                        readonly property var event: root.dayEvents[index] ?? ({ title: "", start: 0, end: 0, allDay: false, link: "", place: "", people: "", notes: "" })
+                        readonly property var event: root.dayEvents[index] ?? ({ title: "", start: 0, end: 0, allDay: false, link: "", page: "", place: "", people: "", notes: "" })
                         readonly property var times: root.hours(event)
                         readonly property double clock: root.now.getTime() / 1000
                         readonly property bool past: event.end <= clock
                         readonly property bool running: !event.allDay && event.start <= clock && !past
                         readonly property bool full: root.opened === root.meetings.key(event)
-                        readonly property bool more: event.place !== "" || event.people !== "" || event.notes !== ""
+                        readonly property bool bare: event.place === "" && event.people === "" && event.notes === ""
+                        readonly property bool more: !bare || full || title.truncated
+                        readonly property bool webPage: event.page !== "" && event.page !== event.link
                         width: rows.width
                         height: details.height + theme.spacing.sm * 2
                         onHeightChanged: if (full) list.reveal(row)
@@ -230,9 +260,10 @@ Row {
                             id: details
                             x: 80
                             y: theme.spacing.sm
-                            width: parent.width - x - theme.spacing.sm - (join.visible ? join.width + theme.spacing.sm : 0)
+                            width: parent.width - x - theme.spacing.sm - (actions.width > 0 ? actions.width + theme.spacing.sm : 0)
                             spacing: 2
                             StyledText {
+                                id: title
                                 width: parent.width
                                 text: row.event.title
                                 elide: Text.ElideRight
@@ -246,22 +277,34 @@ Row {
                             Detail { code: "person"; text: row.event.people; full: row.full }
                             Detail { code: "notes"; text: row.event.notes; full: row.full }
                             // Keeps room for both times beside a bare title.
-                            Item { visible: !row.more; width: 1; height: 12 }
+                            Item { visible: row.bare && title.lineCount < 2; width: 1; height: 12 }
                         }
-                        Rectangle {
-                            id: join
-                            visible: row.event.link !== "" && !row.past
+                        Row {
+                            id: actions
                             anchors.right: parent.right
                             anchors.rightMargin: theme.spacing.sm
                             y: theme.spacing.sm
-                            width: joinText.implicitWidth + 20
-                            height: 24
-                            radius: 12
-                            color: theme.colors.accent
-                            scale: joinMouse.pressed ? theme.animation.pressScale : joinMouse.containsMouse ? theme.animation.hoverScale : 1
-                            Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
-                            StyledText { id: joinText; anchors.centerIn: parent; text: "Join"; color: theme.colors.background; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
-                            MouseArea { id: joinMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.meetings.open(row.event.link); root.dismissed() } }
+                            spacing: theme.spacing.xs + 2
+                            Rectangle {
+                                visible: row.event.link !== "" && !row.past
+                                width: joinText.implicitWidth + 20
+                                height: 26
+                                radius: 13
+                                color: theme.colors.accent
+                                scale: joinMouse.pressed ? theme.animation.pressScale : joinMouse.containsMouse ? theme.animation.hoverScale : 1
+                                Behavior on scale { NumberAnimation { duration: theme.animation.hover; easing.type: Easing.OutBack } }
+                                StyledText { id: joinText; anchors.centerIn: parent; text: "Join"; color: theme.colors.background; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+                                MouseArea { id: joinMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.meetings.open(row.event.link); root.dismissed() } }
+                            }
+                            // The event's own page in the browser.
+                            IconButton {
+                                visible: row.webPage
+                                width: 26; height: 26; iconSize: 13
+                                code: "calendar_month"
+                                border.width: 1
+                                border.color: theme.colors.outlineVariant
+                                onClicked: { root.meetings.open(row.event.page); root.dismissed() }
+                            }
                         }
                     }
                 }

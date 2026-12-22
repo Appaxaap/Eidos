@@ -215,7 +215,7 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
-    readonly property int calendarWidth: prefs.agenda ? 669 : 336
+    readonly property int calendarWidth: prefs.agenda ? 769 : 336
     readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
         && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
@@ -510,7 +510,7 @@ Scope {
         margins.top: root.topInset
         // qmllint enable missing-property
         // Room for the widest panel, its flared corners and the opening bounce.
-        implicitWidth: Math.max(740, root.controlsWidth + 68)
+        implicitWidth: Math.max(840, root.controlsWidth + 68)
         implicitHeight: 720
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
