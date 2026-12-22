@@ -8,6 +8,9 @@ Item {
     property bool switchable: true
     property bool backable: true
     property bool settable: false   // a button to the page's place in System Settings
+    property string extraCode: ""   // icon of one more button, left of the settings
+    property bool extraActive: false
+    signal extraClicked()
     signal back()
     signal toggled()
     signal settingsRequested()
@@ -24,6 +27,16 @@ Item {
         font.weight: Font.DemiBold
     }
     IconButton {
+        visible: root.extraCode !== ""
+        anchors.right: settingsButton.left
+        anchors.rightMargin: theme.spacing.md
+        anchors.verticalCenter: parent.verticalCenter
+        code: root.extraCode
+        active: root.extraActive
+        onClicked: root.extraClicked()
+    }
+    IconButton {
+        id: settingsButton
         visible: root.settable
         anchors.right: toggle.visible ? toggle.left : parent.right
         anchors.rightMargin: toggle.visible ? theme.spacing.md : 0
