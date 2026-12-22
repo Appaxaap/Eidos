@@ -113,7 +113,7 @@ Scope {
         if (next === "power") Qt.callLater(() => powerPage.item?.reset())
         if (next === "prefspanel") Qt.callLater(() => prefsPage.item?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
-        if (next === "calendar" && calendarPage.item) calendarPage.item.offset = 0
+        if (next === "calendar" && calendarPage.item) calendarPage.item.reset()
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
@@ -845,6 +845,9 @@ Scope {
                     cache: false
                     sourceComponent: CalendarView {
                         now: root.now
+                        prefs: root.prefsService
+                        meetings: root.microphoneService.meetings
+                        onDismissed: root.show("idle")
                     }
                 }
                 LazyPage {

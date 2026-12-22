@@ -95,6 +95,8 @@ Scope {
             property bool privacyDots: true
             property bool liveActivities: true
             property string calendarLink: ""
+            property bool calendarDots: true      // calendar panel: dots under days with events
+            property bool calendarAgenda: true    // calendar panel: the events of the day clicked
             property bool clock: true
             property bool clock24: false
             property bool workspaces: true

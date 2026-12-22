@@ -2,25 +2,30 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// The next meeting, read from the calendar link set in Settings.
+// The events, and the meeting about to start, read from the calendar link set in Settings.
 Item {
     id: root
     property string link: ""
-    property var events: []      // { title, start, end, link }, times in seconds
+    property var events: []      // { title, start, end, allDay, link, place, people, notes }, times in seconds
     property string problem: ""
     property bool read: false
     property string dismissed: ""
     property double now: Date.now() / 1000
 
     // Shown from 10 minutes before it starts until 5 minutes after.
-    readonly property var current: events.find(e => now >= e.start - 600 && now < Math.min(e.start + 300, e.end) && key(e) !== dismissed) || null
+    readonly property var current: events.find(e => !e.allDay && now >= e.start - 600 && now < Math.min(e.start + 300, e.end) && key(e) !== dismissed) || null
     readonly property string when: !current ? "" : now >= current.start ? "now" : "in " + Math.ceil((current.start - now) / 60) + " min"
 
+    readonly property int nextDay: events.filter(e => !e.allDay && e.end > now && e.start <= now + 86400).length
+
+    // The events that touch the time between two moments, in seconds.
+    function between(from, to) { return events.filter(e => e.start < to && (e.end > from || e.start >= from)) }
     function key(event) { return event.start + event.title }
     function dismiss() { if (current) dismissed = key(current) }
     // The link came from an invite, so it is only ever handed to the browser.
+    function open(link) { if (link.startsWith("https://")) Quickshell.execDetached(["xdg-open", link]) }
     function join() {
-        if (current && current.link.startsWith("https://")) Quickshell.execDetached(["xdg-open", current.link])
+        if (current) open(current.link)
         dismiss()
     }
 
