@@ -236,7 +236,7 @@ source ~/.config/quickshell/eidos/terminal/eidos-activity.zsh
 
 ### Calendar events and meeting countdown
 
-Paste your calendar's private iCal address (or the path of an `.ics` file) in Settings, Calendar. The calendar panel then marks the days that have events, and a click on a day lists them hour by hour with place, guests and notes. Both can be turned off there. Events from a year back to a year ahead are read. Ten minutes before a meeting the notch shows its name, with a Join button for Meet, Zoom, Teams, Webex and Jitsi links. The address is a secret: anyone who has it can read your calendar.
+Paste your calendar's private iCal address (or the path of an `.ics` file) in Settings, Calendar. The calendar panel then marks the days that have events, and a click on a day lists them hour by hour beside the month, with place, guests and notes. Both can be turned off there. Events from a year back to a year ahead are read. Ten minutes before a meeting the notch shows its name, with a Join button for Meet, Zoom, Teams, Webex and Jitsi links. The address is a secret: anyone who has it can read your calendar.
 
 ### Lock screen (separate, optional)
 

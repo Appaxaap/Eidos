@@ -215,6 +215,7 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
+    readonly property int calendarWidth: prefs.agenda ? 669 : 336
     readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
         && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
@@ -509,7 +510,7 @@ Scope {
         margins.top: root.topInset
         // qmllint enable missing-property
         // Room for the widest panel, its flared corners and the opening bounce.
-        implicitWidth: Math.max(680, root.controlsWidth + 68)
+        implicitWidth: Math.max(740, root.controlsWidth + 68)
         implicitHeight: 720
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -611,7 +612,7 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: 336, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+                calendar: root.calendarWidth, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -840,7 +841,7 @@ Scope {
                 }
                 LazyPage {
                     id: calendarPage
-                    width: 336 - theme.spacing.lg * 2
+                    width: root.calendarWidth - theme.spacing.lg * 2
                     open: root.mode === "calendar"
                     cache: false
                     sourceComponent: CalendarView {
