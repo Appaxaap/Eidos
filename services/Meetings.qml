@@ -21,6 +21,13 @@ Item {
     // The events that touch the time between two moments, in seconds.
     function between(from, to) { return events.filter(e => e.start < to && (e.end > from || e.start >= from)) }
     function key(event) { return event.start + event.title }
+    // Said once per event, the moment its reminder first appears.
+    signal reminded()
+    property string announced: ""
+    onCurrentChanged: if (current && key(current) !== announced) { announced = key(current); reminded(); heads.restart() }
+    // Ten seconds after the card, the same reminder as a normal notification, if it is still waiting.
+    signal followUp(string title, string when)
+    Timer { id: heads; interval: 10000; onTriggered: if (root.current) root.followUp(root.current.title, root.when) }
     function dismiss() { if (current) dismissed = key(current) }
     // The link came from an invite, so it is only ever handed to the browser.
     function open(link) { if (link.startsWith("https://")) Quickshell.execDetached(["xdg-open", link]) }

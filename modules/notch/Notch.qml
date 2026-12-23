@@ -287,6 +287,12 @@ Scope {
         prefs: root.prefsService
         screen: root.screen
     }
+    // The card comes with its own sound; ten seconds later a normal notification follows.
+    Connections {
+        target: root.microphoneService.meetings
+        function onReminded() { if (prefs.values.notificationSound && !prefs.values.focus) notifications.playSound("marimba") }
+        function onFollowUp(title, when) { Quickshell.execDetached(["notify-send", "-a", "Eidos", "-i", "calendar", "Meeting " + when, title]) }
+    }
     Screenshot {
         id: screenshot
         onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
