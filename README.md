@@ -115,6 +115,8 @@ Status, apps and system controls in one clean surface at the top of your screen.
 <br>
 
 <table>
+<tr><th colspan="2">Calendar: events and the day's agenda</th></tr>
+<tr><td colspan="2" align="center" valign="top"><img src="docs/screenshots/calendar-agenda.png" alt="Calendar with a day's agenda (demo events)"></td></tr>
 <tr><th>Calendar</th><th>Home</th></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/calendar.png" alt="Calendar"></td><td align="center" valign="top"><img src="docs/screenshots/home.png" alt="Home"></td></tr>
 <tr><th>Music player</th><th>Notification pop-up</th></tr>
