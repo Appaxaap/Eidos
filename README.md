@@ -47,7 +47,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 
 ### Quick settings and system
 - **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, Keep awake, brightness and volume, with notifications in their own column
-- **Wi-Fi:** type a network's password right under its name, and turn your hotspot on or off
+- **Wi-Fi:** type a network's password right under its name, and turn your hotspot on or off (needs `plasma-nm`, and a single Wi-Fi adapter must be disconnected first)
 - **Bluetooth:** pair new devices in the panel, by confirming a code or typing a PIN
 - **Sound:** volume and a choice of where it plays
 - **Battery:** time left, health, and Eco, Balanced and Turbo power modes
@@ -63,7 +63,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 - **Screenshots:** drag an area, then copy, save, edit or copy the text in it; also window, full screen, timer and screen recording
 - **Timer and stopwatch:** a small panel (the timer button in the Home card, or Quick settings); the timer opens it and plays a sound when time is up
 - **Weather** in the Home card and Quick settings, for a city you type in Settings → Weather (off by default; only the city name is sent, to Open-Meteo)
-- **Home and calendar** cards, and a **power menu** that counts and installs updates (Arch, Fedora, openSUSE, Debian and Ubuntu)
+- **Home and calendar** cards (the Home card shows your next calendar event when no player is on), and a **power menu** that counts and installs updates (Arch, Fedora, openSUSE, Debian and Ubuntu)
 
 ### Windows and locking
 - **Overview** (`Windows + W`): push the mouse into the top-left corner, or press the keys, to see desktops and windows; click, close, drag or type to find
@@ -182,6 +182,7 @@ KDE Plasma 6 on Wayland.
 | `ddcutil` | real brightness of an external monitor (needs a monitor that supports DDC) |
 | `pacman-contrib`, `paru` or `yay`, `flatpak` | counting updates on Arch-based systems (other systems use their own package manager) |
 | `libqalculate` (`qalc`) | calculator in the app menu |
+| `plasma-nm` | the hotspot button in the Wi-Fi panel |
 | `sound-theme-freedesktop` | the *Camera* shutter sound |
 | `tesseract`, `tesseract-data-*`, `imagemagick` | copying text out of a screenshot |
 | `arch-update` | installing updates from the power menu on Arch (otherwise paru, yay or pacman, in Ghostty or your default terminal) |
@@ -236,7 +237,7 @@ source ~/.config/quickshell/eidos/terminal/eidos-activity.zsh
 
 ### Calendar events and meeting countdown
 
-Paste your calendar's private iCal address (or the path of an `.ics` file) in Settings, Calendar. The calendar panel then marks the days that have events, and a click on a day lists them hour by hour beside the month, with place, guests and notes, and a button that opens the event in Google Calendar (or its own page, if it has one). Both can be turned off there. Events from a year back to a year ahead are read. Ten minutes before a meeting the notch shows its name, with a Join button for Meet, Zoom, Teams, Webex and Jitsi links. The address is a secret: anyone who has it can read your calendar.
+Paste your calendar's private iCal address (or the path of an `.ics` file) in Settings, Calendar. The calendar panel then marks the days that have events, and a click on a day lists them hour by hour beside the month, with place, guests and notes, and a button that opens the event in Google Calendar (or its own page, if it has one). Both can be turned off there. Events from a year back to a year ahead are read. Ten minutes before a meeting the notch shows its name with a sound, with a Join button for Meet, Zoom, Teams, Webex and Jitsi links; ten seconds later a normal notification follows (Focus mode keeps both quiet). The address is a secret: anyone who has it can read your calendar.
 
 ### Lock screen (separate, optional)
 
@@ -423,6 +424,7 @@ Eidos is in beta. These are the things that are not done or not checked yet:
 
 - **One test machine.** It is built and checked on one laptop with one 1920×1080 screen, plus one second 1920×1080 monitor (CachyOS, Plasma 6.8). More than two screens, a screen on the left or above, high-resolution scaling and fast refresh rates have not been tested.
 - **Second screens.** The slim bar shows the app in front on any screen, not only the apps on that screen. Brightness needs `ddcutil` and a monitor that answers DDC; without it only dimming shows. Dimming is a dark layer over the screen, not real backlight.
+- **Hotspot with one Wi-Fi adapter.** The hotspot button cannot start while that adapter is connected to a network, so disconnect first. The start and stop itself has not been tried on a real connection.
 - **Other distributions.** Eidos itself should run anywhere Plasma 6 and Quickshell do, but only Arch-based systems have been tried. The package names in this README and in `check-requirements.sh` are Arch's; other systems need their own names.
 - **Updates outside Arch.** Counting and installing updates on Fedora, openSUSE, Debian and Ubuntu is tested in containers, not on a real desktop.
 - **Long running.** Memory stays level in stress tests of a few hundred panel openings, but it has not been watched over several days without a restart.
