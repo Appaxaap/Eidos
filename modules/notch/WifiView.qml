@@ -20,6 +20,8 @@ Column {
     readonly property bool typing: passwordFor !== null
     readonly property var entries: sorted()
     onEntriesChanged: if (passwordFor && !entries.includes(passwordFor)) passwordFor = null
+    readonly property var plasmaHotspot: Hotspot.handler
+    readonly property bool sharing: device !== null && device.mode === WifiDeviceMode.AccessPoint
     property int listHeight: 280
     property bool backable: true   // off when opened on its own from the bar
     signal back()
@@ -33,7 +35,7 @@ Column {
 
     function bucket(network) { return Math.round(network.signalStrength * 4) }
     function sorted() {
-        if (!device || !Networking.wifiEnabled) return []
+        if (!device || !Networking.wifiEnabled || sharing) return []
         return device.networks.values.filter(n => n.name).sort((a, b) =>
             b.connected - a.connected || b.known - a.known
             || bucket(b) - bucket(a) || a.name.localeCompare(b.name))
@@ -54,6 +56,15 @@ Column {
             Launch.run(["kcmshell6", "kcm_networkmanagement"])
             root.back()
         }
+    }
+    function toggleHotspot() {
+        error = ""
+        passwordFor = null
+        if (plasmaHotspot.hotspotActive) plasmaHotspot.stopHotspot()
+        else if (sharing) device.disconnect()   // started by something other than Eidos
+        else if (!Networking.wifiEnabled) error = "Turn on Wi-Fi to start a hotspot."
+        else if (!plasmaHotspot.hotspotSupported) error = "Wi-Fi is in use. Disconnect from the network to start a hotspot."
+        else plasmaHotspot.createHotspot()
     }
     function openSettings() {
         Launch.run(["kcmshell6", "kcm_networkmanagement"])
@@ -91,6 +102,9 @@ Column {
         title: "Wi-Fi"
         settable: true
         onSettingsRequested: root.openSettings()
+        extraCode: root.device && root.plasmaHotspot ? "wifi_tethering" : ""
+        extraActive: root.sharing
+        onExtraClicked: root.toggleHotspot()
         checked: Networking.wifiEnabled
         onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
         onBack: root.back()
@@ -109,13 +123,35 @@ Column {
         }
     }
 
+    Column {
+        id: hotspot
+        width: parent.width
+        visible: root.sharing
+        spacing: 4
+        StyledText {
+            leftPadding: theme.spacing.md
+            text: "Your hotspot"
+            color: theme.colors.secondaryText
+            font.pixelSize: theme.typography.label
+            font.weight: Font.Bold
+        }
+        DeviceRow {
+            width: parent.width
+            code: "wifi_tethering"
+            title: root.plasmaHotspot?.ssid || "Hotspot"
+            connected: true
+            subtitle: "On"
+            onActivated: root.openSettings()
+        }
+    }
+
     // Problems that are not about the password being typed.
     StyledText { width: parent.width; visible: !root.typing && text.length > 0; text: root.error; textFormat: Text.PlainText; wrapMode: Text.Wrap; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
 
     ListView {
         id: list
         width: parent.width
-        height: root.listHeight
+        height: root.listHeight - (root.sharing ? hotspot.height + root.spacing : 0)
         clip: true
         spacing: 2
         boundsBehavior: Flickable.StopAtBounds
@@ -176,7 +212,7 @@ Column {
         }
         StyledText {
             anchors.centerIn: parent
-            visible: list.count === 0
+            visible: list.count === 0 && !root.sharing
             text: !root.device ? "No Wi-Fi adapter" : Networking.wifiEnabled ? "Searching…" : "Wi-Fi is off"
             color: theme.colors.secondaryText
             font.pixelSize: theme.typography.body

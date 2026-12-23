@@ -15,7 +15,7 @@ jobs:
     container: archlinux:latest
     steps:
       - name: Install tools
-        run: pacman -Syu --noconfirm --needed git shellcheck python quickshell qt6-declarative kwin libplasma kcmutils plasma-workspace
+        run: pacman -Syu --noconfirm --needed git shellcheck python quickshell qt6-declarative kwin libplasma kcmutils plasma-workspace plasma-nm
       - uses: actions/checkout@v4
       - name: Run the checks
         run: |

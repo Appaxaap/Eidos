@@ -47,7 +47,7 @@ Status, apps and system controls in one clean surface at the top of your screen.
 
 ### Quick settings and system
 - **Quick settings** (`Windows + N`): Wi-Fi, Bluetooth, Focus (do not disturb), Night Light, Keep awake, brightness and volume, with notifications in their own column
-- **Wi-Fi:** type a network's password right under its name
+- **Wi-Fi:** type a network's password right under its name, and turn your hotspot on or off
 - **Bluetooth:** pair new devices in the panel, by confirming a code or typing a PIN
 - **Sound:** volume and a choice of where it plays
 - **Battery:** time left, health, and Eco, Balanced and Turbo power modes
