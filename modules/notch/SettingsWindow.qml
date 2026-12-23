@@ -117,7 +117,9 @@ FloatingWindow {
         { title: "Weather", icon: "partly_cloudy_day", about: "The temperature in the Home card. Only the city name is sent, to Open-Meteo. Nothing is sent while this is off.", cityKey: "weatherCity", options: [
             { key: "weather", icon: "partly_cloudy_day", label: "Show the weather", hint: "In the Home card, beside the clock" },
             { key: "weatherFahrenheit", icon: "partly_cloudy_day", label: "Use Fahrenheit", hint: "Off shows Celsius" } ] },
-        { title: "Calendar", icon: "calendar_month", about: "Shows the next meeting 10 minutes before it starts, with a Join button. Paste the private iCal address of your calendar, or the path of an .ics file. It is read from where it points and nothing else is sent.", cityKey: "calendarLink", textIcon: "link", textHint: "https://…/basic.ics", secret: true, options: [] },
+        { title: "Calendar", icon: "calendar_month", about: "Shows your events in the calendar panel, and the next meeting 10 minutes before it starts, with a Join button. Paste the private iCal address of your calendar, or the path of an .ics file. It is read from where it points and nothing else is sent.", cityKey: "calendarLink", textIcon: "link", textHint: "https://…/basic.ics", secret: true, options: [
+            { key: "calendarAgenda", icon: "schedule", label: "Show the day's agenda", hint: "Click a day in the calendar to see its events hour by hour", needs: ["calendarLink"] },
+            { key: "calendarDots", icon: "calendar_month", label: "Mark days with events", hint: "Up to three dots under the day", needs: ["calendarLink"] } ] },
         { title: "Clipboard", icon: "content_paste", about: "The things you copied, shown with Windows + V. Kept for a day, pinned ones until you unpin them. Passwords from password managers are never kept.", options: [
             { key: "clipboardMemory", icon: "memory", label: "Keep unpinned items in memory only", hint: "Never saved to disk, and gone when you log out. Pinned items are always kept on disk. Switching moves what is there now" },
             { key: "clipboardClearOnLock", icon: "lock", label: "Clear when the screen locks", hint: "Unpinned items are removed. Pinned items stay" } ] },
@@ -914,7 +916,7 @@ FloatingWindow {
                         x: theme.spacing.md + 6; y: 56
                         text: city.key === "calendarLink" ? (!window.meetings || window.prefs.values.calendarLink.trim() === "" ? ""
                                 : window.meetings.problem !== "" ? window.meetings.problem
-                                : window.meetings.read ? "Calendar read. Meetings in the next day: " + window.meetings.events.length : "Looking…")
+                                : window.meetings.read ? "Calendar read. Meetings in the next day: " + window.meetings.nextDay : "Looking…")
                             : !window.weather || !window.prefs.values.weather || window.prefs.values.weatherCity.trim() === "" ? ""
                             : window.weather.problem !== "" ? window.weather.problem
                             : window.weather.ready ? "Found " + window.weather.place + ", " + window.weather.degrees + window.weather.unit : "Looking…"

@@ -22,6 +22,9 @@ for path in sys.argv[1:]:
     ast.parse(open(path, encoding="utf-8").read(), path)
 PY
 
+step "Calendar reader"
+python3 -B .github/test-meetings.py || failed=1
+
 step "qmllint"
 # The project has known warnings (COD-255). This stops new ones: when warnings
 # get fixed, lower the number to the new count, never raise it. It is counted in

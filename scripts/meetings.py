@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Prints the meetings of the next day from an iCalendar link or file, as JSON.
+"""Prints the events of a year back and a year ahead from an iCalendar link or file, as JSON.
 
 The link is read from standard input, not the command line: a private calendar
 link is a secret, and other users can see command lines.
 """
+import base64
 import calendar
+import html
 import json
 import os
 import re
 import sys
 import time
+import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -61,9 +64,9 @@ def events(text):
 
 
 def when(params, value):
-    """A time with its zone, or None for a whole day."""
+    """A time with its zone. A whole day is midnight in UTC, which has no summer time."""
     if "T" not in value:
-        return None
+        return datetime.strptime(value, "%Y%m%d").replace(tzinfo=timezone.utc)
     moment = datetime.strptime(value.rstrip("Z"), "%Y%m%dT%H%M%S")
     if value.endswith("Z"):
         return moment.replace(tzinfo=timezone.utc)
@@ -73,16 +76,37 @@ def when(params, value):
         return moment.astimezone()
 
 
-def length(event, start):
+def length(event, start, whole_day):
     if "DTEND" in event:
-        end = when(*event["DTEND"][0])
-        if end:
-            return end - start
+        return when(*event["DTEND"][0]) - start
     found = re.match(r"P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?", event.get("DURATION", [({}, "")])[0][1])
     if found and any(found.groups()):
         days, hours, minutes = (int(g or 0) for g in found.groups())
         return timedelta(days=days, hours=hours, minutes=minutes)
-    return timedelta(minutes=30)
+    return timedelta(days=1) if whole_day else timedelta(minutes=30)
+
+
+def first(event, name, other=""):
+    return event.get(name, [({}, other)])[0][1]
+
+
+def plain(value):
+    """Text as people read it: some calendars put HTML in their notes."""
+    value = re.sub(r"\\(.)", lambda m: "\n" if m[1] in "nN" else m[1], value)
+    value = re.sub(r"(?i)<br\s*/?>|</(?:p|div|li)>", "\n", value)
+    value = html.unescape(re.sub(r"</?[a-zA-Z][^>]*>", "", value))
+    return re.sub(r"\s*\n\s*", "\n", value).strip()
+
+
+def people(event):
+    names = [params.get("CN", "").strip('"') or re.sub(r"(?i)^mailto:", "", value)
+             for params, value in event.get("ATTENDEE", []) if params.get("CUTYPE") not in ("RESOURCE", "ROOM")]
+    return ", ".join(names[:4]) + (f" and {len(names) - 4} more" if len(names) > 4 else "")
+
+
+def stamp(moment, whole_day):
+    # A whole day starts at midnight here, wherever the calendar is from.
+    return int((moment.replace(tzinfo=None) if whole_day else moment).timestamp())
 
 
 def repeats(start, rule, until_time):
@@ -92,7 +116,7 @@ def repeats(start, rule, until_time):
     count = int(parts.get("COUNT", 0))
     if "UNTIL" in parts:
         value = parts["UNTIL"]
-        last = when({}, value if "T" in value else value + "T235959")
+        last = when({}, value) if "T" in value else datetime.strptime(value + "235959", "%Y%m%d%H%M%S").replace(tzinfo=start.tzinfo)
         until_time = min(until_time, last)
     days = [(int(d[:-2] or 0), DAYS.index(d[-2:])) for d in parts.get("BYDAY", "").split(",") if d]
     made = 0
@@ -140,43 +164,72 @@ def repeats(start, rule, until_time):
             yield moment
 
 
-def upcoming(text, now):
-    soon, earlier = now + timedelta(days=1), now - timedelta(hours=12)
-    all_events = list(events(text))
+def occurrences(event, start, replaced, latest):
+    if "RRULE" not in event or "RECURRENCE-ID" in event:
+        return [start]
+    uid = first(event, "UID")
+    skipped = {when(p, v) for p, value in event.get("EXDATE", []) for v in value.split(",")}
+    return [t for t in repeats(start, first(event, "RRULE"), latest) if t not in skipped and (uid, t) not in replaced]
+
+
+def describe(event):
+    words = " ".join(v for name in ("X-GOOGLE-CONFERENCE", "URL", "LOCATION", "DESCRIPTION")
+                     for _, v in event.get(name, []))
+    found = JOIN.search(words.replace("\\n", " ").replace("\\,", " ").replace("\\;", " "))
+    return {"title": plain(first(event, "SUMMARY"))[:80] or "Meeting", "place": plain(first(event, "LOCATION"))[:200],
+            "people": people(event)[:300], "notes": plain(first(event, "DESCRIPTION"))[:600],
+            "link": found.group(0).rstrip(".)") if found else ""}
+
+
+def google_calendar(link):
+    """The calendar's own name, which Google puts in its iCal address."""
+    found = re.search(r"google\.com/calendar/ical/([^/]+)/", link)
+    return urllib.parse.unquote(found.group(1)) if found else ""
+
+
+def page(event, moment, whole_day, owner):
+    """Where the event can be seen in a browser. Google leaves it out, so it is made from the event's name."""
+    uid = first(event, "UID")
+    if not owner or not uid.endswith("@google.com"):
+        address = first(event, "URL")
+        return address if address.startswith("https://") else ""
+    name = uid.removesuffix("@google.com")
+    if "RRULE" in event or "RECURRENCE-ID" in event:
+        planned = when(*event["RECURRENCE-ID"][0]) if "RECURRENCE-ID" in event else moment
+        day = planned.astimezone(timezone.utc).strftime("%Y%m%d" if whole_day else "%Y%m%dT%H%M%SZ")
+        name = re.sub(r"_R\d{8}(T\d{6}Z?)?$", "", name) + "_" + day
+    code = base64.urlsafe_b64encode(f"{name} {owner}".encode()).decode().rstrip("=")
+    return "https://calendar.google.com/calendar/event?eid=" + code
+
+
+def agenda(text, now, owner=""):
+    earliest, latest = now - timedelta(days=366), now + timedelta(days=366)
+    all_events = [e for e in events(text) if "DTSTART" in e]
     # A moved or cancelled occurrence replaces the one the rule would make.
-    replaced = {(e.get("UID", [({}, "")])[0][1], when(*e["RECURRENCE-ID"][0]))
-                for e in all_events if "RECURRENCE-ID" in e}
+    replaced = {(first(e, "UID"), when(*e["RECURRENCE-ID"][0])) for e in all_events if "RECURRENCE-ID" in e}
     result = []
     for event in all_events:
+        if first(event, "STATUS") == "CANCELLED":
+            continue
         try:
-            if "DTSTART" not in event or event.get("STATUS", [({}, "")])[0][1] == "CANCELLED":
-                continue
             start = when(*event["DTSTART"][0])
-            if not start:
-                continue
-            lasts = length(event, start)
-            uid = event.get("UID", [({}, "")])[0][1]
-            if "RRULE" in event and "RECURRENCE-ID" not in event:
-                skipped = {when(p, v) for p, value in event.get("EXDATE", []) for v in value.split(",")}
-                starts = [t for t in repeats(start, event["RRULE"][0][1], soon)
-                          if t not in skipped and (uid, t) not in replaced]
-            else:
-                starts = [start]
-            words = " ".join(v for name in ("X-GOOGLE-CONFERENCE", "URL", "LOCATION", "DESCRIPTION")
-                             for _, v in event.get(name, []))
-            found = JOIN.search(words.replace("\\n", " ").replace("\\,", " ").replace("\\;", " "))
-            title = re.sub(r"\\([,;\\])", r"\1", event.get("SUMMARY", [({}, "Meeting")])[0][1])
-            result += [{"title": title[:80], "start": int(t.timestamp()), "end": int((t + lasts).timestamp()),
-                        "link": found.group(0).rstrip(".)") if found else ""}
-                       for t in starts if earlier <= t <= soon and t + lasts > now]
+            whole_day = "T" not in first(event, "DTSTART")
+            lasts = length(event, start, whole_day)
+            about = {**describe(event), "allDay": whole_day}
+            result += [{**about, "start": stamp(t, whole_day), "end": stamp(t + lasts, whole_day),
+                        "page": page(event, t, whole_day, owner)}
+                       for t in occurrences(event, start, replaced, latest) if earliest - lasts < t <= latest]
         except (ValueError, KeyError, OverflowError):
             continue  # one broken event must not hide the others
-    return sorted(result, key=lambda e: e["start"])[:20]
+    # ponytail: the 5000 nearest are kept, read a month at a time if that is ever too few.
+    result = sorted(result, key=lambda e: abs(e["start"] - now.timestamp()))[:5000]
+    return sorted(result, key=lambda e: (e["start"], e["end"]))
 
 
 if __name__ == "__main__":
     try:
-        found = upcoming(read(sys.stdin.readline()), datetime.fromtimestamp(time.time()).astimezone())
+        link = sys.stdin.readline()
+        found = agenda(read(link), datetime.fromtimestamp(time.time()).astimezone(), google_calendar(link))
         print(json.dumps({"events": found}))
     except Exception as error:
         # Never the link itself: it is private.

@@ -93,7 +93,9 @@ FocusScope {
             { t: "switch", key: "weatherFahrenheit", label: "Use Fahrenheit" },
             { t: "text", key: "weatherCity", label: "City" } ] },
         { title: "Calendar", icon: "calendar_month", rows: [
-            { t: "text", key: "calendarLink", label: "Link", secret: true } ] },
+            { t: "text", key: "calendarLink", label: "Link", secret: true },
+            { t: "switch", key: "calendarAgenda", label: "Show the day's agenda", hint: "Click a day in the calendar to see its events", needs: ["calendarLink"] },
+            { t: "switch", key: "calendarDots", label: "Mark days with events", needs: ["calendarLink"] } ] },
         { title: "Clipboard", icon: "content_paste", rows: [
             { t: "switch", key: "clipboardMemory", label: "Keep unpinned items in memory only", hint: "Never saved to disk, and gone when you log out. Pinned items stay on disk" },
               { t: "switch", key: "clipboardClearOnLock", label: "Clear when the screen locks", hint: "Pinned items stay" } ] },

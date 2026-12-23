@@ -12,6 +12,9 @@ Scope {
     Binding { target: Motion; property: "reduced"; value: adapter.reduceMotion }
     readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
+    readonly property bool calendarLinked: values.calendarLink.trim() !== ""
+    // The calendar panel is wider with the agenda beside the month.
+    readonly property bool agenda: calendarLinked && values.calendarAgenda
     // Which of the meters to show, by name.
     readonly property var shownMeters: ({ cpu: values.monitorCpu, ram: values.monitorRam, disk: values.monitorDisk, net: values.monitorNetwork })
     readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
@@ -95,6 +98,8 @@ Scope {
             property bool privacyDots: true
             property bool liveActivities: true
             property string calendarLink: ""
+            property bool calendarDots: true      // calendar panel: dots under days with events
+            property bool calendarAgenda: true    // calendar panel: the events of the day clicked
             property bool clock: true
             property bool clock24: false
             property bool workspaces: true
