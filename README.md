@@ -125,6 +125,8 @@ Status, apps and system controls in one clean surface at the top of your screen.
 <tr><td align="center" valign="top"><img src="docs/screenshots/power.png" alt="Power menu"></td><td align="center" valign="top"><img src="docs/screenshots/lock-password.png" alt="Lock screen: password"></td></tr>
 <tr><th>Alt+Tab: Cards</th><th>Alt+Tab: Drop down</th></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/alt-tab-cards.png" alt="Alt+Tab: Cards"></td><td align="center" valign="top"><img src="docs/screenshots/alt-tab-drop.png" alt="Alt+Tab: Drop down"></td></tr>
+<tr><th colspan="2">Settings in the notch</th></tr>
+<tr><td align="center" valign="top" colspan="2"><img src="docs/screenshots/settings-grid.png" alt="Settings grid in the notch" width="420"></td></tr>
 <tr><th>Settings</th><th>About</th></tr>
 <tr><td align="center" valign="top"><img src="docs/screenshots/settings.png" alt="Settings"></td><td align="center" valign="top"><img src="docs/screenshots/about.png" alt="About"></td></tr>
 <tr><th colspan="2">Timer</th></tr>
