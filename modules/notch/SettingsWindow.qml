@@ -892,6 +892,7 @@ FloatingWindow {
                         color: theme.colors.notchRaised
                         border.width: city.activeFocus ? 1 : 0
                         border.color: theme.colors.accent
+                        MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: city.forceActiveFocus() }
                         Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: window.current.textIcon || "location_on"; size: 18; color: theme.colors.secondaryText }
                         TextInput {
                             id: city

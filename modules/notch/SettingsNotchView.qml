@@ -565,7 +565,9 @@ FocusScope {
             height: 44; radius: 14
             color: theme.colors.card
             StyledText { x: 16; anchors.verticalCenter: parent.verticalCenter; text: tx.r.label; color: theme.colors.primaryText; font.pixelSize: theme.typography.status }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: link.forceActiveFocus() }
             TextInput {
+                id: link
                 x: 90; width: parent.width - 106
                 anchors.verticalCenter: parent.verticalCenter
                 clip: true
