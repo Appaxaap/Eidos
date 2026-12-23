@@ -215,6 +215,9 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
+    // Narrower when the right side has nothing to show.
+    property bool homeWide: true   // set by the Home card itself
+    readonly property int homeWidth: homeWide ? 612 : 340
     readonly property int calendarWidth: prefs.agenda ? 769 : 336
     readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
         && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
@@ -617,7 +620,7 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: 612, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
                 calendar: root.calendarWidth, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
@@ -715,7 +718,7 @@ Scope {
                 }
                 LazyPage {
                     id: homePage
-                    width: 612 - theme.spacing.lg * 2
+                    width: root.homeWidth - theme.spacing.lg * 2
                     open: root.mode === "home"
                     sourceComponent: HomeView {
                         player: root.player
@@ -724,6 +727,9 @@ Scope {
                         prefs: root.prefsService
                         weather: weatherData
                         keeper: timekeeper
+                        meetings: root.microphoneService.meetings
+                        onWideChanged: root.homeWide = wide
+                        Component.onCompleted: root.homeWide = wide
                         onPageRequested: page => root.show(page)
                     }
                 }

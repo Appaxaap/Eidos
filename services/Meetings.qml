@@ -16,6 +16,8 @@ Item {
     readonly property var current: events.find(e => !e.allDay && now >= e.start - 600 && now < Math.min(e.start + 300, e.end) && key(e) !== dismissed) || null
     readonly property string when: !current ? "" : now >= current.start ? "now" : "in " + Math.ceil((current.start - now) / 60) + " min"
 
+    // The event that is on now, or the next one; a whole-day event never counts.
+    readonly property var upcoming: events.find(e => !e.allDay && e.end > now) || null
     readonly property int nextDay: events.filter(e => !e.allDay && e.end > now && e.start <= now + 86400).length
 
     // The events that touch the time between two moments, in seconds.

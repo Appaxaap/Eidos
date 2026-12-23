@@ -12,6 +12,18 @@ Item {
     required property var prefs
     property var weather: null
     property var keeper: null
+    property var meetings: null
+    // The right side shows the player, or the next event when there is no player to show.
+    readonly property var nextEvent: meetings ? meetings.upcoming : null
+    readonly property bool showPlayer: prefs.values.media && (player !== null || nextEvent === null)
+    readonly property bool showEvent: !showPlayer && nextEvent !== null
+    readonly property bool wide: showPlayer || showEvent
+    function eventTime(e) {
+        const start = new Date(e.start * 1000)
+        if (e.start <= meetings.now) return "Now, until " + Qt.formatTime(new Date(e.end * 1000), prefs.timeFormat)
+        const sameDay = start.toDateString() === now.toDateString()
+        return (sameDay ? "" : Qt.formatDate(start, "ddd") + " ") + Qt.formatTime(start, prefs.timeFormat)
+    }
     signal pageRequested(string page)
     implicitHeight: 108
     Theme { id: theme }
@@ -86,7 +98,7 @@ Item {
 
     Item {
         id: media
-        visible: root.prefs.values.media
+        visible: root.showPlayer
         anchors.right: parent.right
         y: theme.spacing.md
         width: 300
@@ -140,8 +152,35 @@ Item {
         }
     }
 
+    // The next event, in the place of the player.
+    Item {
+        id: upNext
+        visible: root.showEvent
+        anchors.right: parent.right
+        y: theme.spacing.md
+        width: 300
+        height: 46
+        ClippingRectangle {
+            id: upIcon
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width: 40; height: 40
+            radius: theme.radius.xs
+            color: upMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+            Glyph { anchors.centerIn: parent; code: "calendar_month"; size: 20; color: theme.colors.accent }
+        }
+        Column {
+            anchors.right: upIcon.left; anchors.rightMargin: theme.spacing.md
+            anchors.verticalCenter: parent.verticalCenter
+            width: 230
+            StyledText { width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: root.nextEvent ? root.nextEvent.title : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.DemiBold }
+            StyledText { width: parent.width; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight; text: root.nextEvent ? root.eventTime(root.nextEvent) : ""; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        }
+        MouseArea { id: upMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("calendar") }
+    }
+
     Rectangle {
-        visible: root.prefs.values.media && root.prefs.values.workspaces
+        visible: root.wide && root.prefs.values.workspaces
         anchors.right: parent.right
         anchors.top: media.bottom; anchors.topMargin: theme.spacing.sm
         width: 250; height: 1
