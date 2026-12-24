@@ -6,6 +6,7 @@ Clipboard 1.0 Clipboard.qml
 singleton Hotspot 1.0 Hotspot.qml
 singleton Launch 1.0 Launch.qml
 Meetings 1.0 Meetings.qml
+singleton MenuBus 1.0 MenuBus.qml
 Microphone 1.0 Microphone.qml
 Monitors 1.0 Monitors.qml
 Notifications 1.0 Notifications.qml

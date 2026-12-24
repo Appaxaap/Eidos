@@ -26,6 +26,7 @@ Item {
         case "Look": return prefs.style.charAt(0).toUpperCase() + prefs.style.slice(1)
         case "Show or hide": return [v.clock, v.media, v.workspaces, v.notifications].filter(x => x).length + " of 4 shown"
         case "PC usage": return v.monitor ? "On" : "Off"
+        case "Launcher": return v.launcherStyle === "modern" ? "Modern" : "Eidos"
         case "Alt + Tab": return v.altTab === "kde" ? "KDE's own" : v.altTab === "drop" ? "Drop down" : "Cards"
         case "Overview": return v.overview === "kde" ? "KDE's own" : "Eidos"
         case "Lock screen": return prefs.lockScreen === "island" ? "Island" : "Classic"
@@ -203,6 +204,7 @@ Item {
             { key: "monitorControls", icon: "settings", label: "In quick settings", hint: "The panel with Wi-Fi and volume", offBar: true, needs: ["monitor"] },
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
+        { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
@@ -235,6 +237,11 @@ Item {
     readonly property string version: versionFile.loaded ? versionFile.text().trim().replace(/^v/, "") : "development"
     FileView { id: versionFile; path: Quickshell.shellPath("version"); printErrors: false }
     readonly property string repository: "github.com/Appaxaap/Eidos"
+    // The name the launcher greets, taken from whoever is signed in.
+    readonly property string userName: {
+        const name = String(Quickshell.env("USER") || "")
+        return name.length > 0 ? name.charAt(0).toUpperCase() + name.slice(1) : "there"
+    }
     // Every shortcut Eidos registers, with the keys it starts with.
     readonly property var shortcutDefaults: [
         ["launcher", "App menu", "Meta,Meta+Space"],
@@ -1303,6 +1310,325 @@ Item {
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: window.addCustom()
+                            }
+                        }
+                    }
+                }
+
+                // Which app menu, and how the favourites page looks.
+                Column {
+                    id: launcherSection
+                    visible: window.current.title === "Launcher" && !window.searching
+                    width: parent.width
+                    spacing: theme.spacing.md
+
+                    // The two app menus, each as a small picture of the launcher.
+                    Row {
+                        id: launcherStyles
+                        width: parent.width
+                        spacing: theme.spacing.md
+                        Repeater {
+                            model: [["eidos", "Eidos", "A list of apps, with your favourites on top"],
+                                    ["modern", "Modern", "A page of favourites, then every app in a grid"]]
+                            Column {
+                                id: launcherChoice
+                                required property var modelData
+                                readonly property bool chosen: window.prefs.values.launcherStyle === modelData[0]
+                                width: (launcherStyles.width - launcherStyles.spacing) / 2
+                                spacing: 6
+                                Rectangle {
+                                    width: parent.width
+                                    height: 88
+                                    radius: theme.radius.sm
+                                    color: launcherMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                    border.width: 2
+                                    border.color: launcherChoice.chosen ? theme.colors.accent : "transparent"
+                                    // A small picture of the menu: a list, or a grid of icons.
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        radius: 4
+                                        color: "#3a3a44"
+                                        // Eidos: rows of apps, favourites first.
+                                        Column {
+                                            visible: launcherChoice.modelData[0] === "eidos"
+                                            anchors.centerIn: parent
+                                            width: parent.width - 16
+                                            spacing: 6
+                                            Repeater {
+                                                model: 3
+                                                Rectangle {
+                                                    required property int index
+                                                    width: parent.width
+                                                    height: 9
+                                                    radius: 3
+                                                    color: index === 0 ? theme.colors.accent : "#55555f"
+                                                }
+                                            }
+                                        }
+                                        // Modern: a grid of icons.
+                                        Grid {
+                                            visible: launcherChoice.modelData[0] === "modern"
+                                            anchors.centerIn: parent
+                                            columns: 4
+                                            spacing: 5
+                                            Repeater {
+                                                model: 12
+                                                Rectangle {
+                                                    required property int index
+                                                    width: 12; height: 12; radius: 3
+                                                    color: index === 1 ? theme.colors.accent : "#55555f"
+                                                }
+                                            }
+                                        }
+                                    }
+                                    MouseArea {
+                                        id: launcherMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.prefs.values.launcherStyle = launcherChoice.modelData[0]
+                                    }
+                                }
+                                StyledText {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    text: launcherChoice.modelData[1]
+                                    color: launcherChoice.chosen ? theme.colors.accent : theme.colors.primaryText
+                                    font.pixelSize: theme.typography.status
+                                    font.weight: Font.DemiBold
+                                }
+                                StyledText {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.Wrap
+                                    text: launcherChoice.modelData[2]
+                                    color: theme.colors.secondaryText
+                                    font.pixelSize: theme.typography.caption
+                                }
+                            }
+                        }
+                    }
+
+                    // Where the menu opens.
+                    Rectangle {
+                        width: parent.width
+                        height: launcherPlaceCol.y + launcherPlaceCol.implicitHeight + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        Column {
+                            id: launcherPlaceCol
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            StyledText {
+                                text: "Placement"
+                                color: theme.colors.primaryText
+                                font.pixelSize: theme.typography.body
+                            }
+                            Repeater {
+                                model: [["mouse", "Follow the mouse", "Opens under the pointer, wherever you click the bar", "mouse"],
+                                        ["center", "Centre", "Always opens in the middle of the screen", "arrow_upward"],
+                                        ["left", "Left", "Always opens on the left side of the screen", "arrow_back"],
+                                        ["right", "Right", "Always opens on the right side of the screen", "arrow_forward"]]
+                                OptionRow {
+                                    required property var modelData
+                                    icon: modelData[3]
+                                    label: modelData[1]
+                                    hint: modelData[2]
+                                    checked: (window.prefs.values.launcherPlacement || "mouse") === modelData[0]
+                                    onToggled: window.prefs.values.launcherPlacement = modelData[0]
+                                }
+                            }
+                        }
+                    }
+
+                    // The greeting on the favourites page.
+                    Rectangle {
+                        visible: window.prefs.values.launcherStyle === "modern"
+                        width: parent.width
+                        height: welcomeInner.y + welcomeInner.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: "Welcome message"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+                        Column {
+                            id: welcomeInner
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            Rectangle {
+                                width: parent.width
+                                height: 38
+                                radius: 19
+                                color: theme.colors.notchRaised
+                                border.width: welcome.activeFocus ? 1 : 0
+                                border.color: theme.colors.accent
+                                Glyph { x: 12; anchors.verticalCenter: parent.verticalCenter; code: "waving_hand"; size: 18; color: theme.colors.secondaryText }
+                                TextInput {
+                                    id: welcome
+                                    x: 38; width: parent.width - 52
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    clip: true
+                                    text: window.prefs.values.launcherWelcome
+                                    color: theme.colors.primaryText
+                                    font.pixelSize: theme.typography.status
+                                    font.family: Fonts.text
+                                    selectionColor: theme.colors.accent
+                                    onTextEdited: window.prefs.values.launcherWelcome = text
+                                    Keys.onEscapePressed: window.dismissed()
+                                    StyledText {
+                                        visible: welcome.text === "" && !welcome.activeFocus
+                                        text: "Hi, " + window.userName
+                                        color: theme.colors.secondaryText
+                                        font.pixelSize: theme.typography.status
+                                    }
+                                }
+                            }
+                            StyledText {
+                                width: parent.width
+                                wrapMode: Text.WordWrap
+                                text: "Leave it empty for the default greeting. Type a space for no greeting at all."
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+
+                    // How the favourites page is laid out.
+                    Rectangle {
+                        visible: window.prefs.values.launcherStyle === "modern"
+                        width: parent.width
+                        height: favSliders.y + favSliders.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: "Favourites page"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+                        Column {
+                            id: favSliders
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.xs
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Icon size"
+                                suffix: " px"
+                                from: 48; to: 128; step: 8
+                                value: window.prefs.values.launcherIconSize
+                                onMoved: amount => window.prefs.values.launcherIconSize = amount
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Width"
+                                suffix: " columns"
+                                from: 4; to: 24; step: 1
+                                value: window.prefs.values.launcherFavColumns
+                                onMoved: amount => window.prefs.values.launcherFavColumns = amount
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Height"
+                                suffix: " rows"
+                                from: 1; to: 12; step: 1
+                                value: window.prefs.values.launcherFavRows
+                                onMoved: amount => window.prefs.values.launcherFavRows = amount
+                            }
+                        }
+                    }
+
+                    // How the all apps page is laid out.
+                    Rectangle {
+                        visible: window.prefs.values.launcherStyle === "modern"
+                        width: parent.width
+                        height: allSliders.y + allSliders.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: "All apps page"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+                        Column {
+                            id: allSliders
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.xs
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Icon size"
+                                suffix: " px"
+                                from: 48; to: 128; step: 8
+                                value: window.prefs.values.launcherAllIconSize
+                                onMoved: amount => window.prefs.values.launcherAllIconSize = amount
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Width"
+                                suffix: " columns"
+                                from: 4; to: 24; step: 1
+                                value: window.prefs.values.launcherAllColumns
+                                onMoved: amount => window.prefs.values.launcherAllColumns = amount
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Height"
+                                suffix: " rows"
+                                from: 1; to: 12; step: 1
+                                value: window.prefs.values.launcherAllRows
+                                onMoved: amount => window.prefs.values.launcherAllRows = amount
+                            }
+                        }
+                    }
+                }
+
+                BarPreview {
+                    visible: window.prefs.style === "bar" && window.page === window.pages.findIndex(p => p.title === "Show or hide")
+                    width: parent.width
+                    height: implicitHeight
+                    prefs: window.prefs
+                }
+
+                Rectangle {
+                    visible: window.shownOptions.length > 0
+                    width: parent.width
+                    height: rows.height + theme.spacing.xs * 2
+                    radius: 20
+                    color: theme.colors.card
+
+                    Column {
+                        id: rows
+                        x: theme.spacing.xs
+                        y: theme.spacing.xs
+                        width: parent.width - theme.spacing.xs * 2
+                        Repeater {
+                            model: window.shownOptions
+                            Rectangle {
+                                id: option
+                                required property var modelData
+                                width: rows.width
+                                height: optionLine.height
+                                visible: (!modelData.style || window.prefs.style === modelData.style) && !(modelData.offBar && window.prefs.monitorOnBar)
+                                enabled: (modelData.needs || []).every(key => window.prefs.values[key]) && !(modelData.eidosOnly && window.prefs.values.screenshotTool === "kde")
+                                opacity: enabled ? 1 : 0.4
+                                radius: 16
+                                color: "transparent"
+                                function flip() {
+                                    const key = modelData.key
+                                    const on = !window.prefs.values[key]
+                                    window.prefs.values[key] = on
+                                    // The two corner options are alternatives, so one turns the other off.
+                                    if (on && key === "corners") window.prefs.values.cornersTopOnly = false
+                                    if (on && key === "cornersTopOnly") window.prefs.values.corners = false
+                                    // Same for where minimized windows shrink to; KWin is told after.
+                                    if (on && key === "minimizeBottom") window.prefs.values.minimizeTop = false
+                                    if (on && key === "minimizeTop") window.prefs.values.minimizeBottom = false
+                                    if (key === "minimizeBottom" || key === "minimizeTop") window.prefs.applyMinimize()
+                                }
+                                OptionRow {
+                                    id: optionLine
+                                    icon: option.modelData.icon || window.current.icon
+                                    label: option.modelData.label
+                                    hint: option.modelData.hint || ""
+                                    checked: window.prefs.values[option.modelData.key]
+                                    onToggled: option.flip()
+                                }
                             }
                         }
                     }

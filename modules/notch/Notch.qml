@@ -18,6 +18,8 @@ Scope {
     id: root
     // "idle", one of `pages`, or one of `solos`. The OSD only shows over "idle".
     property string view: "idle"
+    // The app launcher while it is open, typed so its members can be checked.
+    readonly property LauncherView launcherItem: launcherPage.item as LauncherView
     property string osd: ""
     // Opened by a shortcut: take the keyboard so that Escape closes it.
     property bool keyboard: false
@@ -45,8 +47,18 @@ Scope {
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
+        || (view === "launcher" && !!root.launcherItem && root.launcherItem.typing)
     // A pairing question is waiting: do not close by itself.
-    readonly property bool holding: (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
+    // The launcher's context menu may reach past the island, so it needs its own
+    // input area, no clipping, and the panel held open while it is up.
+    Connections {
+        target: MenuBus
+        function onDismissAll() { if (root.view !== "idle") root.show("idle") }
+    }
+    readonly property bool launcherMenuOpen: view === "launcher" && !!root.launcherItem && root.launcherItem.contextMenuOpen
+    readonly property rect launcherMenuRect: !launcherMenuOpen ? Qt.rect(0, 0, 0, 0)
+        : root.launcherItem.bgMenuOpen ? root.launcherItem.bgMenuWindowRect : root.launcherItem.appMenuWindowRect
+    readonly property bool holding: launcherMenuOpen || (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
@@ -91,6 +103,7 @@ Scope {
             'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; k unloadScript eidos-restore-focus; k loadScript "$1" eidos-restore-focus && k start',
             "sh", Quickshell.shellPath("scripts/restore-focus.js")])
     }
+    Timer { id: launcherHold; interval: theme.animation.morph + 60; onTriggered: root.launcherPlaced = false }
     // Going from quick settings or the app menu straight to another panel:
     // the open one fades out where it is first, and the new one then grows
     // out of the pill, instead of the two showing through each other while
@@ -129,11 +142,12 @@ Scope {
         // The panel may have held the keyboard: give it back to the window behind.
         if (next === "idle" && view !== "idle") { giveBack.restart(); closedFrom = view }
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
+        if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
         if (next !== "idle") notifications.hideToast()
-        if (next === "launcher") Qt.callLater(() => (launcherPage.item as LauncherView)?.reset())
+        if (next === "launcher") Qt.callLater(() => root.launcherItem?.reset())
         if (next === "clipboard") Qt.callLater(() => (clipboardPage.item as ClipboardView)?.reset())
         if (next === "emoji") Qt.callLater(() => (emojiPage.item as EmojiView)?.reset())
         if (next === "wallpaper") Qt.callLater(() => (wallpaperPage.item as WallpaperView)?.reset())
@@ -158,6 +172,10 @@ Scope {
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
     // while closing, so the panel leaves from where it was.
     property real anchorX: -1
+    // The launcher can be pinned to the middle. That placement is held while its
+    // frame closes, so it shrinks back where it opened instead of jumping to the
+    // pointer that closed it.
+    property bool launcherPlaced: false
     // A click on the bar opens under the pointer, and a second click closes.
     // The Size slider in Look: the pill and the bar are laid out at their own
     // size and then drawn bigger or smaller, so text and icons grow with them.
@@ -364,12 +382,27 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
+    // The Modern app menu sizes itself to its page: columns and rows are settings.
+    readonly property int modernLauncherWidth: {
+        const tile = prefs.values.launcherIconSize || 64
+        const columns = Math.max(1, prefs.values.launcherFavColumns || 8)
+        const meters = prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
+            && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 64 + theme.spacing.sm : 0
+        return columns * (tile + theme.spacing.xl) + meters + theme.spacing.lg * 2
+    }
+    readonly property int launcherWidth: {
+        const wanted = prefs.values.launcherStyle === "modern"
+            ? (root.launcherItem ? root.launcherItem.panelWidth : modernLauncherWidth)
+            : prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
+            && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
+        // Never wider than the screen it opens on.
+        const room = root.shownScreen ? root.shownScreen.width - 48 : wanted
+        return Math.min(wanted, room)
+    }
     // Narrower when the right side has nothing to show.
     property bool homeWide: true   // set by the Home card itself
     readonly property int homeWidth: homeWide ? 612 : 340
     readonly property int calendarWidth: prefs.agenda ? 769 : 336
-    readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
-        && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
         id: toastTimer
@@ -431,8 +464,12 @@ Scope {
     // The home card closes quickly; opened pages wait longer. Never while typing.
     Timer {
         id: leaveTimer
-        interval: root.hovering ? 350 : 3000
-        onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+        interval: root.hovering || root.view === "launcher" ? 350 : 3000
+        // The launcher stays open on the bar, where it is a bar panel; on the
+        // notch and island it closes like any other panel when left alone.
+        onTriggered: {
+            if (!root.onSource && (root.view !== "launcher" || !root.barred) && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+        }
     }
 
     Polkit {
@@ -513,7 +550,7 @@ Scope {
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
-            Qt.callLater(() => (launcherPage.item as LauncherView)?.setQuery(query))
+            Qt.callLater(() => root.launcherItem?.setQuery(query))
         }
         function settings(): void { root.toggle("settings") }
         function settingsNotch(): void { root.toggle("prefspanel") }
@@ -599,8 +636,23 @@ Scope {
             }
             Region {
                 intersection: Intersection.Subtract
+                x: Math.round((outside.width - window.width) / 2 + root.launcherMenuRect.x)
+                y: Math.round(root.launcherMenuRect.y + root.topInset)
+                width: Math.round(root.launcherMenuRect.width)
+                height: Math.round(root.launcherMenuRect.height)
+            }
+            Region {
+                intersection: Intersection.Subtract
                 width: outside.width
                 height: root.away ? slimBars.barHeight : root.idleHeight
+            }
+            // While an app menu's right-click menu is open, the island's own
+            // window takes the whole screen instead (see menuCatcher), so
+            // this one takes nothing and cannot sit on top of the menu.
+            Region {
+                intersection: Intersection.Subtract
+                width: root.launcherMenuOpen ? outside.width : 0
+                height: root.launcherMenuOpen ? outside.height : 0
             }
         }
 
@@ -693,7 +745,41 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the island and the bar take input; the rest is click-through.
-        mask: Region { item: root.tucked ? edge : island }
+        mask: Region {
+            item: root.tucked ? edge : island
+            Region {
+                x: Math.round(root.launcherMenuRect.x)
+                y: Math.round(root.launcherMenuRect.y)
+                width: Math.round(root.launcherMenuRect.width)
+                height: Math.round(root.launcherMenuRect.height)
+            }
+            // While an app menu's right-click menu is open, all of the screen
+            // but the bar. A menu hanging past the edge of the app
+            // menu then takes clicks wherever it is drawn, with no worked-out
+            // rectangle to fall behind; a click anywhere else lands on
+            // menuCatcher and closes it.
+            // (A flat list, applied in order; the island goes back on at the end.)
+            Region {
+                width: root.launcherMenuOpen ? window.width : 0
+                height: root.launcherMenuOpen ? window.height : 0
+            }
+            Region {
+                intersection: Intersection.Subtract
+                width: root.launcherMenuOpen ? window.width : 0
+                height: root.launcherMenuOpen && root.barred && !root.away ? root.idleHeight : 0
+            }
+            Region { item: root.launcherMenuOpen ? island : null }
+        }
+        // Under the island: while a right-click menu of the app menu is open,
+        // a click away from it and the app menu closes them, as the outside
+        // window does the rest of the time.
+        MouseArea {
+            id: menuCatcher
+            anchors.fill: parent
+            enabled: root.launcherMenuOpen
+            acceptedButtons: Qt.AllButtons
+            onPressed: root.show("idle")
+        }
 
         // A thin strip along the top edge that brings the hidden island back.
         Item {
@@ -770,8 +856,12 @@ Scope {
             // The notch flares outwards at the top; content stays between the flares.
             readonly property int side: root.notched ? theme.notch.flare : 0
             // Centred, or under the clicked spot on the bar. At a screen edge the
-            // panel sits flush against it.
-            x: Math.round(!(root.barred || root.away) || root.anchorX < 0 ? (parent.width - width) / 2
+            // panel sits flush against it. The app menu can be pinned instead.
+            readonly property string placement: root.mode === "launcher" || (root.launcherPlaced && root.mode === "idle") ? (root.prefsService.values.launcherPlacement || "mouse") : "mouse"
+            x: Math.round(placement === "center" ? (parent.width - width) / 2
+                : placement === "left" ? -side
+                : placement === "right" ? parent.width - width + side
+                : !(root.barred || root.away) || root.anchorX < 0 ? (parent.width - width) / 2
                 : Math.max(-side, Math.min(parent.width - width + side, root.anchorX - width / 2)))
             focus: true
 
@@ -779,7 +869,7 @@ Scope {
                 : root.mode === "media" ? mediaPage.item
                 : root.mode === "controls" ? controlsPage.item
                 : root.solo ? soloPage.item
-                : root.mode === "launcher" ? launcherPage.item
+                : root.mode === "launcher" ? root.launcherItem
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
                 : root.mode === "wallpaper" ? wallpaperPage.item
@@ -838,7 +928,7 @@ Scope {
                 anchors.fill: parent
                 anchors.leftMargin: island.side
                 anchors.rightMargin: island.side
-                clip: true
+                clip: !root.launcherMenuOpen
 
                 // Pill and home card. Left: controls. Right: launcher.
                 // Scroll: workspaces on the pill, pages on the home card.
@@ -967,8 +1057,34 @@ Scope {
                     sourceComponent: LauncherView {
                         stats: root.statsService
                         prefs: root.prefsService
+                        floatingMenus: true
+                        // The same folders as the dock's app menu: Add to Folder,
+                        // folder pages and Create Folder all share one list.
+                        folderSupport: true
+                        surfaceWidth: window.width
+                        surfaceHeight: window.height
                         onDismissed: root.show("idle")
+                        // The same way as the dock's Edit… and the shortcut: the
+                        // Modern panel when Modern settings is on, else the window.
+                        onSettingsRequested: root.toggle("settings")
                     }
+                }
+                // Keep a wide or tall app menu inside the screen.
+                Binding {
+                    target: root.launcherItem
+                    property: "maxHeight"
+                    value: root.shownScreen
+                        ? root.shownScreen.height - 48
+                          - (root.barred && !root.away ? root.idleHeight : root.topGap)
+                          - theme.spacing.lg * 2
+                        : 0
+                    when: root.launcherItem !== null
+                }
+                Binding {
+                    target: root.launcherItem
+                    property: "maxWidth"
+                    value: root.shownScreen ? root.shownScreen.width - 48 : 0
+                    when: root.launcherItem !== null
                 }
                 LazyPage {
                     id: prefsPage

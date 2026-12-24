@@ -101,6 +101,154 @@ Scope {
         onLoadFailed: root.installedLock = ""
     }
 
+    // Picks an icon for a favourite with KDE's own icon chooser, the same dialog
+    // the menu editor opens: it browses the installed icon themes and returns an
+    // icon name, or a file path when Browse is used. It lives here, not in the
+    // launcher: the launcher is unloaded as soon as the pointer leaves it, and a
+    // process owned by it would be killed while the dialog is still open.
+    Process {
+        id: iconPicker
+        property string targetId: ""
+        command: ["kdialog", "--title", "Select Icon", "--geticon", "Applications"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const picked = text.trim()
+                if (picked.length > 0 && iconPicker.targetId.length > 0) root.setIconOverride(iconPicker.targetId, picked)
+            }
+        }
+    }
+    function pickIcon(id) {
+        if (id.length === 0) return
+        iconPicker.targetId = id
+        iconPicker.running = true
+    }
+
+    // Same idea for the name a favourite shows: a small input box, owned here so
+    // it outlives the launcher. Only the launcher's own label changes, never the
+    // application's desktop file.
+    Process {
+        id: namePicker
+        property string targetId: ""
+        property string currentName: ""
+        property string target: "launcher"   // "launcher" or "folder"
+        command: ["kdialog", "--title", "Rename", "--inputbox",
+            target === "folder" ? "Folder name" : "Name shown in the launcher",
+            currentName]
+        stdout: StdioCollector { id: nameOutput }
+        // kdialog exits 0 for OK and 1 when Cancel is pressed.
+        onExited: code => {
+            if (code !== 0 || namePicker.targetId.length === 0) return
+            const typed = nameOutput.text.trim()
+            if (namePicker.target === "folder") root.renameLauncherFolder(namePicker.targetId, typed)
+            else if (typed.length > 0) root.setNameOverride(namePicker.targetId, typed)
+        }
+    }
+    function pickName(id, current, target) {
+        if (id.length === 0) return
+        namePicker.targetId = id
+        namePicker.currentName = current || ""
+        namePicker.target = target || "launcher"
+        namePicker.running = true
+    }
+
+    // ---- app menu folders -----------------------------------------------
+    // Custom folders for the app menu, kept as "id|name|id,id" chunks
+    // split by semicolons. The id comes first so renaming or deleting a
+    // folder survives its name changing.
+    readonly property var launcherFolderList: {
+        const out = []
+        for (const chunk of String(root.values.launcherFolders || "").split(";")) {
+            const parts = chunk.split("|")
+            if (parts.length < 2 || parts[0].length === 0) continue
+            const apps = parts.length > 2 ? parts[2].split(",").filter(a => a.length > 0) : []
+            out.push({
+                id: parts[0],
+                name: parts[1],
+                apps: apps,
+                iconSize: parts.length > 3 ? parseInt(parts[3]) || 0 : 0,
+                cols: parts.length > 4 ? parseInt(parts[4]) || 0 : 0,
+                rows: parts.length > 5 ? parseInt(parts[5]) || 0 : 0,
+                sort: parts.length > 6 ? parts[6] : ""
+            })
+        }
+        return out
+    }
+    function writeLauncherFolders(list) {
+        root.values.launcherFolders = list.map(f =>
+            f.id + "|" + f.name + "|" + f.apps.join(",") + "|"
+            + (f.iconSize || 0) + "|" + (f.cols || 0) + "|" + (f.rows || 0) + "|" + (f.sort || "")
+        ).join(";")
+    }
+    function addLauncherFolder() {
+        const list = launcherFolderList
+        const id = "lf" + Date.now()
+        list.push({ id: id, name: "New Folder", apps: [] })
+        writeLauncherFolders(list)
+        return id
+    }
+    function renameLauncherFolder(id, name) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder || !name || name.length === 0) return
+        folder.name = name
+        writeLauncherFolders(list)
+    }
+    function removeLauncherFolder(id) {
+        writeLauncherFolders(launcherFolderList.filter(f => f.id !== id))
+    }
+    function addLauncherFolderApp(id, appId) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder || !appId || appId.length === 0 || folder.apps.includes(appId)) return
+        folder.apps.push(appId)
+        writeLauncherFolders(list)
+    }
+    function removeLauncherFolderApp(id, appId) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder) return
+        folder.apps = folder.apps.filter(a => a !== appId)
+        writeLauncherFolders(list)
+    }
+    // Per-folder grid layout, persisted in the same chunks as "icon|cols|rows|sort".
+    // Empty fields fall back to the launcher's own favourites settings, so a
+    // folder never hardcodes dimensions that could clash with a settings change.
+    function folderLayout(id) {
+        const folder = launcherFolderList.find(f => f.id === id)
+        const v = values
+        const iconSize = folder && folder.iconSize > 0 ? folder.iconSize : (v.launcherIconSize || 64)
+        const cols = folder && folder.cols > 0 ? folder.cols : (v.launcherFavColumns || 8)
+        const rows = folder && folder.rows > 0 ? folder.rows : (v.launcherFavRows || 3)
+        const sort = folder && folder.sort.length > 0 ? folder.sort : (v.launcherFavSort || "custom")
+        return { iconSize: Math.min(128, Math.max(48, iconSize)), cols: Math.min(24, Math.max(4, cols)), rows: Math.min(12, Math.max(1, rows)), sort: sort === "name" ? "name" : "custom" }
+    }
+    function setFolderLayout(id, iconSize, cols, rows, sort) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder) return
+        folder.iconSize = iconSize
+        folder.cols = cols
+        folder.rows = rows
+        folder.sort = sort
+        writeLauncherFolders(list)
+    }
+    // Name overrides are kept as "id|name" pairs, like the icon ones.
+    function setNameOverride(id, name) {
+        const pairs = String(root.values.launcherNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (name && name.length > 0) pairs.push(id + "|" + name)
+        root.values.launcherNames = pairs.join(";")
+    }
+    // Icon overrides are kept as "id|path" pairs, so each favourite can show a
+    // picture of its own without touching the app itself.
+    function setIconOverride(id, path) {
+        const pairs = String(root.values.launcherIcons || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (path && path.length > 0) pairs.push(id + "|" + path)
+        root.values.launcherIcons = pairs.join(";")
+    }
     FileView {
         path: Quickshell.statePath("settings.json")
         blockLoading: true
@@ -201,7 +349,20 @@ Scope {
             property bool monitorAtBottom: false  // app menu only; off = down the side
             property string sound: "notification"   // file name in sounds/
             property string pinnedApps: ""   // up to eight slots, desktop ids split by commas
+            property string launcherStyle: "eidos"   // "eidos" or "modern"
+            property int launcherIconSize: 64     // modern: icon size in pixels
+            property int launcherAllIconSize: 64   // modern: icon size on the all apps page, in pixels
+            property int launcherFavColumns: 8    // modern: favourites page width, in columns
+            property int launcherFavRows: 3       // modern: favourites page height, in rows
+            property int launcherAllColumns: 8    // modern: all apps page width, in columns
+            property int launcherAllRows: 4       // modern: all apps page height, in rows
+            property string launcherPlacement: "mouse"   // "mouse", "center", "left", "right"
+            property string launcherIcons: ""   // per-app icon overrides, "id|path" pairs split by semicolons
+            property string launcherNames: ""   // per-app name overrides, "id|name" pairs split by semicolons
+            property string launcherFavSort: "custom"   // "custom" (pin order) or "name" (alphabetical)
+            property string launcherWelcome: ""   // greeting on the favourites page; empty means "Hi, <user>"
             // --- dock ---
+            property string launcherFolders: ""        // dock launcher folders, "id|name|id,id" entries split by semicolons
             // V2 running indicator: master switch and icon-to-indicator gap (px).
            // hex colour; empty means the theme colour
             // --- keyboard shortcuts ---
