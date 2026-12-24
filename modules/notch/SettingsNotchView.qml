@@ -80,6 +80,8 @@ FocusScope {
         { title: "Screenshots", icon: "crop", rows: [
             { t: "choice", preview: "shot", key: "screenshotTool", label: "Tool", choices: [["eidos", "Eidos"], ["kde", "KDE's Spectacle"]] },
             { t: "switch", key: "screenshotSound", label: "Play a sound when you capture", eidosOnly: true },
+            { t: "switch", key: "recordSound", label: "Record computer sound", eidosOnly: true },
+            { t: "switch", key: "recordMic", label: "Record the microphone", eidosOnly: true },
             { t: "sound", key: "shutterSound", label: "Capture sound", files: "shutters", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", rows: [
             { t: "switch", key: "notificationSound", label: "Play a sound for notifications" },

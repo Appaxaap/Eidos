@@ -190,7 +190,7 @@ Scope {
         command: ["setpriv", "--pdeathsig", "TERM", "kde-inhibit", "--power", "--screenSaver",
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
-    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink }
+    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink; recorder.sound: prefs.values.recordSound; recorder.mic: prefs.values.recordMic }
     Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory; clearOnLock: prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }

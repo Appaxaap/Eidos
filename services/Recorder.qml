@@ -11,6 +11,10 @@ Item {
     property int elapsed: 0
     property double began: 0
     property bool stopping: false
+    property bool sound: true
+    property bool mic: false
+    // One track with the chosen sources mixed together.
+    readonly property string audio: [sound ? "default_output" : "", mic ? "default_input" : ""].filter(a => a !== "").join("|")
     property string file: ""
     readonly property string folder: (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Screencasts"
     readonly property string clock: Math.floor(elapsed / 60) + ":" + String(elapsed % 60).padStart(2, "0")
@@ -34,7 +38,8 @@ Item {
         elapsed = 0
         began = Date.now()
         proc.command = ["sh", "-c", 'PATH=$PATH:/usr/sbin; mkdir -p "$(dirname "$1")" && shift && exec gpu-screen-recorder "$@"', "sh", file]
-            .concat(target, ["-f", "60", "-q", "high", "-c", "mp4", "-o", file])
+            .concat(target, audio ? ["-a", audio] : [],
+                ["-f", "60", "-q", "high", "-c", "mp4", "-o", file])
         proc.running = true
     }
     function stop() {

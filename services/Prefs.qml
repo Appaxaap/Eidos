@@ -131,6 +131,8 @@ Scope {
             property string lockScreen: "classic"   // "classic" or "island"
             property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property bool screenshotSound: true
+            property bool recordSound: true       // recordings include what the computer plays
+            property bool recordMic: false        // and the microphone
             property bool polkitBox: false   // Eidos's own password box instead of KDE's
             property bool clipboardMemory: true    // clipboard history in memory only, never on disk
             property bool clipboardClearOnLock: true   // unpinned clipboard history is cleared when the screen locks

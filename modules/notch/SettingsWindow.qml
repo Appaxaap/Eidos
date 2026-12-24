@@ -107,7 +107,9 @@ FloatingWindow {
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
         { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
-            { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
+            { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true },
+            { key: "recordSound", icon: "graphic_eq", label: "Record computer sound", hint: "Screen recordings include what the computer plays", eidosOnly: true },
+            { key: "recordMic", icon: "mic", label: "Record the microphone", hint: "Screen recordings include your voice", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
