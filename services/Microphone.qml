@@ -11,6 +11,8 @@ Item {
     // Background work, kept here for the same reason.
     readonly property Activity activity: Activity {}
     readonly property Meetings meetings: Meetings {}
+    // Screen recording, kept here so the notch shows it wherever this is shown.
+    readonly property Recorder recorder: Recorder {}
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream)
     // Skips volume meters, desktop-audio capture and Bluetooth's own stream.
     readonly property var capture: streams.find(n => n.properties["media.class"] === "Stream/Input/Audio"

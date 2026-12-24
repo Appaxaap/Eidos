@@ -298,10 +298,13 @@ Scope {
     }
     Screenshot {
         id: screenshot
+        recorder: microphone.recorder
         onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
     }
     // An open panel closes first, so it is not in the picture.
     function takeScreenshot() {
+        // The same key that starts a recording stops it.
+        if (microphone.recorder.recording) { microphone.recorder.stop(); return }
         // Settings can hand the keys back to Spectacle.
         const kde = prefs.values.screenshotTool === "kde"
         const open = mode !== "idle"
@@ -319,6 +322,11 @@ Scope {
     IpcHandler {
         target: "notch"
         function screenshot(): void { root.takeScreenshot() }
+        // Starts a recording of this monitor, or stops the one that is running.
+        function record(): void {
+            const r = microphone.recorder
+            if (r.recording) r.stop(); else r.start(root.screen ? root.screen.name : "", null)
+        }
         function home(): void { root.toggle("home") }
         function controls(): void { root.toggle("controls") }
         function launcher(): void { root.toggle("launcher") }

@@ -28,6 +28,7 @@ Scope {
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
     readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
     property var screen: null
+    property var recorder: null           // Recorder (services/Recorder.qml)
     signal shutter()          // a picture has been taken
 
     Theme { id: theme }
@@ -85,10 +86,27 @@ Scope {
         step = "counting"
         countdown.start()
     }
-    // Spectacle keeps its own way of choosing what to record.
+    // Records the dragged area, or the whole monitor. Without GPU Screen Recorder,
+    // Spectacle does it and keeps its own way of choosing what to record.
     function record() {
+        if (!recorder || !recorder.available) { close(); Launch.run(["spectacle", "-R", "region"]); return }
+        const scr = screen
+        const ratio = scr.devicePixelRatio || 1
+        const sel = selection
+        const area = mode === "area" && picked
+            ? Qt.rect((scr.x + sel.x) * ratio, (scr.y + sel.y) * ratio, sel.width * ratio, sel.height * ratio) : null
         close()
-        Launch.run(["spectacle", "-R", "region"])
+        recordStart.screenName = scr.name
+        recordStart.area = area
+        recordStart.restart()
+    }
+    // The picker leaves the screen first, so it is not in the video.
+    Timer {
+        id: recordStart
+        property string screenName: ""
+        property var area: null
+        interval: 400
+        onTriggered: root.recorder.start(screenName, area)
     }
     function fileName() { return "Screenshot_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".png" }
     function say(title, text, image) {
@@ -444,7 +462,7 @@ Scope {
                             { name: "area", code: "crop", hint: "Drag an area", run: () => root.chooseArea() },
                             { name: "window", code: "window", hint: "Active window", run: () => root.capture("window") },
                             { name: "screen", code: "monitor", hint: "Whole screen", run: () => root.chooseScreen() },
-                            { name: "record", code: "record", hint: "Record the screen", run: () => root.record() },
+                            { name: "record", code: "record", hint: "Record the screen, or the area you dragged", run: () => root.record() },
                             { name: "timer", code: "timer", hint: "Take it in 5 seconds", run: () => root.startTimer() }
                         ]
                         IconButton {
