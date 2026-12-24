@@ -27,6 +27,8 @@ Item {
         case "Show or hide": return [v.clock, v.media, v.workspaces, v.notifications].filter(x => x).length + " of 4 shown"
         case "PC usage": return v.monitor ? "On" : "Off"
         case "Launcher": return v.launcherStyle === "modern" ? "Modern" : "Eidos"
+        case "Dock": return !v.dockEnabled ? "Off"
+            : ({ top: "Always on top", auto: "Auto hide", bottom: "Always on bottom", lift: "Hybrid", hybrid: "Hybrid bounce" })[v.dockVisibility] || "On"
         case "Alt + Tab": return v.altTab === "kde" ? "KDE's own" : v.altTab === "drop" ? "Drop down" : "Cards"
         case "Overview": return v.overview === "kde" ? "KDE's own" : "Eidos"
         case "Lock screen": return prefs.lockScreen === "island" ? "Island" : "Classic"
@@ -161,6 +163,45 @@ Item {
         stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.background = picked } }
     }
 
+    // The colours offered for the dock's running indicator. Empty means the
+    // theme colour, which is the accent for the focused app.
+    readonly property var dotColours: [
+        { value: "", label: "Theme" },
+        { value: "#FFFFFF", label: "White" },
+        { value: "#000000", label: "Black" },
+        { value: "#E5484D", label: "Red" },
+        { value: "#F5D90A", label: "Yellow" },
+        { value: "#30A46C", label: "Green" },
+        { value: "#3E63DD", label: "Blue" },
+        { value: "custom", label: "Custom" }
+    ]
+    readonly property bool customDotColour: {
+        const v = String(prefs.values.dockDotColor || "")
+        return v.length > 0 && !dotColours.some(c => c.value === v)
+    }
+    function pickDotColour(value) {
+        if (value === "custom") dotColourPicker.running = true
+        else prefs.values.dockDotColor = value
+    }
+    // Same picker for the three dock-title colours; target names the pref.
+    function pickTitleColour(target, value) {
+        if (value === "custom") {
+            titleColourPicker.target = target
+            titleColourPicker.running = true
+        } else prefs.values[target] = value
+    }
+    Process {
+        id: dotColourPicker
+        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a running indicator colour", "--getcolor", "--default", Accent.color.toString()]
+        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.dockDotColor = picked } }
+    }
+    Process {
+        id: titleColourPicker
+        property string target: ""
+        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a dock title colour", "--getcolor", "--default", Accent.color.toString()]
+        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked) && titleColourPicker.target.length > 0) window.prefs.values[titleColourPicker.target] = picked } }
+    }
+
     // needs: switches that must be on. style: only shown for that style.
     // offBar: hidden while the bar already shows the meters.
     readonly property var pages: [
@@ -205,6 +246,7 @@ Item {
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
+        { title: "Dock", icon: "dash", about: "The rewritten dock: modes, launch zones, background, size and what sits on it.", options: [] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
@@ -1677,6 +1719,791 @@ Item {
                     visible: window.page === 0 && !window.searching
                     width: parent.width
                     prefs: window.prefs
+                }
+
+                // Dock: the one dock (V2 engine promoted).
+                Column {
+                    id: dockV2Page
+                    visible: window.current.title === "Dock" && !window.searching
+                    width: parent.width
+                    spacing: theme.spacing.md
+
+                    readonly property var modeChoices: [["top", "Always on top", "Sits above every window", "arrow_upward"], ["auto", "Auto hide", "Hides until you push the mouse to its edge", "visibility"], ["bottom", "Always on bottom", "Sits behind every window", "swap_vert"], ["lift", "Hybrid", "Stays behind windows. The edge brings it in front until you move away", "window"], ["hybrid", "Hybrid bounce", "Drops behind windows and bounces back at the edge", "balanced"]]
+                    readonly property var zoneChoices: [["left", "Left", "The left edge of the screen", "chevron_left"], ["bottom", "Bottom", "The bottom edge of the screen", "expand_more"], ["right", "Right", "The right edge of the screen", "chevron_right"]]
+                    readonly property var backChoices: [["notch", "Notch", "Tucked into the top notch", "brightness_6"], ["island", "Island", "Floats as its own rounded panel", "window"], ["none", "None", "Shows only the icons", "do_not_disturb_on"]]
+                    readonly property var launchStyleChoices: [["notch", "Notch / Morph", "Grows out of the dock with notch flares", "apps"], ["island", "Island", "A detached floating panel above the dock", "window"]]
+                    readonly property var folderStyleChoices: [["notch", "Notch / Morph", "Opens inside the dock panel, flaring from the plate", "folder"], ["island", "Island", "A detached popup anchored to the folder icon", "window"]]
+                    readonly property var v2Items: {
+                        const raw = String(window.prefs.values.dockItems || "")
+                        return raw.length > 0 ? raw.split(",").filter(s => s.length > 0) : []
+                    }
+                    function v2Has(kind) { return v2Items.includes(kind) }
+                    function v2Toggle(kind) {
+                        const list = v2Items
+                        const at = list.indexOf(kind)
+                        if (at >= 0) list.splice(at, 1)
+                        else list.push(kind)
+                        window.prefs.values.dockItems = list.join(",")
+                    }
+                    function v2AddSep() {
+                        const list = v2Items
+                        list.push("sep_" + Date.now() + "_" + Math.floor(Math.random() * 1000))
+                        window.prefs.values.dockItems = list.join(",")
+                    }
+
+                    function setV2Engine(on) {
+                        // Single dock: ON raises the dock (seeding a starter
+                        // item list on first run); OFF lowers it.
+                        if (on) {
+                            window.prefs.values.dockEnabled = true
+                            if (String(window.prefs.values.dockItems || "").length === 0)
+                                window.prefs.values.dockItems = "launcher,peek"
+                        } else {
+                            window.prefs.values.dockEnabled = false
+                        }
+                    }
+
+                    // General: turn the dock on or off.
+                    Rectangle {
+                        width: parent.width
+                        height: v2General.y + v2General.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "General"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2General
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            OptionRow {
+                                icon: "window"
+                                label: "Dock"
+                                hint: window.prefs.values.dockEnabled === true ? "The dock is running" : "The dock is off"
+                                checked: window.prefs.values.dockEnabled === true
+                                onToggled: dockV2Page.setV2Engine(window.prefs.values.dockEnabled !== true)
+                            }
+                        }
+                    }
+
+                    // Which screen the dock lives on.
+                    Rectangle {
+                        width: parent.width
+                        height: v2Screens.y + v2Screens.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Screen"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2Screens
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            OptionRow {
+                                icon: "window"
+                                label: "Single screen"
+                                hint: "Shows the dock on one screen"
+                                checked: window.prefs.values.dockMultiScreen !== true
+                                onToggled: window.prefs.values.dockMultiScreen = false
+                            }
+                            OptionRow {
+                                icon: "swap_horiz"
+                                label: "Multiple screens"
+                                hint: "Shows the dock across connected screens"
+                                checked: window.prefs.values.dockMultiScreen === true
+                                onToggled: window.prefs.values.dockMultiScreen = true
+                            }
+                        }
+                    }
+
+                    // How the dock sits against windows: one surface that swaps layer.
+                    Rectangle {
+                        width: parent.width
+                        height: v2Modes.y + v2Modes.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Modes"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2Modes
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            Repeater {
+                                model: dockV2Page.modeChoices
+                                    OptionRow {
+                                        required property var modelData
+                                        icon: modelData[3]
+                                        label: modelData[1]
+                                        hint: modelData[2]
+                                        checked: window.prefs.values.dockVisibility === modelData[0]
+                                        onToggled: window.prefs.values.dockVisibility = modelData[0]
+                                    }
+                            }
+                        }
+                    }
+
+                    // Where on the screen edge the pointer brings the dock back.
+                    Rectangle {
+                        width: parent.width
+                        height: v2Zones.y + v2Zones.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Launch zones"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2Zones
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            Repeater {
+                                model: dockV2Page.zoneChoices
+                                    OptionRow {
+                                        required property var modelData
+                                        icon: modelData[3]
+                                        label: modelData[1]
+                                        hint: modelData[2]
+                                        checked: window.prefs.values.dockRevealZone === modelData[0]
+                                        onToggled: window.prefs.values.dockRevealZone = modelData[0]
+                                    }
+                            }
+                        }
+                    }
+
+                    // What sits behind the dock: the notch, an island, or nothing.
+                    Rectangle {
+                        width: parent.width
+                        height: v2Backs.y + v2Backs.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Background"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2Backs
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            Repeater {
+                                model: dockV2Page.backChoices
+                                    OptionRow {
+                                        required property var modelData
+                                        icon: modelData[3]
+                                        label: modelData[1]
+                                        hint: modelData[2]
+                                        checked: window.prefs.values.dockBackground === modelData[0]
+                                        onToggled: window.prefs.values.dockBackground = modelData[0]
+                                    }
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                visible: (window.prefs.values.dockBackground || "notch") !== "none"
+                                label: "Background padding"
+                                suffix: " px"
+                                from: 0
+                                to: 40
+                                step: 2
+                                value: window.prefs.values.dockBackgroundPadding || 0
+                                onMoved: amount => window.prefs.values.dockBackgroundPadding = amount
+                            }
+                        }
+                    }
+
+                    // App menu style: morphing notch or floating island.
+                    Rectangle {
+                        width: parent.width
+                        height: v2LaunchCol.y + v2LaunchCol.implicitHeight + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        Column {
+                            id: v2LaunchCol
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            StyledText {
+                                text: "App menu"
+                                color: theme.colors.primaryText
+                                font.pixelSize: theme.typography.body
+                            }
+                            Repeater {
+                                model: dockV2Page.launchStyleChoices
+                                    OptionRow {
+                                        required property var modelData
+                                        icon: modelData[3]
+                                        label: modelData[1]
+                                        hint: modelData[2]
+                                        checked: window.prefs.values.dockLauncherStyle === modelData[0]
+                                        onToggled: window.prefs.values.dockLauncherStyle = modelData[0]
+                                    }
+                            }
+                        }
+                    }
+
+                    // Folder popup style: morphing notch or floating island.
+                    Rectangle {
+                        width: parent.width
+                        height: v2FolderCol.y + v2FolderCol.implicitHeight + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+                        Column {
+                            id: v2FolderCol
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            StyledText {
+                                text: "Folders"
+                                color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                            }
+                            Repeater {
+                                model: dockV2Page.folderStyleChoices
+                                    OptionRow {
+                                        required property var modelData
+                                        icon: modelData[3]
+                                        label: modelData[1]
+                                        hint: modelData[2]
+                                        checked: window.prefs.values.dockFolderStyle === modelData[0]
+                                        onToggled: window.prefs.values.dockFolderStyle = modelData[0]
+                                    }
+                            }
+                        }
+                    }
+
+                    // How big the icons are, and whether they grow under the pointer.
+                    Rectangle {
+                        width: parent.width
+                        height: v2SizeCol.y + v2SizeCol.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Size & Magnification"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2SizeCol
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            LauncherSlider {
+                                width: parent.width
+                                label: "Icon size"
+                                suffix: " px"
+                                from: 48
+                                to: 128
+                                step: 8
+                                value: window.prefs.values.dockIconSize || 48
+                                onMoved: amount => window.prefs.values.dockIconSize = amount
+                            }
+                            OptionRow {
+                                icon: "photo_size_select_large"
+                                label: "Magnification"
+                                hint: "Icons grow smoothly under the pointer"
+                                checked: window.prefs.values.dockMagnify === true
+                                onToggled: window.prefs.values.dockMagnify = !window.prefs.values.dockMagnify
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                visible: window.prefs.values.dockMagnify === true
+                                label: "Magnification strength"
+                                suffix: " %"
+                                from: 110
+                                to: 200
+                                step: 5
+                                value: Math.round((window.prefs.values.dockMagnificationScale || 1.34) * 100)
+                                onMoved: amount => window.prefs.values.dockMagnificationScale = amount / 100
+                            }
+                        }
+                    }
+
+                    // What sits on the dock besides your apps.
+                    Rectangle {
+                        width: parent.width
+                        height: v2ItemsCol.y + v2ItemsCol.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "On the dock"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2ItemsCol
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+
+                            OptionRow {
+                                icon: "apps"
+                                label: "App menu"
+                                hint: "The tile that opens the app menu"
+                                checked: window.prefs.values.dockShowLauncher === true
+                                onToggled: window.prefs.values.dockShowLauncher = !window.prefs.values.dockShowLauncher
+                            }
+                            OptionRow {
+                                icon: "visibility"
+                                label: "Peek at Desktop"
+                                hint: "The tile that clears the desktop"
+                                checked: window.prefs.values.dockShowPeek === true
+                                onToggled: window.prefs.values.dockShowPeek = !window.prefs.values.dockShowPeek
+                            }
+                            OptionRow {
+                                icon: "window"
+                                label: "Open windows"
+                                hint: "Shows running apps that aren't pinned"
+                                checked: window.prefs.values.dockShowOpenWindows !== false
+                                onToggled: {
+                                    const next = !(window.prefs.values.dockShowOpenWindows !== false)
+                                    window.prefs.values.dockShowOpenWindows = next
+                                    if (!next) window.prefs.values.dockAutoSeparator = false
+                                }
+                            }
+                            OptionRow {
+                                icon: "remove"
+                                label: "Separator before open windows"
+                                hint: "A gap between your apps and the running ones"
+                                enabled: window.prefs.values.dockShowOpenWindows !== false
+                                opacity: enabled ? 1 : 0.4
+                                checked: window.prefs.values.dockAutoSeparator === true
+                                onToggled: window.prefs.values.dockAutoSeparator = !window.prefs.values.dockAutoSeparator
+                            }
+                            Row {
+                                width: parent.width
+                                spacing: theme.spacing.sm
+                                Rectangle {
+                                    id: v2AddSep
+                                    width: 160
+                                    height: 40
+                                    radius: theme.radius.sm
+                                    color: v2AddSepMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                    border.width: 2
+                                    border.color: "transparent"
+                                    MouseArea {
+                                        id: v2AddSepMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: dockV2Page.v2AddSep()
+                                    }
+                                    StyledText {
+                                        anchors.centerIn: parent
+                                        text: "Add separator"
+                                        color: theme.colors.primaryText
+                                        font.pixelSize: theme.typography.caption
+                                        font.weight: Font.DemiBold
+                                    }
+                                }
+                            }
+                            LauncherSlider {
+                                width: parent.width
+                                label: "App spacing"
+                                suffix: " px"
+                                from: 0
+                                to: 32
+                                step: 2
+                                value: window.prefs.values.dockAppSpacing || 0
+                                onMoved: amount => window.prefs.values.dockAppSpacing = amount
+                            }
+                        }
+                    }
+
+                    // Window previews: pictures of an app's open windows on hover.
+                    Rectangle {
+                        width: parent.width
+                        height: v2Previews.y + v2Previews.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Window previews"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: v2Previews
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+                            OptionRow {
+                                icon: "photo_size_select_large"
+                                label: "Window previews"
+                                hint: window.prefs.values.dockWindowPreviews !== false
+                                    ? "Hover an app to see its windows, click to switch, X to close"
+                                    : "Window previews are off"
+                                checked: window.prefs.values.dockWindowPreviews !== false
+                                onToggled: window.prefs.values.dockWindowPreviews = !(window.prefs.values.dockWindowPreviews !== false)
+                            }
+                        }
+                    }
+
+                    // Hover title pill: on/off plus colour and transparency for
+                    // the pill background, its outline and the label text.
+                    Rectangle {
+                        id: titleCard
+                        width: parent.width
+                        height: titleRows.y + titleRows.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        component TitleSwatchRow: Row {
+                            id: tsr
+                            property string prefKey: ""
+                            width: parent.width
+                            Gradient {
+                                id: titleRainbow
+                                orientation: Gradient.Horizontal
+                                GradientStop { position: 0; color: "#E5484D" }
+                                GradientStop { position: 0.33; color: "#F5D90A" }
+                                GradientStop { position: 0.66; color: "#30A46C" }
+                                GradientStop { position: 1; color: "#3E63DD" }
+                            }
+                            Repeater {
+                                model: window.backgrounds
+                                Item {
+                                    id: tsw
+                                    required property var modelData
+                                    readonly property bool custom: modelData.value === "custom"
+                                    readonly property bool customVal: {
+                                        const v = String(window.prefs.values[tsr.prefKey] || "")
+                                        return v.length > 0 && !window.backgrounds.some(c => c.value === v)
+                                    }
+                                    readonly property bool chosen: custom ? customVal : String(window.prefs.values[tsr.prefKey] || "") === modelData.value
+                                    width: tsr.width / window.backgrounds.length
+                                    height: 52
+                                    Rectangle {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        width: 30; height: 30; radius: 15
+                                        color: tsw.custom ? Accent.background : tsw.modelData.value === "wallpaper" ? Accent.darkTint : tsw.modelData.value
+                                        gradient: tsw.custom && !tsw.chosen ? titleRainbow : null
+                                        border.width: 2
+                                        border.color: tsw.chosen ? theme.colors.accent : tswMouse.containsMouse ? theme.colors.secondaryText : theme.colors.outlineVariant
+                                    }
+                                    StyledText {
+                                        anchors.horizontalCenter: parent.horizontalCenter
+                                        anchors.bottom: parent.bottom
+                                        text: tsw.modelData.label
+                                        color: tsw.chosen ? theme.colors.accent : theme.colors.secondaryText
+                                        font.pixelSize: theme.typography.caption
+                                    }
+                                    MouseArea {
+                                        id: tswMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: window.pickTitleColour(tsr.prefKey, tsw.modelData.value)
+                                    }
+                                }
+                            }
+                        }
+
+                        component TitleAlphaSlider: Item {
+                            id: tas
+                            property string prefKey: ""
+                            width: parent.width
+                            height: 52
+                            readonly property real amount: Math.max(0, Math.min(100, window.prefs.values[tas.prefKey] || 0)) / 100
+                            StyledText {
+                                anchors.left: parent.left
+                                anchors.top: parent.top
+                                text: "Transparency"
+                                color: theme.colors.primaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                            StyledText {
+                                anchors.right: parent.right
+                                anchors.top: parent.top
+                                text: Math.round(tas.amount * 100) + "%"
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                            Rectangle {
+                                id: tasTrack
+                                x: 8
+                                anchors.top: parent.top
+                                anchors.topMargin: 32
+                                width: parent.width - 16
+                                height: 4
+                                radius: 2
+                                color: theme.colors.outlineVariant
+                                Rectangle {
+                                    width: tasTrack.width * tas.amount
+                                    height: parent.height
+                                    radius: parent.radius
+                                    color: theme.colors.accent
+                                }
+                                Rectangle {
+                                    x: tasTrack.width * tas.amount - width / 2
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 14
+                                    height: 14
+                                    radius: 7
+                                    color: theme.colors.primaryText
+                                    border.width: 2
+                                    border.color: theme.colors.accent
+                                }
+                            }
+                            MouseArea {
+                                x: tasTrack.x
+                                y: tasTrack.y - 12
+                                width: tasTrack.width
+                                height: 28
+                                cursorShape: Qt.PointingHandCursor
+                                function setValue(mouseX) {
+                                    const a = Math.max(0, Math.min(1, mouseX / width))
+                                    window.prefs.values[tas.prefKey] = Math.round(a * 100)
+                                }
+                                onPressed: mouse => setValue(mouse.x)
+                                onPositionChanged: mouse => { if (pressed) setValue(mouse.x) }
+                            }
+                        }
+
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Application titles"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+                        Column {
+                            id: titleRows
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.sm
+
+                            OptionRow {
+                                icon: "apps"
+                                label: "Application titles"
+                                hint: window.prefs.values.dockTitleEnabled !== false ? "Hover an icon to see its name" : "Hover titles are off"
+                                checked: window.prefs.values.dockTitleEnabled !== false
+                                onToggled: window.prefs.values.dockTitleEnabled = !(window.prefs.values.dockTitleEnabled !== false)
+                            }
+
+                            OptionRow {
+                                icon: "check"
+                                label: "Follow default theme"
+                                hint: "Matches the Look tab background colour with no outline"
+                                enabled: window.prefs.values.dockTitleEnabled !== false
+                                opacity: enabled ? 1 : 0.4
+                                checked: window.prefs.values.dockTitleFollowTheme !== false
+                                onToggled: window.prefs.values.dockTitleFollowTheme = !(window.prefs.values.dockTitleFollowTheme !== false)
+                            }
+
+                            Column {
+                                id: titleGroups
+                                width: parent.width
+                                spacing: theme.spacing.md
+                                enabled: window.prefs.values.dockTitleEnabled !== false
+                                         && !(window.prefs.values.dockTitleFollowTheme !== false)
+                                opacity: enabled ? 1 : 0.4
+
+                                Column {
+                                    width: parent.width
+                                    spacing: theme.spacing.sm
+                                    StyledText { text: "Title background"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                                    TitleSwatchRow { prefKey: "dockTitleBgColor" }
+                                    TitleAlphaSlider { prefKey: "dockTitleBgTransparency" }
+                                }
+                                Column {
+                                    width: parent.width
+                                    spacing: theme.spacing.sm
+                                    StyledText { text: "Title outline"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                                    TitleSwatchRow { prefKey: "dockTitleBorderColor" }
+                                    TitleAlphaSlider { prefKey: "dockTitleBorderTransparency" }
+                                }
+                                Column {
+                                    width: parent.width
+                                    spacing: theme.spacing.sm
+                                    StyledText { text: "Title text"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                                    TitleSwatchRow { prefKey: "dockTitleTextColor" }
+                                    TitleAlphaSlider { prefKey: "dockTitleTextTransparency" }
+                                }
+                            }
+                        }
+                    }
+
+                    // Running indicator: dot or dash under open apps, with a
+                    // colour and a distance from the icon toward the edge.
+                    Rectangle {
+                        id: indicatorCard
+                        width: parent.width
+                        height: indicatorRows.y + indicatorRows.height + theme.spacing.md
+                        radius: 20
+                        color: theme.colors.card
+
+                        component IndicatorRow: Rectangle {
+                            id: indicatorRow
+                            property string label: ""
+                            property string hint: ""
+                            property string shape: "dot"
+                            property bool checked: false
+                            signal toggled()
+                            width: parent.width
+                            height: Math.max(64, irowText.implicitHeight + 20)
+                            radius: 16
+                            color: irowMouse.containsMouse ? theme.colors.notchRaised : "transparent"
+                            MouseArea {
+                                id: irowMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: indicatorRow.toggled()
+                            }
+                            Rectangle {
+                                x: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 42; height: 42; radius: 14
+                                color: theme.colors.notchRaised
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: indicatorRow.shape === "dash" ? 16 : 10
+                                    height: indicatorRow.shape === "dash" ? 6 : 10
+                                    radius: indicatorRow.shape === "dash" ? 3 : 5
+                                    color: theme.colors.accent
+                                }
+                            }
+                            Column {
+                                id: irowText
+                                anchors.left: parent.left; anchors.leftMargin: 68
+                                anchors.right: irowToggle.left; anchors.rightMargin: 14
+                                anchors.verticalCenter: parent.verticalCenter
+                                StyledText {
+                                    width: parent.width
+                                    wrapMode: Text.Wrap
+                                    text: indicatorRow.label
+                                    color: theme.colors.primaryText
+                                    font.pixelSize: theme.typography.body
+                                }
+                                StyledText {
+                                    width: parent.width
+                                    wrapMode: Text.Wrap
+                                    visible: indicatorRow.hint.length > 0
+                                    text: indicatorRow.hint
+                                    color: theme.colors.secondaryText
+                                    font.pixelSize: theme.typography.caption
+                                }
+                            }
+                            Toggle {
+                                id: irowToggle
+                                anchors.right: parent.right
+                                anchors.rightMargin: 16
+                                anchors.verticalCenter: parent.verticalCenter
+                                checked: indicatorRow.checked
+                                onToggled: indicatorRow.toggled()
+                            }
+                        }
+                        StyledText {
+                            x: theme.spacing.lg
+                            y: theme.spacing.md
+                            text: "Running indicator"
+                            color: theme.colors.primaryText
+                            font.pixelSize: theme.typography.body
+                        }
+
+                        Column {
+                            id: indicatorRows
+                            x: theme.spacing.lg
+                            y: theme.spacing.md + 28
+                            width: parent.width - x * 2
+                            spacing: theme.spacing.md
+
+                            IndicatorRow {
+                                shape: "dot"
+                                label: "Running indicator"
+                                hint: "Shows a dot or dash next to open apps"
+                                checked: window.prefs.values.dockIndicatorEnabled !== false
+                                onToggled: window.prefs.values.dockIndicatorEnabled = !(window.prefs.values.dockIndicatorEnabled !== false)
+                            }
+
+                            Column {
+                                width: parent.width
+                                spacing: theme.spacing.md
+                                enabled: window.prefs.values.dockIndicatorEnabled !== false
+                                opacity: enabled ? 1 : 0.4
+
+                                IndicatorRow {
+                                    shape: "dot"
+                                    label: "Dot"
+                                    hint: "Small rounded dot"
+                                    checked: (window.prefs.values.dockDotStyle || "dot") === "dot"
+                                    onToggled: window.prefs.values.dockDotStyle = "dot"
+                                }
+
+                                IndicatorRow {
+                                    shape: "dash"
+                                    label: "Dash"
+                                    hint: "Short pill under the icon"
+                                    checked: window.prefs.values.dockDotStyle === "dash"
+                                    onToggled: window.prefs.values.dockDotStyle = "dash"
+                                }
+
+                                Column {
+                                    width: parent.width
+                                    spacing: theme.spacing.sm
+                                    StyledText { text: "Indicator colour"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                                    TitleSwatchRow { prefKey: "dockDotColor" }
+                                }
+
+                                LauncherSlider {
+                                    width: parent.width
+                                    label: "Indicator distance"
+                                    suffix: " px"
+                                    from: 0
+                                    to: 16
+                                    step: 1
+                                    value: window.prefs.values.dockIndicatorOffset || 0
+                                    onMoved: amount => window.prefs.values.dockIndicatorOffset = amount
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // About: what this is, the keys, and who made the parts.

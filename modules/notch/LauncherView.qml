@@ -336,6 +336,23 @@ Column {
         if (name && name.length > 0) pairs.push(id + "|" + name)
         prefs.values.launcherNames = pairs.join(";")
     }
+    // The dock keeps its own list, so an app can sit in the dock without
+    // being a favourite, and the other way round.
+    function dockList() {
+        return String(prefs.values.dockItems || "")
+            .split(",")
+            .filter(key => key.length > 0)
+    }
+    function inDock(app) {
+        return !!app && root.dockList().includes("app:" + app.id)
+    }
+    function toggleDock(app) {
+        if (!app) return
+        const key = "app:" + app.id
+        const list = root.dockList().filter(entry => entry !== key)
+        if (!root.inDock(app)) list.push(key)
+        prefs.values.dockItems = list.join(",")
+    }
     function menuFor(entry) {
         const app = entry ? entry.app : null
         if (!app || app.isSetting) return []
@@ -356,6 +373,10 @@ Column {
             rows.push({ id: "unpin", label: "Remove from Favorites", code: "remove" })
         else
             rows.push({ id: "pin", label: "Pin to Favorites", code: "keep" })
+        if (root.inDock(app))
+            rows.push({ id: "undock", label: "Remove from dock", code: "remove" })
+        else
+            rows.push({ id: "dock", label: "Add to dock", code: "window" })
         // Dock-only: custom folders. Inside one, offer removal; anywhere
         // else, list every folder by its current name.
         // Inside a custom folder: the same layout controls as the page menu.
@@ -426,6 +447,7 @@ Column {
         }
         if (root.inFolder) {
             const byName = root.folderLayout.sort === "name"
+            const pinned = prefs.dockListFolder(root.folderId)
             return [
                 { header: true, label: root.folderTitle },
                 { id: "sortName", label: "Name", checked: byName, code: "sort_by_alpha" },
@@ -436,6 +458,10 @@ Column {
                 { id: "folderRows", label: "Height", value: root.folderRows + " rows", stepper: true, code: "swap_vert" },
                 { separator: true },
                 { id: "renameFolder", label: "Rename Folder…", code: "edit" },
+                { id: "changeIcon", label: "Change Icon…", code: "crop" },
+                pinned
+                    ? { id: "unpinDock", label: "Unpin from Dock", code: "remove" }
+                    : { id: "pinDock", label: "Pin to Dock", code: "keep" },
                 { id: "deleteFolder", label: "Delete Folder", code: "remove" },
                 { separator: true },
                 { id: "back", label: "Back", code: "arrow_back" }
@@ -494,12 +520,16 @@ Column {
             return
         }
         if (id === "deleteFolder") {
+            prefs.removeDockFolder(root.folderId)
             prefs.removeLauncherFolder(root.folderId)
             closeMenu()
             root.folderId = ""
             root.folderTitle = ""
             return
         }
+        if (id === "changeIcon") { prefs.pickIcon(root.folderId, "dock"); closeMenu(); return }
+        if (id === "pinDock") { prefs.addDockFolder(root.folderId); closeMenu(); return }
+        if (id === "unpinDock") { prefs.removeDockFolder(root.folderId); closeMenu(); return }
         if (id === "back") {
             closeMenu()
             root.folderId = ""
@@ -568,6 +598,8 @@ Column {
         } else if (id === "unpin") {
             const slot = root.pinned.indexOf(app.id)
             if (slot >= 0) root.unpin(slot)
+        } else if (id === "dock" || id === "undock") {
+            root.toggleDock(app)
         } else if (id.startsWith("addto:")) {
             prefs.addLauncherFolderApp(id.slice(6), app.id)
         } else if (id === "rmfrom") {

@@ -10,6 +10,7 @@ singleton MenuBus 1.0 MenuBus.qml
 Microphone 1.0 Microphone.qml
 Monitors 1.0 Monitors.qml
 Notifications 1.0 Notifications.qml
+singleton OpenWindows 1.0 OpenWindows.qml
 PlasmaHotspot 1.0 PlasmaHotspot.qml
 Prefs 1.0 Prefs.qml
 Privacy 1.0 Privacy.qml
@@ -19,4 +20,5 @@ TilingSplits 1.0 TilingSplits.qml
 Timekeeper 1.0 Timekeeper.qml
 Updates 1.0 Updates.qml
 Weather 1.0 Weather.qml
+WindowList 1.0 WindowList.qml
 Workspaces 1.0 Workspaces.qml

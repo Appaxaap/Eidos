@@ -51,9 +51,11 @@ Scope {
     // A pairing question is waiting: do not close by itself.
     // The launcher's context menu may reach past the island, so it needs its own
     // input area, no clipping, and the panel held open while it is up.
+    // Peek at desktop on the dock closes whatever is open up here too.
     Connections {
         target: MenuBus
         function onDismissAll() { if (root.view !== "idle") root.show("idle") }
+        function onDockPressed() { if (root.view !== "idle") root.show("idle") }
     }
     readonly property bool launcherMenuOpen: view === "launcher" && !!root.launcherItem && root.launcherItem.contextMenuOpen
     readonly property rect launcherMenuRect: !launcherMenuOpen ? Qt.rect(0, 0, 0, 0)
@@ -663,6 +665,15 @@ Scope {
                 width: outside.width
                 height: root.away ? slimBars.barHeight : root.idleHeight
             }
+            // The dock: clicks there reach it, so they are not spent closing this.
+            Region {
+                intersection: Intersection.Subtract
+                readonly property bool here: MenuBus.dockScreen === root.shownScreen
+                x: here ? Math.round(MenuBus.dockRect.x) : 0
+                y: here ? Math.round(MenuBus.dockRect.y) : 0
+                width: here ? Math.round(MenuBus.dockRect.width) : 0
+                height: here ? Math.round(MenuBus.dockRect.height) : 0
+            }
             // While an app menu's right-click menu is open, the island's own
             // window takes the whole screen instead (see menuCatcher), so
             // this one takes nothing and cannot sit on top of the menu.
@@ -771,11 +782,12 @@ Scope {
                 height: Math.round(root.launcherMenuRect.height)
             }
             // While an app menu's right-click menu is open, all of the screen
-            // but the bar. A menu hanging past the edge of the app
+            // but the bar and the dock. A menu hanging past the edge of the app
             // menu then takes clicks wherever it is drawn, with no worked-out
             // rectangle to fall behind; a click anywhere else lands on
             // menuCatcher and closes it.
-            // (A flat list, applied in order; the island goes back on at the end.)
+            // (A flat list, applied in order; the island goes back on at the end
+            // in case the dock's hole cut into a tall app menu.)
             Region {
                 width: root.launcherMenuOpen ? window.width : 0
                 height: root.launcherMenuOpen ? window.height : 0
@@ -784,6 +796,14 @@ Scope {
                 intersection: Intersection.Subtract
                 width: root.launcherMenuOpen ? window.width : 0
                 height: root.launcherMenuOpen && root.barred && !root.away ? root.idleHeight : 0
+            }
+            Region {
+                intersection: Intersection.Subtract
+                readonly property bool here: root.launcherMenuOpen && MenuBus.dockScreen === root.shownScreen
+                x: here ? Math.round(MenuBus.dockRect.x) : 0
+                y: here ? Math.round(MenuBus.dockRect.y - root.topInset) : 0
+                width: here ? Math.round(MenuBus.dockRect.width) : 0
+                height: here ? Math.round(MenuBus.dockRect.height) : 0
             }
             Region { item: root.launcherMenuOpen ? island : null }
         }

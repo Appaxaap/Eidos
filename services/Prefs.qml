@@ -109,17 +109,24 @@ Scope {
     Process {
         id: iconPicker
         property string targetId: ""
+        property string target: "launcher"   // "launcher" or "dock"
         command: ["kdialog", "--title", "Select Icon", "--geticon", "Applications"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const picked = text.trim()
-                if (picked.length > 0 && iconPicker.targetId.length > 0) root.setIconOverride(iconPicker.targetId, picked)
+                if (picked.length > 0 && iconPicker.targetId.length > 0) {
+                    if (iconPicker.target === "dock")
+                        root.setDockIconOverride(iconPicker.targetId, picked)
+                    else
+                        root.setIconOverride(iconPicker.targetId, picked)
+                }
             }
         }
     }
-    function pickIcon(id) {
+    function pickIcon(id, target) {
         if (id.length === 0) return
         iconPicker.targetId = id
+        iconPicker.target = target || "launcher"
         iconPicker.running = true
     }
 
@@ -130,16 +137,19 @@ Scope {
         id: namePicker
         property string targetId: ""
         property string currentName: ""
-        property string target: "launcher"   // "launcher" or "folder"
+        property string target: "launcher"   // "launcher", "dock" or "folder"
         command: ["kdialog", "--title", "Rename", "--inputbox",
-            target === "folder" ? "Folder name" : "Name shown in the launcher",
+            target === "dock" ? "Name shown in the dock"
+                : target === "folder" ? "Folder name" : "Name shown in the launcher",
             currentName]
         stdout: StdioCollector { id: nameOutput }
-        // kdialog exits 0 for OK and 1 when Cancel is pressed.
+        // kdialog exits 0 for OK and 1 when Cancel is pressed, so an OK with an
+        // empty or blank field is a real answer: the dock tile shows no title.
         onExited: code => {
             if (code !== 0 || namePicker.targetId.length === 0) return
             const typed = nameOutput.text.trim()
-            if (namePicker.target === "folder") root.renameLauncherFolder(namePicker.targetId, typed)
+            if (namePicker.target === "dock") root.setDockNameOverride(namePicker.targetId, typed)
+            else if (namePicker.target === "folder") root.renameLauncherFolder(namePicker.targetId, typed)
             else if (typed.length > 0) root.setNameOverride(namePicker.targetId, typed)
         }
     }
@@ -151,10 +161,11 @@ Scope {
         namePicker.running = true
     }
 
-    // ---- app menu folders -----------------------------------------------
-    // Custom folders for the app menu, kept as "id|name|id,id" chunks
+    // ---- dock launcher folders ------------------------------------------
+    // Custom folders for the dock's app menu, kept as "id|name|id,id" chunks
     // split by semicolons. The id comes first so renaming or deleting a
-    // folder survives its name changing.
+    // folder survives its name changing. The dock's own tiles (dockFolders)
+    // are keyed by name and stay untouched.
     readonly property var launcherFolderList: {
         const out = []
         for (const chunk of String(root.values.launcherFolders || "").split(";")) {
@@ -232,6 +243,23 @@ Scope {
         folder.sort = sort
         writeLauncherFolders(list)
     }
+    // Pinning a custom folder to the dock: one "cfolder:<id>" entry in the
+    // dock's own item list, kept here so the launcher page and the dock use
+    // the same writers.
+    function addDockFolder(id) {
+        const list = String(root.values.dockItems || "").split(",").filter(s => s.length > 0)
+        const key = "cfolder:" + id
+        if (id.length === 0 || list.includes(key)) return
+        list.push(key)
+        root.values.dockItems = list.join(",")
+    }
+    function removeDockFolder(id) {
+        const list = String(root.values.dockItems || "").split(",").filter(s => s.length > 0 && s !== "cfolder:" + id)
+        root.values.dockItems = list.join(",")
+    }
+    function dockListFolder(id) {
+        return String(root.values.dockItems || "").split(",").includes("cfolder:" + id)
+    }
     // Name overrides are kept as "id|name" pairs, like the icon ones.
     function setNameOverride(id, name) {
         const pairs = String(root.values.launcherNames || "")
@@ -249,6 +277,33 @@ Scope {
         if (path && path.length > 0) pairs.push(id + "|" + path)
         root.values.launcherIcons = pairs.join(";")
     }
+    // The dock keeps its own overrides, so a picture picked for the dock never
+    // changes what the launcher shows, and the other way round.
+    function setDockIconOverride(id, path) {
+        const pairs = String(root.values.dockIconOverrides || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (path && path.length > 0) pairs.push(id + "|" + path)
+        root.values.dockIconOverrides = pairs.join(";")
+    }
+    // A blank name is stored as the pair "id|" on purpose: it is the "no title"
+    // choice, so the dock tile shows no name in its tooltip.
+    function setDockNameOverride(id, name) {
+        const pairs = String(root.values.dockNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        pairs.push(id + "|" + String(name || ""))
+        root.values.dockNames = pairs.join(";")
+    }
+
+    // Forgets the dock name entirely, so the tile goes back to the app's own name.
+    function clearDockNameOverride(id) {
+        const pairs = String(root.values.dockNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        root.values.dockNames = pairs.join(";")
+    }
+
     FileView {
         path: Quickshell.statePath("settings.json")
         blockLoading: true
@@ -357,14 +412,53 @@ Scope {
             property int launcherAllColumns: 8    // modern: all apps page width, in columns
             property int launcherAllRows: 4       // modern: all apps page height, in rows
             property string launcherPlacement: "mouse"   // "mouse", "center", "left", "right"
+            property string launcherFrom: "dock"   // dock: the dock's app menu opens the Island window; bar: the menu at the top
             property string launcherIcons: ""   // per-app icon overrides, "id|path" pairs split by semicolons
             property string launcherNames: ""   // per-app name overrides, "id|name" pairs split by semicolons
             property string launcherFavSort: "custom"   // "custom" (pin order) or "name" (alphabetical)
             property string launcherWelcome: ""   // greeting on the favourites page; empty means "Hi, <user>"
             // --- dock ---
+            property bool dockEnabled: false
+            property string dockVisibility: "hybrid"   // "top", "bottom", "lift" (Hybrid), "hybrid" (Hybrid bounce), "hybrid2" (old name of hybrid) or "auto"
+            property string dockRevealZone: "bottom"   // "bottom", "left", "right" or "edges"
+            property string dockBackground: "notch"    // "notch", "island" or "none"
+            property int dockBackgroundPadding: 0      // extra px around the dock background plate
+            property int dockAppSpacing: 4             // gap between dock icons in pixels
+            property string dockLauncherStyle: "island"   // "island" or "notch"
+            property string dockFolderStyle: "notch"    // "notch" morphs into the plate, "island" floats a popup
+            property int dockIconSize: 48              // icon size in pixels
+            property string dockItems: "launcher,peek" // ordered ids: "app:<desktop id>", "sep", "launcher", "peek"
+            property string dockIconOverrides: ""      // dock-only icon overrides, "id|path" pairs split by semicolons
+            property string dockNames: ""              // dock-only name overrides, "id|name" pairs split by semicolons
+            property string dockFolders: ""            // folders, "name|id,id,id" entries split by semicolons
             property string launcherFolders: ""        // dock launcher folders, "id|name|id,id" entries split by semicolons
+            property string dockMonitor: ""            // screen name; empty means the primary screen
+            property bool dockMultiScreen: false       // dock on every connected screen instead of one
+            property bool dockAutoSeparator: true      // separator before the open windows, only while there are some
+            property bool dockShowLauncher: true       // the app launcher tile
+            property bool dockShowPeek: true           // the Peek at Desktop tile
+            property bool dockShowOpenWindows: true    // unpinned running-app tiles
+            property bool dockMagnify: true            // icons grow under the pointer
+            property real dockMagnificationScale: 1.34 // peak magnification multiplier (1.0 = off)
+            property int dockFolderIconSize: 48        // folder grid icon size in pixels
+            property int dockFolderColumns: 4          // folder grid width, in columns
+            property int dockFolderRows: 3             // folder grid height, in rows
+            property string dockDotStyle: "dot"        // "dot" or "dash" under a running app
+            property string dockDotColor: ""
             // V2 running indicator: master switch and icon-to-indicator gap (px).
+            property bool dockIndicatorEnabled: true
+            property int dockIndicatorOffset: 0
            // hex colour; empty means the theme colour
+            property string dockEngine: "v2"           // dock engine: v1 (original) or v2 (rewrite)
+            property bool dockTitleEnabled: true       // hover title pill above the dock icons
+            property bool dockWindowPreviews: true     // window thumbnails when hovering a dock icon
+            property string dockTitleBgColor: ""       // hex colour; empty means the theme colour
+            property int dockTitleBgTransparency: 0    // 0 solid ... 100 invisible
+            property string dockTitleBorderColor: ""   // hex colour; empty means the theme colour
+            property int dockTitleBorderTransparency: 0
+            property string dockTitleTextColor: ""     // hex colour; empty means the theme colour
+            property int dockTitleTextTransparency: 0
+            property bool dockTitleFollowTheme: true   // pill copies the Look tab background
             // --- keyboard shortcuts ---
             property string shortcutOverrides: ""   // "function|accel" pairs split by semicolons
             property string customShortcuts: ""     // "name|accel|command" entries split by semicolons
