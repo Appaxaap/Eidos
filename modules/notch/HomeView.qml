@@ -117,7 +117,15 @@ Item {
             width: 40; height: 40
             radius: theme.radius.xs
             color: theme.colors.notchRaised
-            Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+            Image {
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                mipmap: true
+                asynchronous: true
+                source: root.player ? root.player.trackArtUrl : ""
+            }
             Rectangle {
                 anchors.fill: parent
                 color: "#99000000"

@@ -320,14 +320,33 @@ Item {
 
             HoverHandler { id: mediaHover }
 
-            ClippingRectangle {
+            Item {
+                id: art
+                // The bar is drawn scaled (Top bar size), but a ClippingRectangle
+                // is painted to a picture of its own size first, and stretching
+                // that looks bad. So it is laid out at the size it ends up on
+                // screen and brought back down here, which cancels the stretch.
+                readonly property real drawn: Math.max(0.8, Math.min(1.6, Number(root.prefs.values.topScale) || 1))
                 anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 22
-                radius: 6
-                color: theme.colors.notchRaised
                 HoverHandler { id: artHover }
-                Glyph { anchors.centerIn: parent; code: "music_note"; size: 13 }
-                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+                ClippingRectangle {
+                    width: parent.width * art.drawn; height: width
+                    scale: 1 / art.drawn
+                    transformOrigin: Item.TopLeft
+                    radius: 6 * art.drawn
+                    color: theme.colors.notchRaised
+                    Glyph { anchors.centerIn: parent; code: "music_note"; size: 13 * art.drawn }
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                        sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                        mipmap: true
+                        asynchronous: true
+                        source: root.player ? root.player.trackArtUrl : ""
+                    }
+                }
             }
             StyledText {
                 visible: root.prefs.values.mediaTitle
