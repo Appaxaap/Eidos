@@ -15,7 +15,7 @@ Rectangle {
     readonly property string family: String(v.topFontFamily || "")
     property bool listOpen: false
     property string filter: ""
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Every font installed, once each, A to Z.
     readonly property var families: {

@@ -10,7 +10,7 @@ Item {
     property int step
     property real value
     signal moved(real amount)
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     implicitHeight: 52
 

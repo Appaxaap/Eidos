@@ -25,7 +25,7 @@ Rectangle {
     height: sliderKey !== "" ? 106 + slider.implicitHeight : 100
     radius: 20
     color: theme.colors.card
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     Process {
         id: picker

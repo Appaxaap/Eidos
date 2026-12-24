@@ -19,7 +19,7 @@ Rectangle {
     signal picked(string id)
     signal stepped(string id, int delta)
 
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitWidth: 232
     implicitHeight: listHeight + pad * 2
     radius: theme.radius.lg

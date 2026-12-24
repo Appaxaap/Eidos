@@ -17,7 +17,7 @@ Rectangle {
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
     property var opener: null   // the deepest level, the one on screen
     signal used()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     visible: items.length > 0
     implicitHeight: column.implicitHeight + theme.spacing.xs * 2
     radius: theme.radius.lg

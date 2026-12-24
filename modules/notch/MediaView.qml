@@ -13,7 +13,7 @@ Item {
     readonly property bool seekable: timed && player.canSeek
     readonly property real progress: timed ? Math.max(0, Math.min(1, player.position / length)) : 0
     implicitHeight: column.implicitHeight
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Reuse the cover as a soft, darkened backdrop for the player card.
     ClippingRectangle {

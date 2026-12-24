@@ -2,7 +2,18 @@ import QtQuick
 import "."
 
 QtObject {
+    id: themeRoot
+    // Where this theme is used: give it the item it sits in (`host: parent`).
+    // Inside Pixel style quick settings (an item with eidosPixel: true) the
+    // cards take Pixel's own colour and transparency, not the Look tab's.
+    property Item host: null
+    readonly property bool pixel: {
+        for (let p = host; p; p = p.parent) if (p["eidosPixel"] === true) return true
+        return false
+    }
+
     component Colors: QtObject {
+        property bool pixel: false
         readonly property color background: "#090B0C"
         readonly property color notch: Qt.rgba(Accent.background.r, Accent.background.g, Accent.background.b, 1 - Accent.backgroundTransparency)
         // The boxes on panels (quick settings, toasts, menus): the card colour.
@@ -38,12 +49,14 @@ QtObject {
         // darker under the mouse). The card transparency adds to the background's.
         function raised(shade: color, hover: bool): color {
             let base = lift(shade)
-            if (Accent.cardCustom) {
-                const c = Accent.cardColor
+            const custom = pixel ? Accent.pixelCardCustom : Accent.cardCustom
+            const see = pixel ? Accent.pixelCardTransparency : Accent.cardTransparency
+            if (custom) {
+                const c = pixel ? Accent.pixelCardColor : Accent.cardColor
                 const step = hover ? (c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 0.5 ? -0.07 : 0.07) : 0
                 base = Qt.rgba(Math.max(0, Math.min(1, c.r + step)), Math.max(0, Math.min(1, c.g + step)), Math.max(0, Math.min(1, c.b + step)), 1)
             }
-            return Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - Accent.cardTransparency))
+            return Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - see))
         }
         function fade(value: color): color {
             return Qt.rgba(value.r, value.g, value.b, value.a * (1 - Accent.backgroundTransparency))
@@ -121,7 +134,7 @@ QtObject {
     }
 
     // Each group has its own type, so tools can check names like theme.colors.card.
-    readonly property Colors colors: Colors {}
+    readonly property Colors colors: Colors { pixel: themeRoot.pixel }
     readonly property Radius radius: Radius {}
     readonly property Spacing spacing: Spacing {}
     readonly property Typography typography: Typography {}

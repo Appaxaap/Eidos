@@ -14,7 +14,7 @@ Rectangle {
     signal activated()
     signal forgetRequested()
     signal actionRequested()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 46
     radius: theme.radius.sm
     color: hover.hovered ? theme.colors.notchHover : connected ? theme.colors.notchRaised : "transparent"

@@ -16,7 +16,7 @@ Column {
     property bool backable: false   // on in quick settings, to return to the tiles
     signal back()
     spacing: theme.spacing.sm
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function label(name) {
         const base = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")

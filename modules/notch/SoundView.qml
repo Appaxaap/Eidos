@@ -43,7 +43,7 @@ Column {
     spacing: theme.spacing.md
     // Without the tracker a stream's volume is never bound.
     PwObjectTracker { objects: root.allStreams }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     PageHeader {
         width: parent.width

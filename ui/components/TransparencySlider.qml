@@ -11,7 +11,7 @@ Item {
     readonly property real value: Math.min(max, Number(prefs.values[key] || 0))
     // The blur switch belongs to the background only.
     readonly property bool blurRow: key === "backgroundTransparency"
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     implicitHeight: blurRow ? 84 : 52
 

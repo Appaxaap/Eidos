@@ -42,7 +42,7 @@ Item {
     // (GNOME's Calculator is 80x112 inside a 128 box), so the icon is drawn
     // a little larger than the size the setting names, to look that size.
     readonly property int drawSize: Math.round(iconSize * 1.2)
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: drawSize + theme.spacing.xs * 2 + 18
     z: root.dragX !== 0 || root.dragY !== 0 ? 2 : 0
     transform: Translate { x: root.dragX; y: root.dragY }

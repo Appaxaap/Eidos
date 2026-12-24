@@ -11,7 +11,7 @@ Column {
     required property var keeper
     signal dismissed()
     spacing: theme.spacing.md
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // "timer" or "stopwatch"
     property string tab: "timer"

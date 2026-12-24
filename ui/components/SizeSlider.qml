@@ -16,7 +16,7 @@ Item {
     property string unit: "%"
     readonly property real value: prefs.values[key] === undefined || prefs.values[key] === null ? neutral : Number(prefs.values[key])
     readonly property real amount: Math.max(0, Math.min(1, (value - from) / (to - from)))
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     implicitHeight: 52
 

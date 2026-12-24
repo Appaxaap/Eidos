@@ -11,6 +11,15 @@ Scope {
     readonly property alias values: adapter
     Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
+    // Pixel style's starting tiles (quickTiles "" means these).
+    readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "power",
+        "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
+    // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
+    readonly property var customTiles: {
+        let list = []
+        try { list = JSON.parse(root.values.pixelCustomTiles || "[]") } catch (e) {}
+        return Array.isArray(list) ? list : []
+    }
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     readonly property bool calendarLinked: values.calendarLink.trim() !== ""
     // The calendar panel is wider with the agenda beside the month.
@@ -343,6 +352,17 @@ Scope {
             property bool quickBluetooth: true
             property bool quickFocus: true
             property bool quickNight: true
+            property string quickStyle: "default"     // quick settings look: "default" or "pixel"
+            property string pixelCardColor: ""        // Pixel style's tiles and cards: "" the plain shade, "wallpaper", or a colour
+            property string pixelHighlight: ""        // Pixel style's lit tiles and bars: "" the accent, or a colour
+            property real pixelCardTransparency: 0.0       // Pixel style's cards, on top of backgroundTransparency; 0 to 1
+            property real pixelHighlightTransparency: 0.0  // Pixel style's highlight; 0 to 1
+            property string quickTiles: ""            // Pixel style tiles in order, comma separated; "" is the starting set
+            property string pixelCustomTiles: "[]"    // your own tiles, as JSON (see customTiles)
+            property bool quickTilesTrimmed: false    // the System Settings tiles were taken off a saved set
+            property bool quickTilesWallpaper: false  // the Wallpaper tile was added to a saved set
+            property bool quickTilesAirplane: false   // Airplane mode was moved off a saved set, to "add tiles"
+            property bool airplaneBluetooth: false    // Bluetooth was on when airplane mode began: turn it back on after
             property bool notificationsAside: true  // quick settings: own column, or underneath
             property bool focus: false
             property bool wallpaperAccent: true
@@ -362,6 +382,7 @@ Scope {
             property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
             property string cardColor: ""             // cards: "" = a shade lighter than the background, a hex colour, or "wallpaper"
             property real cardTransparency: 0.0       // cards only, on top of backgroundTransparency; 0 to 1
+            property string fileManager: ""           // command that opens folders: "" = the system's default file manager
             property string micChipColor: ""          // the bar's "mic on" chip: "" = a shade lighter than the background, a hex colour, or "wallpaper"
             property real micChipTransparency: 0.0    // the mic chip only, on top of backgroundTransparency; 0 to 1
             property bool corners: true
@@ -369,6 +390,7 @@ Scope {
             property bool minimizeBottom: false   // minimized windows shrink to the bottom centre (Eidos KWin effect)
             property bool minimizeTop: false      // ... or to the top centre; both off leaves KDE's own animation
             property bool modernSettings: false   // settings open out of the notch, not in a window
+            property bool pixelSettings: false    // settings open inside Pixel quick settings, as tiles
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true

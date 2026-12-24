@@ -26,7 +26,7 @@ Item {
     }
     signal pageRequested(string page)
     implicitHeight: 108
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // The clock side opens the calendar. Underneath the timer button, so a
     // click on the button reaches the button.

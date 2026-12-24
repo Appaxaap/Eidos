@@ -48,7 +48,7 @@ Item {
     // x is where the panel should hang.
     signal pageRequested(string page, real x)
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     Rectangle { anchors.fill: parent; color: theme.colors.notch }
 

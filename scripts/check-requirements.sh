@@ -30,7 +30,9 @@ command -v pacman >/dev/null && want checkupdates pacman-contrib "counting updat
 want kdialog kdialog "choosing a wallpaper folder or your own background colour"
 want gpu-screen-recorder gpu-screen-recorder "recording the screen"
 want xdg-open xdg-utils "opening folders in your file manager"
+want nmcli networkmanager "the airplane mode tile in Pixel quick settings"
 want kmenuedit kmenuedit "Edit Application in the app menu"
+want kdeconnect-app kdeconnect "the phone tile in Pixel quick settings"
 
 if [ "${#missing[@]}" -gt 0 ]; then
     echo "Eidos needs these first: ${missing[*]}" >&2

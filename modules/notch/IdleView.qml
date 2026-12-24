@@ -51,7 +51,7 @@ Item {
     // layout: a hidden row is not laid out, so `empty` would not notice.
     readonly property bool showBell: part !== "media" && part !== "timer" && pending > 0 && prefs.values.notifications && bell
     implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     component MediaButton: IconButton {
         implicitWidth: 24

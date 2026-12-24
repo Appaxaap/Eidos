@@ -84,7 +84,7 @@ Column {
     signal dismissed()
     signal settingsRequested()
     spacing: theme.spacing.sm
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     ApplicationModel { id: apps }
 
     readonly property var gridModel: {

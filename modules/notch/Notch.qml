@@ -121,6 +121,12 @@ Scope {
         // Every way into settings (the quick settings gear, the home card, the
         // launcher's Edit…) opens the Modern panel when Modern settings is on.
         if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
+        // Pixel settings: quick settings opens on its settings tiles.
+        else if (next === "settings" && prefs.values.pixelSettings && pixelControls) {
+            if (view === "controls" && controlsPage.item) { controlsPage.item.detail = "settings"; return }
+            pendingDetail = "settings"
+            next = "controls"
+        }
         if (!hopping && view !== "idle" && next !== "idle" && next !== "settings" && next !== view
                 && (["launcher", "controls"].includes(view) || ["launcher", "controls"].includes(next))) {
             requestSwap(next, anchorX)
@@ -154,9 +160,10 @@ Scope {
         if (next === "emoji") Qt.callLater(() => (emojiPage.item as EmojiView)?.reset())
         if (next === "wallpaper") Qt.callLater(() => (wallpaperPage.item as WallpaperView)?.reset())
         if (next === "timer") Qt.callLater(() => (timerPage.item as TimerView)?.reset())
+        if (next === "calculator") Qt.callLater(() => (calculatorPage.item as CalculatorView)?.reset())
         if (next === "power") Qt.callLater(() => (powerPage.item as PowerView)?.reset())
         if (next === "prefspanel") Qt.callLater(() => (prefsPage.item as SettingsNotchView)?.reset())
-        if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
+        if (next === "controls") Qt.callLater(() => { controlsPage.item?.refresh(); root.openPendingDetail() })
         if (next === "calendar" && calendarPage.item) (calendarPage.item as CalendarView).reset()
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
@@ -261,7 +268,7 @@ Scope {
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
             prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
-            timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage }
+            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage }
         for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
         return false
     }
@@ -288,6 +295,14 @@ Scope {
             if (root.hopKeyboard) { root.hopKeyboard = false; root.keyboard = true; root.takeFocus() }
         }
     }
+    // A page of quick settings to open on (Pixel settings), once it is built.
+    property string pendingDetail: ""
+    function openPendingDetail() {
+        if (pendingDetail === "" || !controlsPage.item || view !== "controls") return
+        controlsPage.item.detail = pendingDetail
+        pendingDetail = ""
+    }
+    Connections { target: controlsPage; function onItemChanged() { root.openPendingDetail() } }
     function toggle(next) {
         if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
         else if (next === "settings") { show(next); return }
@@ -350,6 +365,10 @@ Scope {
     Binding { target: Accent; property: "cardCustom"; value: String(root.prefs.values.cardColor || "").length > 0 }
     Binding { target: Accent; property: "cardColor"; value: root.prefs.values.cardColor === "wallpaper" ? Accent.darkTint : (root.prefs.values.cardColor || "transparent") }
     Binding { target: Accent; property: "cardTransparency"; value: root.prefs.values.cardTransparency || 0 }
+    // Pixel style's own card colour, for what opens inside its quick settings.
+    Binding { target: Accent; property: "pixelCardCustom"; value: String(root.prefs.values.pixelCardColor || "").length > 0 }
+    Binding { target: Accent; property: "pixelCardColor"; value: root.prefs.values.pixelCardColor === "wallpaper" ? Accent.darkTint : (root.prefs.values.pixelCardColor || "transparent") }
+    Binding { target: Accent; property: "pixelCardTransparency"; value: root.prefs.values.pixelCardTransparency || 0 }
     required property var prefs
     Audio { id: audio; onFeedback: root.flash("volume") }
     // Keep awake: while this runs, the screen does not dim, lock or sleep on its
@@ -383,7 +402,9 @@ Scope {
     Timekeeper { id: timekeeper; onFinished: root.show("timer") }
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
-    readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
+    readonly property bool pixelControls: prefs.values.quickStyle === "pixel"
+    readonly property int controlsWidth: pixelControls ? (prefs.values.notifications ? 920 : 520)
+        : prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
     // The Modern app menu sizes itself to its page: columns and rows are settings.
     readonly property int modernLauncherWidth: {
         const tile = prefs.values.launcherIconSize || 64
@@ -467,12 +488,15 @@ Scope {
     Timer {
         id: leaveTimer
         interval: root.hovering || root.view === "launcher" ? 350 : 3000
-        // The launcher stays open on the bar, where it is a bar panel; on the
-        // notch and island it closes like any other panel when left alone.
+        // The launcher and the Pixel quick settings stay open on the bar, where
+        // they are bar panels closed by a click elsewhere; on the notch and
+        // island they close like any other panel when left alone.
         onTriggered: {
             // Hold the panel open while a screenshot is being taken.
             if (root.shooting) { restart(); return }
-            if (!root.onSource && (root.view !== "launcher" || !root.barred) && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+            const barPanel = root.barred && (root.view === "launcher"
+                || (root.view === "controls" && root.pixelControls))
+            if (!root.onSource && !barPanel && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
     }
 
@@ -546,6 +570,7 @@ Scope {
         function emoji(): void { root.toggle("emoji") }
         function wallpaper(): void { root.toggle("wallpaper") }
         function timer(): void { root.toggle("timer") }
+        function calculator(): void { root.toggle("calculator") }
     function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
         function app2(): void { root.openPinned(1) }
@@ -866,7 +891,7 @@ Scope {
                 centreRight: true
             }
         }
-        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "calculator" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
             : root.mode === "toast" && !!toastPage.item && (toastPage.item as ToastView).canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
@@ -911,6 +936,7 @@ Scope {
                 : root.mode === "emoji" ? emojiPage.item
                 : root.mode === "wallpaper" ? wallpaperPage.item
                 : root.mode === "timer" ? timerPage.item
+                : root.mode === "calculator" ? calculatorPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "prefspanel" ? prefsPage.item
@@ -919,7 +945,7 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, controls: root.controlsWidth,
                 calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
@@ -1071,7 +1097,26 @@ Scope {
                     open: root.mode === "controls"
                     // A panel on its way out vanishes once another opens: never two at once.
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
-                    sourceComponent: ControlsView {
+                    sourceComponent: root.pixelControls ? pixelControlsView : defaultControlsView
+                }
+                Component {
+                    id: pixelControlsView
+                    PixelControlsView {
+                        audio: root.audioService
+                        microphone: root.microphoneService
+                        stats: root.statsService
+                        keeper: timekeeper
+                        notifications: root.notificationService
+                        prefs: root.prefsService
+                        weather: weatherData
+                        onPageRequested: page => page === "screenshot" ? root.takeScreenshot() : root.show(page)
+                        onDismissed: root.show("idle")
+                        onReplyRequested: n => { root.show("idle"); root.notificationService.reply(n) }
+                    }
+                }
+                Component {
+                    id: defaultControlsView
+                    ControlsView {
                         stats: root.statsService
                         audio: root.audioService
                         brightness: root.brightnessService
@@ -1202,6 +1247,14 @@ Scope {
                         prefs: root.prefsService
                         onDismissed: root.show("idle")
                     }
+                }
+                LazyPage {
+                    id: calculatorPage
+                    width: 360 - theme.spacing.lg * 2
+                    open: root.mode === "calculator"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: CalculatorView { onDismissed: root.show("idle") }
                 }
                 LazyPage {
                     id: timerPage

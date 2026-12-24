@@ -30,7 +30,7 @@ FocusScope {
     readonly property int homeHeight: bar.height + theme.spacing.md + Math.ceil(pages.length / columns) * 92 - 8
     readonly property int pageHeight: bar.height + theme.spacing.md + (searching ? 0 : 40) + bodyHeight
     implicitHeight: homeShown ? homeHeight : pageHeight
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function reset() { category = -1; field.text = ""; field.forceActiveFocus(); prefs.checkLockScreen() }
     function open(index) {

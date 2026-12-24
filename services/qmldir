@@ -2,6 +2,7 @@ ActiveApp 1.0 ActiveApp.qml
 Activity 1.0 Activity.qml
 Audio 1.0 Audio.qml
 Brightness 1.0 Brightness.qml
+singleton Caffeine 1.0 Caffeine.qml
 Clipboard 1.0 Clipboard.qml
 singleton Hotspot 1.0 Hotspot.qml
 singleton Launch 1.0 Launch.qml

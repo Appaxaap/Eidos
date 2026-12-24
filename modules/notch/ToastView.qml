@@ -37,7 +37,7 @@ Item {
         return list
     }
     implicitHeight: column.implicitHeight
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function send() {
         if (!current || !input.text.trim()) return

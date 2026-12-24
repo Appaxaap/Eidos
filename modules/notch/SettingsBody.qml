@@ -27,6 +27,7 @@ Item {
         case "Show or hide": return [v.clock, v.media, v.workspaces, v.notifications].filter(x => x).length + " of 4 shown"
         case "PC usage": return v.monitor ? "On" : "Off"
         case "Launcher": return v.launcherStyle === "modern" ? "Modern" : "Eidos"
+        case "Quick settings": return v.quickStyle === "pixel" ? "Pixel style" : "Default"
         case "Dock": return !v.dockEnabled ? "Off"
             : ({ top: "Always on top", auto: "Auto hide", bottom: "Always on bottom", lift: "Hybrid", hybrid: "Hybrid bounce" })[v.dockVisibility] || "On"
         case "Alt + Tab": return v.altTab === "kde" ? "KDE's own" : v.altTab === "drop" ? "Drop down" : "Cards"
@@ -109,7 +110,7 @@ Item {
     }
 
 
-    Theme { id: theme }
+    Theme { id: theme; host: window }
 
     readonly property var sounds: [
         { file: "notification", label: "Lo-fi" },
@@ -210,9 +211,10 @@ Item {
             { key: "slimBars", icon: "monitor", label: "Slim bar on other monitors", hint: "Shows the app, date and brightness on a second screen. Off leaves it bare" },
             { key: "corners", icon: "crop", label: "Round screen corners", hint: "Makes the corners of the screen curved" },
             { key: "cornersTopOnly", icon: "window", label: "Top round screen (Bar only)", hint: "Rounds the top corners only. No rounded corners at the bottom of the screen" },
-            // Two ways to show settings, both with the same sections (this file):
-            // Modern, or with it off this window.
-            { key: "modernSettings", icon: "settings", label: "Modern settings", hint: "Opens settings out of the notch. Off opens a window" },
+            // Three ways to show settings, all with the same sections (this file):
+            // Modern, Pixel, or with both off this window.
+            { key: "modernSettings", icon: "settings", label: "Modern settings", hint: "Opens settings out of the notch. Both this and Pixel off opens a window" },
+            { key: "pixelSettings", icon: "balanced", label: "Pixel settings", hint: "Opens settings inside Pixel quick settings, as tiles. Needs Pixel style quick settings" },
             { key: "minimizeBottom", icon: "download", label: "Minimize to the bottom", hint: "Windows shrink into the bottom centre of the screen. Both off uses KDE's own" },
             { key: "minimizeTop", icon: "arrow_upward", label: "Minimize to the top", hint: "Windows shrink into the top centre of the screen. Both off uses KDE's own" },
             { key: "reduceMotion", icon: "timer", label: "Reduce motion", hint: "Panels and buttons move the plain, older way" },
@@ -246,6 +248,7 @@ Item {
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
+        { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [] },
         { title: "Dock", icon: "dash", about: "The rewritten dock: modes, launch zones, background, size and what sits on it.", options: [] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
@@ -942,6 +945,125 @@ Item {
                             }
                         }
                     }
+                }
+
+                // Which quick settings panel opens.
+                Row {
+                    id: quickStyles
+                    visible: window.current.title === "Quick settings" && !window.searching
+                    width: parent.width
+                    spacing: theme.spacing.md
+                    Repeater {
+                        model: [["default", "Default", "Wi-Fi, Bluetooth and the clock, with upright sliders"], ["pixel", "Pixel style", "A volume bar, pages of tiles, the week's weather and a notification panel"]]
+                        Column {
+                            id: quickStyle
+                            required property var modelData
+                            readonly property bool pixel: modelData[0] === "pixel"
+                            readonly property bool chosen: (window.prefs.values.quickStyle || "default") === modelData[0]
+                            width: (quickStyles.width - quickStyles.spacing) / 2
+                            spacing: 6
+                            Rectangle {
+                                width: parent.width
+                                height: 100
+                                radius: theme.radius.sm
+                                color: quickMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                border.width: 2
+                                border.color: quickStyle.chosen ? theme.colors.accent : "transparent"
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.margins: 10
+                                    radius: 6
+                                    color: theme.colors.notch
+                                    // Default: switches with upright sliders. Pixel: a bar, tiles, and a panel.
+                                    Item {
+                                        visible: !quickStyle.pixel
+                                        anchors.fill: parent
+                                        anchors.margins: 7
+                                        Rectangle { width: parent.width * 0.62; height: 22; radius: 6; color: "#55555f" }
+                                        Row { y: 27; spacing: 4; Repeater { model: 2; Rectangle { width: parent.parent.width * 0.31 - 2; height: 12; radius: 6; color: "#55555f" } } }
+                                        Rectangle { y: 44; width: parent.width * 0.62; height: 22; radius: 6; color: "#3f3f48" }
+                                        Repeater { model: 2; Rectangle { required property int index; x: parent.width * (0.67 + index * 0.17); width: parent.width * 0.14; height: 39; radius: 6; color: index === 1 ? theme.colors.accent : "#55555f" } }
+                                    }
+                                    Item {
+                                        visible: quickStyle.pixel
+                                        anchors.fill: parent
+                                        anchors.margins: 7
+                                        Rectangle { width: parent.width * 0.55; height: 8; radius: 4; color: "#3f3f48"
+                                            Rectangle { width: parent.width * 0.45; height: parent.height; radius: 4; color: theme.colors.accent } }
+                                        Grid {
+                                            y: 12; columns: 3; spacing: 3
+                                            Repeater { model: 9; Rectangle { required property int index; width: (parent.parent.width * 0.55 - 6) / 3; height: 10; radius: 5; color: index === 0 || index === 2 ? theme.colors.accent : "#55555f" } }
+                                        }
+                                        Rectangle { y: 52; width: parent.width * 0.55; height: parent.height - 52; radius: 5; color: "#3f3f48" }
+                                        Rectangle { x: parent.width * 0.6; width: parent.width * 0.4; height: parent.height; radius: 7; color: "#2c2c33" }
+                                    }
+                                }
+                                MouseArea {
+                                    id: quickMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: window.prefs.values.quickStyle = quickStyle.modelData[0]
+                                }
+                            }
+                            StyledText {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: quickStyle.modelData[1]
+                                color: quickStyle.chosen ? theme.colors.accent : theme.colors.primaryText
+                                font.pixelSize: theme.typography.status
+                                font.weight: Font.DemiBold
+                            }
+                            StyledText {
+                                width: parent.width
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.Wrap
+                                text: quickStyle.modelData[2]
+                                color: theme.colors.secondaryText
+                                font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // Pixel style's own colours; greyed while Default is chosen.
+                Column {
+                    visible: window.current.title === "Quick settings" && !window.searching
+                    readonly property bool pixel: window.prefs.values.quickStyle === "pixel"
+                    width: parent.width
+                    spacing: theme.spacing.md
+                    enabled: pixel
+                    opacity: pixel ? 1 : 0.4
+                    Behavior on opacity { NumberAnimation { duration: theme.animation.normal } }
+                    ColourChoiceCard {
+                        width: parent.width
+                        prefs: window.prefs
+                        key: "pixelCardColor"
+                        sliderKey: "pixelCardTransparency"
+                        sliderMax: 1
+                        sliderLabel: "Card transparency"
+                        title: "Card colour"
+                        hint: parent.pixel ? "The tiles, bars and panels" : "Pixel style only"
+                        defaultColor: theme.colors.lift("#17171B")
+                        choices: [{ value: "", label: "Default" }, { value: "#2A2A30", label: "Slate" }, { value: "#3A3A42", label: "Smoke" },
+                            { value: "#1E2A44", label: "Navy" }, { value: "#1F3329", label: "Forest" }, { value: "#33233F", label: "Plum" },
+                            { value: "#3F1F29", label: "Wine" }, { value: "wallpaper", label: "Accent" }, { value: "custom", label: "Custom" }]
+                    }
+                    ColourChoiceCard {
+                        width: parent.width
+                        prefs: window.prefs
+                        key: "pixelHighlight"
+                        sliderKey: "pixelHighlightTransparency"
+                        sliderMax: 1
+                        sliderLabel: "Highlight transparency"
+                        title: "Highlight colour"
+                        hint: parent.pixel ? "Tiles that are on, and the volume bar" : "Pixel style only"
+                        defaultColor: theme.colors.accent
+                        choices: [{ value: "", label: "Default" }, { value: "#ECECEF", label: "White" }, { value: "#F4A3B8", label: "Pink" },
+                            { value: "#F2B8A0", label: "Peach" }, { value: "#FFD27A", label: "Amber" }, { value: "#B8E0B0", label: "Mint" },
+                            { value: "#A7C7FF", label: "Sky" }, { value: "#D6C2FF", label: "Lavender" }, { value: "custom", label: "Custom" }]
+                    }
+                    // Tiles of your own: a picture, a title, and a file, folder or website.
+                    CustomTilesCard { width: parent.width; prefs: window.prefs }
                 }
 
                 // What the top left corner opens.
@@ -1696,6 +1818,9 @@ Item {
                                     // The two corner options are alternatives, so one turns the other off.
                                     if (on && key === "corners") window.prefs.values.cornersTopOnly = false
                                     if (on && key === "cornersTopOnly") window.prefs.values.corners = false
+                                    // Modern and Pixel settings are alternatives; both off is the window.
+                                    if (on && key === "modernSettings") window.prefs.values.pixelSettings = false
+                                    if (on && key === "pixelSettings") window.prefs.values.modernSettings = false
                                     // Same for where minimized windows shrink to; KWin is told after.
                                     if (on && key === "minimizeBottom") window.prefs.values.minimizeTop = false
                                     if (on && key === "minimizeTop") window.prefs.values.minimizeBottom = false
