@@ -1,6 +1,9 @@
+import QtQuick
 import Quickshell
+import "services"
 import "modules/notch"
 
 ShellRoot {
-    Notch {}
+    Prefs { id: appPrefs }
+    Notch { prefs: appPrefs }
 }

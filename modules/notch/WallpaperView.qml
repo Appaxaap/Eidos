@@ -13,6 +13,8 @@ Column {
     id: root
     required property var prefs
     signal dismissed()
+    property bool backable: false   // on in quick settings, to return to the tiles
+    signal back()
     spacing: theme.spacing.sm
     Theme { id: theme }
 
@@ -58,8 +60,19 @@ Column {
     Item {
         width: parent.width
         height: 32
+        IconButton {
+            id: backButton
+            visible: root.backable
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 32; implicitHeight: 32
+            iconSize: 14
+            code: "chevron_left"
+            onClicked: root.back()
+        }
         StyledText {
-            anchors.left: parent.left; anchors.leftMargin: theme.spacing.xs
+            anchors.left: root.backable ? backButton.right : parent.left
+            anchors.leftMargin: root.backable ? theme.spacing.sm : theme.spacing.xs
             anchors.verticalCenter: parent.verticalCenter
             text: "Wallpaper"
             color: theme.colors.primaryText
