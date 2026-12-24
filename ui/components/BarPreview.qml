@@ -8,7 +8,7 @@ import ".."
 Rectangle {
     id: root
     required property var prefs
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     readonly property var items: [
         { key: "barWifi", code: "wifi", name: "Wi-Fi" },

@@ -12,6 +12,8 @@ import "../../ui/components"
 // middle, status right. Otherwise the notch's own contents sit in the middle.
 Item {
     id: root
+    // Its text follows the Font card in Look.
+    readonly property bool eidosTopFont: true
     required property var prefs
     required property var workspaces
     required property var microphone
@@ -46,7 +48,7 @@ Item {
     // x is where the panel should hang.
     signal pageRequested(string page, real x)
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     Rectangle { anchors.fill: parent; color: theme.colors.notch }
 
@@ -69,6 +71,7 @@ Item {
         microphone: root.microphone
         player: root.player
         pending: root.pending
+        bell: root.prefs.values.barNotifications
         now: root.now
         keeper: root.keeper
         onTimerClicked: root.pageRequested("timer", middle.mapToItem(root, middle.width / 2, 0).x)
@@ -78,7 +81,7 @@ Item {
 
     // After the workspaces when spread out, otherwise just left of the middle.
     BarMeters {
-        visible: root.prefs.values.monitor && (root.prefs.values.monitorCpu || root.prefs.values.monitorRam || root.prefs.values.monitorDisk) && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        visible: root.prefs.values.monitor && root.prefs.values.barMeters && (root.prefs.values.monitorCpu || root.prefs.values.monitorRam || root.prefs.values.monitorDisk) && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
         anchors.verticalCenter: parent.verticalCenter
         x: root.spread ? leftSide.x + leftSide.width + theme.spacing.md : middle.x - width - theme.spacing.md
         stats: root.stats
@@ -87,7 +90,7 @@ Item {
 
     // The network speed sits on the right, before the status icons when spread out, otherwise just right of the middle.
     BarMeters {
-        visible: root.prefs.values.monitor && root.prefs.values.monitorNetwork && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        visible: root.prefs.values.monitor && root.prefs.values.barNetSpeed && root.prefs.values.monitorNetwork && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
         anchors.verticalCenter: parent.verticalCenter
         x: root.spread ? rightSide.x - width : middle.x + middle.width + theme.spacing.md
         stats: root.stats
@@ -217,7 +220,7 @@ Item {
         // Waiting notifications.
         IdleView {
             part: "status"
-            visible: !empty   // otherwise it leaves a gap before the icons
+            visible: showBell   // otherwise it leaves a gap before the icons
             width: implicitWidth
             height: parent.height
             prefs: root.prefs
@@ -225,6 +228,7 @@ Item {
             microphone: root.microphone
             player: root.player
             pending: root.pending
+            bell: root.prefs.values.barNotifications
         }
 
         component Status: IconButton {
@@ -273,7 +277,7 @@ Item {
 
     // Rounded screen corners, tucked under the bar.
     Repeater {
-        model: root.prefs.values.corners ? 2 : 0
+        model: root.prefs.values.corners || root.prefs.values.cornersTopOnly ? 2 : 0
         Shape {
             id: corner
             required property int index

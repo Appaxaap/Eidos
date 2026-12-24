@@ -21,7 +21,7 @@ Column {
     property bool backable: true   // off when opened on its own from the bar
     signal back()
     spacing: theme.spacing.md
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function duration(seconds) {
         const minutes = Math.round(seconds / 60)
