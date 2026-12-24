@@ -253,6 +253,11 @@ Item {
         ["wallpaper", "Wallpaper", "Meta+Shift+W"],
         ["stopwatch", "Timer and stopwatch", "Meta+Shift+T"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
+        ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
+        ["shotArea", "Drag an area", "Meta+Shift+C"],
+        ["shotWindow", "Active window", "Meta+Shift+O"],
+        ["shotTimer", "In 5 seconds", "Meta+Shift+D"],
+        ["shotRecord", "Record the screen", "Meta+Shift+V"],
         ["app1", "Open favourite app 1", "Meta+Alt+1"],
         ["app2", "Open favourite app 2", "Meta+Alt+2"],
         ["app3", "Open favourite app 3", "Meta+Alt+3"],
@@ -1135,6 +1140,39 @@ Item {
                                 text: tool.modelData[2]
                                 color: theme.colors.secondaryText
                                 font.pixelSize: theme.typography.caption
+                            }
+                        }
+                    }
+                }
+
+                // The keys that reach each screenshot mode. Click one to change it.
+                Rectangle {
+                    id: shotKeys
+                    visible: window.current.title === "Screenshots" && !window.searching
+                    width: parent.width
+                    height: shotKeyList.height + theme.spacing.md * 2
+                    radius: 20
+                    color: theme.colors.card
+                    Column {
+                        id: shotKeyList
+                        x: theme.spacing.md
+                        y: theme.spacing.md
+                        width: parent.width - x * 2
+                        spacing: 2
+                        StyledText {
+                            text: "Keyboard shortcuts"
+                            color: theme.colors.accent
+                            font.pixelSize: theme.typography.caption
+                            font.weight: Font.Bold
+                            bottomPadding: 4
+                        }
+                        Repeater {
+                            model: window.shortcutDefaults.filter(r => r[0] === "screenshot" || r[0].indexOf("shot") === 0)
+                            Item {
+                                required property var modelData
+                                width: parent.width
+                                height: 34
+                                ShortcutRow { anchors.fill: parent; fn: modelData[0]; label: modelData[1]; accel: window.accelOf(modelData[0]) }
                             }
                         }
                     }

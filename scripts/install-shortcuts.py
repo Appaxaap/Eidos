@@ -25,6 +25,11 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("stopwatch", "Eidos timer and stopwatch", "Meta+Shift+T", [META | SHIFT | 0x54]),
     ("shortcuts", "Eidos shortcut help", "Meta+/", [META | 0x2F]),
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
+    ("shotScreen", "Eidos screenshot: whole screen", "Meta+Shift+P", [META | SHIFT | 0x50]),
+    ("shotArea", "Eidos screenshot: drag an area", "Meta+Shift+C", [META | SHIFT | 0x43]),
+    ("shotWindow", "Eidos screenshot: active window", "Meta+Shift+O", [META | SHIFT | 0x4F]),
+    ("shotTimer", "Eidos screenshot: in 5 seconds", "Meta+Shift+D", [META | SHIFT | 0x44]),
+    ("shotRecord", "Eidos screenshot: record the screen", "Meta+Shift+V", [META | SHIFT | 0x56]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 9)]
 
 # The settings window passes the keys the user chose, so a change there is

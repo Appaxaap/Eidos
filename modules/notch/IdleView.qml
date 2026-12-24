@@ -135,36 +135,6 @@ Item {
         }
 
         PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
-        // A screen recording: click it to stop.
-        Rectangle {
-            visible: (root.part === "" || root.part === "mic") && root.microphone.recorder.recording
-            anchors.verticalCenter: parent.verticalCenter
-            width: recRow.width + 18
-            height: 26
-            radius: 13
-            color: Qt.alpha("#e5484d", recHover.hovered ? 0.34 : 0.22)
-            HoverHandler { id: recHover }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.recorder.stop() }
-            Row {
-                id: recRow
-                anchors.centerIn: parent
-                spacing: 6
-                Rectangle {
-                    id: recDot
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 7; height: 7; radius: 3.5
-                    color: "#e5484d"
-                    SequentialAnimation on opacity {
-                        running: root.microphone.recorder.recording && !Motion.reduced
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 700 }
-                        NumberAnimation { to: 1; duration: 700 }
-                    }
-                }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.recorder.clock }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: recHover.hovered ? "stop" : "recording"; color: "#e5484d"; font.pixelSize: theme.typography.caption }
-            }
-        }
         PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
 
         // A meeting about to start.

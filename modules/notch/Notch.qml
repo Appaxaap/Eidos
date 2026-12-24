@@ -357,7 +357,7 @@ Scope {
         command: ["setpriv", "--pdeathsig", "TERM", "kde-inhibit", "--power", "--screenSaver",
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
-    Microphone { id: microphone; privacy.wanted: root.prefs.values.privacyDots; activity.wanted: root.prefs.values.liveActivities; meetings.link: root.prefs.values.calendarLink; recorder.sound: root.prefs.values.recordSound; recorder.mic: root.prefs.values.recordMic }
+    Microphone { id: microphone; privacy.wanted: root.prefs.values.privacyDots; activity.wanted: root.prefs.values.liveActivities; meetings.link: root.prefs.values.calendarLink }
     Clipboard { id: clipboard; memoryOnly: root.prefs.values.clipboardMemory; clearOnLock: root.prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
@@ -468,6 +468,8 @@ Scope {
         // The launcher stays open on the bar, where it is a bar panel; on the
         // notch and island it closes like any other panel when left alone.
         onTriggered: {
+            // Hold the panel open while a screenshot is being taken.
+            if (root.shooting) { restart(); return }
             if (!root.onSource && (root.view !== "launcher" || !root.barred) && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
     }
@@ -484,35 +486,50 @@ Scope {
     }
     Screenshot {
         id: screenshot
-        recorder: microphone.recorder
+        recordSound: root.prefs.values.recordSound
+        recordMic: root.prefs.values.recordMic
         onShutter: if (root.prefs.values.screenshotSound) notifications.playSound(root.prefs.values.shutterSound)
     }
-    // An open panel closes first, so it is not in the picture.
+    // A capture is running: an open panel must not close itself while it is
+    // being photographed.
+    readonly property bool shooting: screenshot.step !== "off"
+    // An open panel stays open, so that it is in the picture.
     function takeScreenshot() {
-        // The same key that starts a recording stops it.
-        if (microphone.recorder.recording) { microphone.recorder.stop(); return }
         // Settings can hand the keys back to Spectacle.
-        const kde = prefs.values.screenshotTool === "kde"
-        const open = mode !== "idle"
-        show("idle")
-        screenshotDelay.interval = open ? theme.animation.normal + 150 : 1
-        screenshotDelay.kde = kde
+        screenshotDelay.kde = prefs.values.screenshotTool === "kde"
+        screenshotDelay.what = ""
+        screenshotDelay.interval = 1
+        screenshotDelay.restart()
+    }
+    // The screenshot shortcuts. "instant" is whole screen, copied and saved with
+    // no picker; the rest open the picker already in that mode.
+    function shotAs(what) {
+        if (prefs.values.screenshotTool === "kde") { takeScreenshot(); return }
+        screenshotDelay.kde = false
+        screenshotDelay.what = what
+        screenshotDelay.interval = 1
         screenshotDelay.restart()
     }
     Timer {
         id: screenshotDelay
         property bool kde: false
-        onTriggered: kde ? Launch.run(["spectacle"]) : screenshot.toggle(root.screen)
+        property string what: ""
+        // Spectacle, when Settings hands the keys back to it.
+        onTriggered: kde ? Launch.run(["spectacle"])
+            : what === "" ? screenshot.toggle(root.screen)
+            : screenshot.openAs(what, root.screen)
     }
 
     IpcHandler {
         target: "notch"
         function screenshot(): void { root.takeScreenshot() }
-        // Starts a recording of this monitor, or stops the one that is running.
-        function record(): void {
-            const r = microphone.recorder
-            if (r.recording) r.stop(); else r.start(root.screen ? root.screen.name : "", null)
-        }
+        function shotArea(): void { root.shotAs("area") }
+        function shotWindow(): void { root.shotAs("window") }
+        function shotScreen(): void { root.shotAs("instant") }
+        function shotTimer(): void { root.shotAs("timer") }
+        function shotRecord(): void { root.shotAs("record") }
+        // Starts a recording, or stops the one that is running.
+        function record(): void { root.shotAs("record") }
         function home(): void { root.toggle("home") }
         function controls(): void { root.toggle("controls") }
         function launcher(): void { root.toggle("launcher") }
