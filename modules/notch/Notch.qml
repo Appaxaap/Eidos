@@ -1,4 +1,4 @@
-pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound;
 
 import QtQuick
 import QtQuick.Effects
@@ -18,6 +18,8 @@ Scope {
     id: root
     // "idle", one of `pages`, or one of `solos`. The OSD only shows over "idle".
     property string view: "idle"
+    // The app launcher while it is open, typed so its members can be checked.
+    readonly property LauncherView launcherItem: launcherPage.item as LauncherView
     property string osd: ""
     // Opened by a shortcut: take the keyboard so that Escape closes it.
     property bool keyboard: false
@@ -45,8 +47,20 @@ Scope {
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
+        || (view === "launcher" && !!root.launcherItem && root.launcherItem.typing)
     // A pairing question is waiting: do not close by itself.
-    readonly property bool holding: (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
+    // The launcher's context menu may reach past the island, so it needs its own
+    // input area, no clipping, and the panel held open while it is up.
+    // Peek at desktop on the dock closes whatever is open up here too.
+    Connections {
+        target: MenuBus
+        function onDismissAll() { if (root.view !== "idle") root.show("idle") }
+        function onDockPressed() { if (root.view !== "idle") root.show("idle") }
+    }
+    readonly property bool launcherMenuOpen: view === "launcher" && !!root.launcherItem && root.launcherItem.contextMenuOpen
+    readonly property rect launcherMenuRect: !launcherMenuOpen ? Qt.rect(0, 0, 0, 0)
+        : root.launcherItem.bgMenuOpen ? root.launcherItem.bgMenuWindowRect : root.launcherItem.appMenuWindowRect
+    readonly property bool holding: launcherMenuOpen || (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
@@ -67,7 +81,7 @@ Scope {
     // Settings is a window of its own. Asking again while it is in front closes
     // it; asking while it is buried brings a fresh one to the front.
     function openSettings() {
-        const front = !!settingsLoader.item && settingsLoader.item.focused
+        const front = !!settingsLoader.item && (settingsLoader.item as SettingsWindow).focused
         settingsOpen = false
         if (!front) Qt.callLater(() => settingsOpen = true)
     }
@@ -91,7 +105,35 @@ Scope {
             'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; k unloadScript eidos-restore-focus; k loadScript "$1" eidos-restore-focus && k start',
             "sh", Quickshell.shellPath("scripts/restore-focus.js")])
     }
+    Timer { id: launcherHold; interval: theme.animation.morph + 60; onTriggered: root.launcherPlaced = false }
+    // Going from quick settings or the app menu straight to another panel:
+    // the open one fades out where it is first, and the new one then grows
+    // out of the pill, instead of the two showing through each other while
+    // the frame slides across.
     function show(next) {
+        // A switch waiting for the open panel to finish: a close cancels it,
+        // any other ask replaces what it will open.
+        if (pendingSwap !== "") {
+            if (next === "idle") { pendingSwap = ""; swapWait.stop() }
+            else if (next !== view) { pendingSwap = next; return }
+            else { pendingSwap = ""; swapWait.stop(); return }
+        }
+        // Every way into settings (the quick settings gear, the home card, the
+        // launcher's Edit…) opens the Modern panel when Modern settings is on.
+        if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
+        if (!hopping && view !== "idle" && next !== "idle" && next !== "settings" && next !== view
+                && (["launcher", "controls"].includes(view) || ["launcher", "controls"].includes(next))) {
+            requestSwap(next, anchorX)
+            return
+        }
+        // Just closed, and the other one asked for while its contents are still
+        // fading: wait for them to go too, so the two never show together.
+
+        if (hopping && next !== "idle") { hopTo = next; return }   // a second ask while fading: open that one
+        if (hopping) { hopping = false; hopTimer.stop() }
+        showNow(next)
+    }
+    function showNow(next) {
         if (next === "settings") {
             openSettings()
             next = "idle"
@@ -100,20 +142,22 @@ Scope {
         keyboard = false
         hoverJobs = false
         // The panel may have held the keyboard: give it back to the window behind.
-        if (next === "idle" && view !== "idle") giveBack.restart()
+        if (next === "idle" && view !== "idle") { giveBack.restart(); closedFrom = view }
+        if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
+        if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
         if (next !== "idle") notifications.hideToast()
-        if (next === "launcher") Qt.callLater(() => launcherPage.item?.reset())
-        if (next === "clipboard") Qt.callLater(() => clipboardPage.item?.reset())
-        if (next === "emoji") Qt.callLater(() => emojiPage.item?.reset())
-        if (next === "wallpaper") Qt.callLater(() => wallpaperPage.item?.reset())
-        if (next === "timer") Qt.callLater(() => timerPage.item?.reset())
-        if (next === "power") Qt.callLater(() => powerPage.item?.reset())
-        if (next === "prefspanel") Qt.callLater(() => prefsPage.item?.reset())
+        if (next === "launcher") Qt.callLater(() => root.launcherItem?.reset())
+        if (next === "clipboard") Qt.callLater(() => (clipboardPage.item as ClipboardView)?.reset())
+        if (next === "emoji") Qt.callLater(() => (emojiPage.item as EmojiView)?.reset())
+        if (next === "wallpaper") Qt.callLater(() => (wallpaperPage.item as WallpaperView)?.reset())
+        if (next === "timer") Qt.callLater(() => (timerPage.item as TimerView)?.reset())
+        if (next === "power") Qt.callLater(() => (powerPage.item as PowerView)?.reset())
+        if (next === "prefspanel") Qt.callLater(() => (prefsPage.item as SettingsNotchView)?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
-        if (next === "calendar" && calendarPage.item) calendarPage.item.reset()
+        if (next === "calendar" && calendarPage.item) (calendarPage.item as CalendarView).reset()
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
@@ -130,22 +174,134 @@ Scope {
     // Where on the full bar the open panel hangs; -1 is the middle. It is kept
     // while closing, so the panel leaves from where it was.
     property real anchorX: -1
+    // The launcher can be pinned to the middle. That placement is held while its
+    // frame closes, so it shrinks back where it opened instead of jumping to the
+    // pointer that closed it.
+    property bool launcherPlaced: false
     // A click on the bar opens under the pointer, and a second click closes.
+    // The Size slider in Look: the pill and the bar are laid out at their own
+    // size and then drawn bigger or smaller, so text and icons grow with them.
+    readonly property real topScale: Math.max(0.8, Math.min(1.6, Number(prefs.values.topScale) || 1))
+    readonly property int idleHeight: Math.round(theme.notch.idleHeight * topScale)
+    readonly property int idleWidth: Math.round(theme.notch.idleWidth * topScale)
+    readonly property real idleContentWidth: idleView.implicitWidth * topScale
     function fromBar(page, x) {
         panelScreen = null
+        const at = x * topScale   // the bar is drawn scaled; x is in its own units
+        // Waiting to switch: the latest click is the one that counts, and a
+        // click on the panel that is open keeps it.
+        if (pendingSwap !== "") {
+            if (page === view) { pendingSwap = ""; swapWait.stop() }
+            else { pendingSwap = page; pendingAt = at }
+            return
+        }
         // (Hovering has often opened the app's card already: leave that one open.)
-        if (view === page) { if (page !== "app") show("idle"); return }
-        anchorX = x
+        if (view === page && !hopping) { if (page !== "app") show("idle"); return }
+        // From quick settings or the app menu to another panel, or from any
+        // panel to one somewhere else on the bar: a switch.
+        if (view !== "idle" && view !== page
+                && (["launcher", "controls"].includes(view) || ["launcher", "controls"].includes(page)
+                    || (anchorX >= 0 && Math.abs(at - anchorX) > 40))) {
+            requestSwap(page, at)
+            return
+        }
+        // Back to the panel that is fading out: it simply stays.
+        if (view === page && hopping) { hopping = false; hopTimer.stop(); return }
+        // Another panel is open somewhere else on the bar: it fades out where it
+        // is, rather than jumping across while still showing, and the new one
+        // grows out of the bar at the new spot.
+        if (hopping || (view !== "idle" && anchorX >= 0 && Math.abs(at - anchorX) > 40)) {
+            swapTo(page, at)
+            return
+        }
+        anchorX = at
         show(page)
+    }
+    property bool hopping: false
+    // Straight from one panel to another: the old one goes at once, the frame
+    // jumps to the pill at the new spot unseen, and the new one grows out of
+    // the bar. Nothing waits on a timer, so clicks however fast never catch a
+    // half-finished switch; the last one always wins.
+    // The rule: a panel always finishes opening before another replaces it.
+    // A switch asked for sooner waits until then.
+    property real openedAt: 0
+    readonly property int openTime: theme.animation.morph + 40
+    property string pendingSwap: ""
+    property real pendingAt: 0
+    function requestSwap(next, at) {
+        const left = openTime - (Date.now() - openedAt)
+        if (left > 15) {
+            pendingSwap = next
+            pendingAt = at
+            swapWait.interval = left
+            swapWait.restart()
+            return
+        }
+        swapTo(next, at)
+    }
+    Timer {
+        id: swapWait
+        onTriggered: {
+            const next = root.pendingSwap
+            root.pendingSwap = ""
+            if (next !== "" && next !== root.view && root.view !== "idle") root.swapTo(next, root.pendingAt)
+        }
+    }
+    function swapTo(next, at) {
+        hopping = false
+        hopTimer.stop()
+        snap = true
+        showNow("idle")
+        anchorX = at
+        snap = false
+        showNow(next)
+    }
+    property string closedFrom: ""
+    // A page other than `except` whose contents are still on their way out.
+    function stillSinking(except) {
+        const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
+            prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
+            timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage }
+        for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
+        return false
+    }
+    property int hopWaits: 0
+    property bool snap: false       // size changes jump, without the morph
+    property string hopTo: ""
+    property real hopX: 0
+    Timer {
+        id: hopTimer
+        interval: root.hopWaits > 0 ? 30 : theme.animation.fast + 30   // the island has faded out by then
+        onTriggered: {
+            // Should the old contents still be showing (a busy moment), give
+            // them a little longer, up to a quarter of a second more.
+            if (root.stillSinking(root.hopTo) && root.hopWaits < 8) { root.hopWaits++; restart(); return }
+            root.hopWaits = 0
+            // Unseen now: close it and jump to the pill at the new spot at
+            // once, then the new panel grows out of the bar as usual.
+            root.snap = true
+            if (root.view !== "idle") root.showNow("idle")
+            root.anchorX = root.hopX
+            root.snap = false
+            root.hopping = false
+            root.showNow(root.hopTo)
+            if (root.hopKeyboard) { root.hopKeyboard = false; root.keyboard = true; root.takeFocus() }
+        }
     }
     function toggle(next) {
         if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
         else if (next === "settings") { show(next); return }
         if (view !== next) { anchorX = -1; panelScreen = null }   // keyboard shortcuts open in the middle, on the main monitor
         show(view === next ? "idle" : next)
+        // While the old panel fades out first, the new one takes the keyboard when it opens.
+        hopKeyboard = hopping
         keyboard = view !== "idle"
+        takeFocus()
+    }
+    function takeFocus() {
         if (keyboard && view !== "launcher" && view !== "power" && view !== "clipboard" && view !== "emoji" && view !== "wallpaper" && view !== "timer") Qt.callLater(island.forceActiveFocus)
     }
+    property bool hopKeyboard: false
     // A pinned app's shortcut. An empty place opens the menu to fill it.
     function openPinned(slot) {
         const id = prefs.values.pinnedApps.split(",")[slot]
@@ -178,10 +334,23 @@ Scope {
             onDismissed: root.settingsOpen = false
         }
     }
-    Binding { target: Accent; property: "fromWallpaper"; value: prefs.values.wallpaperAccent }
-    Binding { target: Accent; property: "background"; value: prefs.values.background === "wallpaper" ? Accent.darkTint : prefs.values.background }
-    Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
-    Prefs { id: prefs }
+    Binding { target: Accent; property: "fromWallpaper"; value: root.prefs.values.wallpaperAccent }
+    Binding { target: Accent; property: "background"; value: root.prefs.values.background === "wallpaper" ? Accent.darkTint : root.prefs.values.background }
+    Binding { target: Accent; property: "backgroundTransparency"; value: root.prefs.values.backgroundTransparency }
+    // The Font card in Look.
+    Binding { target: Fonts; property: "topCustom"; value: !!root.prefs.values.topFontCustom }
+    Binding { target: Fonts; property: "topFamily"; value: String(root.prefs.values.topFontFamily || "") }
+    Binding { target: Fonts; property: "topWeight"; value: Number(root.prefs.values.topFontWeight ?? -1) }
+    Binding { target: Fonts; property: "topItalic"; value: !!root.prefs.values.topFontItalic }
+    Binding { target: Fonts; property: "topUnderline"; value: !!root.prefs.values.topFontUnderline }
+    Binding { target: Fonts; property: "topStrike"; value: !!root.prefs.values.topFontStrike }
+    Binding { target: Fonts; property: "topCaps"; value: String(root.prefs.values.topFontCaps || "") }
+    Binding { target: Fonts; property: "topSize"; value: Number(root.prefs.values.topFontSize) || 1 }
+    Binding { target: Fonts; property: "topSpacing"; value: Number(root.prefs.values.topFontSpacing) || 0 }
+    Binding { target: Accent; property: "cardCustom"; value: String(root.prefs.values.cardColor || "").length > 0 }
+    Binding { target: Accent; property: "cardColor"; value: root.prefs.values.cardColor === "wallpaper" ? Accent.darkTint : (root.prefs.values.cardColor || "transparent") }
+    Binding { target: Accent; property: "cardTransparency"; value: root.prefs.values.cardTransparency || 0 }
+    required property var prefs
     Audio { id: audio; onFeedback: root.flash("volume") }
     // Keep awake: while this runs, the screen does not dim, lock or sleep on its
     // own. It ends with Eidos, so a restart is back to normal.
@@ -190,12 +359,12 @@ Scope {
         command: ["setpriv", "--pdeathsig", "TERM", "kde-inhibit", "--power", "--screenSaver",
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
-    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink; recorder.sound: prefs.values.recordSound; recorder.mic: prefs.values.recordMic }
-    Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory; clearOnLock: prefs.values.clipboardClearOnLock }
+    Microphone { id: microphone; privacy.wanted: root.prefs.values.privacyDots; activity.wanted: root.prefs.values.liveActivities; meetings.link: root.prefs.values.calendarLink }
+    Clipboard { id: clipboard; memoryOnly: root.prefs.values.clipboardMemory; clearOnLock: root.prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.
-    ActiveApp { id: activeApp; wanted: prefs.values.liveActivities || (prefs.style === "bar" && prefs.values.barSpread) || (prefs.values.slimBars && monitorService.others.length > 0) }
+    ActiveApp { id: activeApp; wanted: root.prefs.values.liveActivities || (root.prefs.style === "bar" && root.prefs.values.barSpread) || (root.prefs.values.slimBars && monitorService.others.length > 0) }
     // Window tiling, off until Meta+Alt+T.
     Tiling {}
     TilingSplits { id: tilingSplits }
@@ -204,9 +373,9 @@ Scope {
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
         id: systemStats
-        active: prefs.values.monitor && prefs.anyMeter && (root.mode === "controls" && prefs.values.monitorControls
-                                         || root.mode === "launcher" && prefs.values.monitorLauncher
-            || root.barred && prefs.values.monitorBar)
+        active: root.prefs.values.monitor && root.prefs.anyMeter && (root.mode === "controls" && root.prefs.values.monitorControls
+                                         || root.mode === "launcher" && root.prefs.values.monitorLauncher
+            || root.barred && root.prefs.values.monitorBar)
     }
     Updates { id: updates }
     Weather { id: weatherData; prefs: root.prefsService }
@@ -215,12 +384,27 @@ Scope {
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property int controlsWidth: prefs.values.notifications && prefs.values.notificationsAside ? 765 : 440
+    // The Modern app menu sizes itself to its page: columns and rows are settings.
+    readonly property int modernLauncherWidth: {
+        const tile = prefs.values.launcherIconSize || 64
+        const columns = Math.max(1, prefs.values.launcherFavColumns || 8)
+        const meters = prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
+            && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 64 + theme.spacing.sm : 0
+        return columns * (tile + theme.spacing.xl) + meters + theme.spacing.lg * 2
+    }
+    readonly property int launcherWidth: {
+        const wanted = prefs.values.launcherStyle === "modern"
+            ? (root.launcherItem ? root.launcherItem.panelWidth : modernLauncherWidth)
+            : prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
+            && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
+        // Never wider than the screen it opens on.
+        const room = root.shownScreen ? root.shownScreen.width - 48 : wanted
+        return Math.min(wanted, room)
+    }
     // Narrower when the right side has nothing to show.
     property bool homeWide: true   // set by the Home card itself
     readonly property int homeWidth: homeWide ? 612 : 340
     readonly property int calendarWidth: prefs.agenda ? 769 : 336
-    readonly property int launcherWidth: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorLauncher
-        && !prefs.monitorOnBar && !prefs.values.monitorAtBottom ? 584 : 512
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
         id: toastTimer
@@ -236,8 +420,8 @@ Scope {
         }
     }
     LazyLoader {
-        active: prefs.values.corners
-        ScreenCorners {}
+        active: root.prefs.values.corners || root.prefs.values.cornersTopOnly
+        ScreenCorners { topOnly: root.prefs.values.cornersTopOnly }
     }
     // Checks every second, so the clock is right straight after sleep, but only
     // hands a new time to the views when the minute changes: they show no seconds.
@@ -249,14 +433,14 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: 120; onTriggered: if (prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: 120; onTriggered: if (root.prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
-            if (!prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
+            if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
-            root.anchorX = root.barred ? bar.mediaX() : -1
+            root.anchorX = root.barred ? bar.mediaX() * root.topScale : -1
             root.show("media")
         }
     }
@@ -264,7 +448,7 @@ Scope {
         id: jobTimer
         interval: 250
         onTriggered: {
-            if (!prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
+            if (!root.prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
             root.anchorX = root.barred ? bar.jobX() : -1
             root.show("jobs")
             root.hoverJobs = true
@@ -274,16 +458,22 @@ Scope {
         id: appTimer
         interval: 250
         onTriggered: {
-            if (!prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
-            root.anchorX = bar.appX()
+            if (!root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
+            root.anchorX = bar.appX() * root.topScale
             root.show("app")
         }
     }
     // The home card closes quickly; opened pages wait longer. Never while typing.
     Timer {
         id: leaveTimer
-        interval: root.hovering ? 350 : 3000
-        onTriggered: if (!root.onSource && root.view !== "launcher" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+        interval: root.hovering || root.view === "launcher" ? 350 : 3000
+        // The launcher stays open on the bar, where it is a bar panel; on the
+        // notch and island it closes like any other panel when left alone.
+        onTriggered: {
+            // Hold the panel open while a screenshot is being taken.
+            if (root.shooting) { restart(); return }
+            if (!root.onSource && (root.view !== "launcher" || !root.barred) && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+        }
     }
 
     Polkit {
@@ -293,40 +483,55 @@ Scope {
     // The card comes with its own sound; ten seconds later a normal notification follows.
     Connections {
         target: root.microphoneService.meetings
-        function onReminded() { if (prefs.values.notificationSound && !prefs.values.focus) notifications.playSound("marimba") }
+        function onReminded() { if (root.prefs.values.notificationSound && !root.prefs.values.focus) notifications.playSound("marimba") }
         function onFollowUp(title, when) { Quickshell.execDetached(["notify-send", "-a", "Eidos", "-i", "calendar", "Meeting " + when, title]) }
     }
     Screenshot {
         id: screenshot
-        recorder: microphone.recorder
-        onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
+        recordSound: root.prefs.values.recordSound
+        recordMic: root.prefs.values.recordMic
+        onShutter: if (root.prefs.values.screenshotSound) notifications.playSound(root.prefs.values.shutterSound)
     }
-    // An open panel closes first, so it is not in the picture.
+    // A capture is running: an open panel must not close itself while it is
+    // being photographed.
+    readonly property bool shooting: screenshot.step !== "off"
+    // An open panel stays open, so that it is in the picture.
     function takeScreenshot() {
-        // The same key that starts a recording stops it.
-        if (microphone.recorder.recording) { microphone.recorder.stop(); return }
         // Settings can hand the keys back to Spectacle.
-        const kde = prefs.values.screenshotTool === "kde"
-        const open = mode !== "idle"
-        show("idle")
-        screenshotDelay.interval = open ? theme.animation.normal + 150 : 1
-        screenshotDelay.kde = kde
+        screenshotDelay.kde = prefs.values.screenshotTool === "kde"
+        screenshotDelay.what = ""
+        screenshotDelay.interval = 1
+        screenshotDelay.restart()
+    }
+    // The screenshot shortcuts. "instant" is whole screen, copied and saved with
+    // no picker; the rest open the picker already in that mode.
+    function shotAs(what) {
+        if (prefs.values.screenshotTool === "kde") { takeScreenshot(); return }
+        screenshotDelay.kde = false
+        screenshotDelay.what = what
+        screenshotDelay.interval = 1
         screenshotDelay.restart()
     }
     Timer {
         id: screenshotDelay
         property bool kde: false
-        onTriggered: kde ? Launch.run(["spectacle"]) : screenshot.toggle(root.screen)
+        property string what: ""
+        // Spectacle, when Settings hands the keys back to it.
+        onTriggered: kde ? Launch.run(["spectacle"])
+            : what === "" ? screenshot.toggle(root.screen)
+            : screenshot.openAs(what, root.screen)
     }
 
     IpcHandler {
         target: "notch"
         function screenshot(): void { root.takeScreenshot() }
-        // Starts a recording of this monitor, or stops the one that is running.
-        function record(): void {
-            const r = microphone.recorder
-            if (r.recording) r.stop(); else r.start(root.screen ? root.screen.name : "", null)
-        }
+        function shotArea(): void { root.shotAs("area") }
+        function shotWindow(): void { root.shotAs("window") }
+        function shotScreen(): void { root.shotAs("instant") }
+        function shotTimer(): void { root.shotAs("timer") }
+        function shotRecord(): void { root.shotAs("record") }
+        // Starts a recording, or stops the one that is running.
+        function record(): void { root.shotAs("record") }
         function home(): void { root.toggle("home") }
         function controls(): void { root.toggle("controls") }
         function launcher(): void { root.toggle("launcher") }
@@ -364,7 +569,7 @@ Scope {
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
-            Qt.callLater(() => launcherPage.item?.setQuery(query))
+            Qt.callLater(() => root.launcherItem?.setQuery(query))
         }
         function settings(): void { root.toggle("settings") }
         function settingsNotch(): void { root.toggle("prefspanel") }
@@ -372,7 +577,7 @@ Scope {
         // Cycle notch, dynamic island and bar, e.g. from a shortcut.
         function style(): void {
             const styles = ["notch", "island", "bar"]
-            prefs.values.style = styles[(styles.indexOf(prefs.style) + 1) % styles.length]
+            root.prefs.values.style = styles[(styles.indexOf(root.prefs.style) + 1) % styles.length]
         }
     }
 
@@ -413,10 +618,10 @@ Scope {
     // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {
         screen: root.screen
-        visible: root.screen !== null && ((prefs.values.reserveSpace && !prefs.values.autohide) || root.barred)   // a bar must not cover windows
+        visible: root.screen !== null && ((root.prefs.values.reserveSpace && !root.prefs.values.autohide) || root.barred)   // a bar must not cover windows
         anchors { top: true; left: true; right: true }
-        implicitHeight: theme.notch.idleHeight + root.topGap
-        exclusiveZone: theme.notch.idleHeight + root.topGap
+        implicitHeight: root.idleHeight + root.topGap
+        exclusiveZone: root.idleHeight + root.topGap
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Bottom
@@ -428,8 +633,12 @@ Scope {
     PanelWindow {
         id: outside
         screen: root.shownScreen
+        // Always mapped: only whether it takes clicks changes. Hiding and
+        // showing it rebuilt a full-screen window on every panel switch, and
+        // KWin animated each one away over the panels.
+        visible: root.shownScreen !== null
         // The home card follows the pointer by itself unless a shortcut opened it.
-        visible: root.shownScreen !== null && root.view !== "idle" && (!root.hovering || root.keyboard)
+        readonly property bool catching: root.view !== "idle" && (!root.hovering || root.keyboard)
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -446,14 +655,40 @@ Scope {
             }
             Region {
                 intersection: Intersection.Subtract
+                x: Math.round((outside.width - window.width) / 2 + root.launcherMenuRect.x)
+                y: Math.round(root.launcherMenuRect.y + root.topInset)
+                width: Math.round(root.launcherMenuRect.width)
+                height: Math.round(root.launcherMenuRect.height)
+            }
+            Region {
+                intersection: Intersection.Subtract
                 width: outside.width
-                height: root.away ? slimBars.barHeight : Math.round(bar.height)
+                height: root.away ? slimBars.barHeight : root.idleHeight
+            }
+            // The dock: clicks there reach it, so they are not spent closing this.
+            Region {
+                intersection: Intersection.Subtract
+                readonly property bool here: MenuBus.dockScreen === root.shownScreen
+                x: here ? Math.round(MenuBus.dockRect.x) : 0
+                y: here ? Math.round(MenuBus.dockRect.y) : 0
+                width: here ? Math.round(MenuBus.dockRect.width) : 0
+                height: here ? Math.round(MenuBus.dockRect.height) : 0
+            }
+            // While an app menu's right-click menu is open, the island's own
+            // window takes the whole screen instead (see menuCatcher), so
+            // this one takes nothing and cannot sit on top of the menu.
+            Region {
+                intersection: Intersection.Subtract
+                width: root.launcherMenuOpen ? outside.width : 0
+                height: root.launcherMenuOpen ? outside.height : 0
             }
         }
 
         MouseArea {
             id: outsideArea
-            anchors.fill: parent
+            width: outside.catching ? parent.width : 0
+            height: outside.catching ? parent.height : 0
+            enabled: outside.catching
             acceptedButtons: Qt.AllButtons
             onPressed: root.show("idle")
         }
@@ -465,11 +700,11 @@ Scope {
         visible: root.screen !== null && root.barred
         anchors { top: true; left: true; right: true }
         // Room under the bar for the rounded screen corners.
-        implicitHeight: theme.notch.idleHeight + 18
+        implicitHeight: root.idleHeight + Math.ceil(18 * root.topScale)
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the bar takes the pointer; the corners let it through.
-        mask: Region { item: bar }
+        mask: Region { width: Math.ceil(bar.width * root.topScale); height: root.idleHeight }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-bar"
         BackgroundEffect.blurRegion: root.blurred ? barBlur : null
@@ -478,13 +713,16 @@ Scope {
             id: barBlur
             width: Math.round(bar.width)
             height: Math.round(bar.height)
-            corners: prefs.values.corners
+            corners: root.prefs.values.corners
         }
 
         BarView {
             id: bar
-            width: parent.width
+            // Laid out at its own size, drawn at the chosen one.
+            width: parent.width / root.topScale
             height: theme.notch.idleHeight
+            scale: root.topScale
+            transformOrigin: Item.TopLeft
             prefs: root.prefsService
             workspaces: root.workspacesService
             microphone: root.microphoneService
@@ -526,20 +764,66 @@ Scope {
         // qmllint disable missing-property
         margins.top: root.topInset
         // qmllint enable missing-property
-        // Room for the widest panel, its flared corners and the opening bounce.
-        implicitWidth: Math.max(840, root.controlsWidth + 68)
-        implicitHeight: 720
+        // The layer surface covers the whole screen and never changes size, so
+        // opening a wide or tall app menu does not resize it on every frame of
+        // the animation. Only the island inside it moves; the mask below keeps
+        // the rest of the surface click-through.
+        implicitWidth: root.shownScreen ? root.shownScreen.width : 1920
+        implicitHeight: root.shownScreen ? root.shownScreen.height : 1080
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the island and the bar take input; the rest is click-through.
-        mask: Region { item: root.tucked ? edge : island }
+        mask: Region {
+            item: root.tucked ? edge : island
+            Region {
+                x: Math.round(root.launcherMenuRect.x)
+                y: Math.round(root.launcherMenuRect.y)
+                width: Math.round(root.launcherMenuRect.width)
+                height: Math.round(root.launcherMenuRect.height)
+            }
+            // While an app menu's right-click menu is open, all of the screen
+            // but the bar and the dock. A menu hanging past the edge of the app
+            // menu then takes clicks wherever it is drawn, with no worked-out
+            // rectangle to fall behind; a click anywhere else lands on
+            // menuCatcher and closes it.
+            // (A flat list, applied in order; the island goes back on at the end
+            // in case the dock's hole cut into a tall app menu.)
+            Region {
+                width: root.launcherMenuOpen ? window.width : 0
+                height: root.launcherMenuOpen ? window.height : 0
+            }
+            Region {
+                intersection: Intersection.Subtract
+                width: root.launcherMenuOpen ? window.width : 0
+                height: root.launcherMenuOpen && root.barred && !root.away ? root.idleHeight : 0
+            }
+            Region {
+                intersection: Intersection.Subtract
+                readonly property bool here: root.launcherMenuOpen && MenuBus.dockScreen === root.shownScreen
+                x: here ? Math.round(MenuBus.dockRect.x) : 0
+                y: here ? Math.round(MenuBus.dockRect.y - root.topInset) : 0
+                width: here ? Math.round(MenuBus.dockRect.width) : 0
+                height: here ? Math.round(MenuBus.dockRect.height) : 0
+            }
+            Region { item: root.launcherMenuOpen ? island : null }
+        }
+        // Under the island: while a right-click menu of the app menu is open,
+        // a click away from it and the app menu closes them, as the outside
+        // window does the rest of the time.
+        MouseArea {
+            id: menuCatcher
+            anchors.fill: parent
+            enabled: root.launcherMenuOpen
+            acceptedButtons: Qt.AllButtons
+            onPressed: root.show("idle")
+        }
 
         // A thin strip along the top edge that brings the hidden island back.
         Item {
             id: edge
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            width: root.autoHidden ? Math.max(theme.notch.idleWidth, idleView.implicitWidth) + 48 : 0
+            width: root.autoHidden ? Math.max(root.idleWidth, root.idleContentWidth) + 48 : 0
             height: root.autoHidden ? 4 : 0
             HoverHandler {
                 id: edgeHover
@@ -583,11 +867,14 @@ Scope {
             }
         }
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
-            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
+            : root.mode === "toast" && !!toastPage.item && (toastPage.item as ToastView).canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         RectangularShadow {
-            visible: !root.notched
+            // Fades with the panel: while one panel fades out for another, a
+            // shadow left behind would shrink and jump across on its own.
+            visible: !root.notched && island.opacity > 0
+            opacity: island.opacity
             anchors.fill: island
             radius: surface.radius
             blur: 24
@@ -599,15 +886,19 @@ Scope {
             id: island
             anchors.top: parent.top
             // Autohide slides it up out of view; the bar and other screens only fade.
-            anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? theme.notch.idleHeight : root.topGap)
-            opacity: root.tucked ? 0 : 1
-            Behavior on opacity { NumberAnimation { duration: root.autoHidden ? theme.animation.morph : theme.animation.normal; easing.type: Easing.InOutCubic } }
+            anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? root.idleHeight : root.topGap)
+            opacity: root.tucked || root.hopping ? 0 : 1
+            Behavior on opacity { NumberAnimation { duration: root.hopping ? theme.animation.fast : root.autoHidden ? theme.animation.morph : theme.animation.normal; easing.type: Easing.InOutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.InOutCubic } }
             // The notch flares outwards at the top; content stays between the flares.
             readonly property int side: root.notched ? theme.notch.flare : 0
             // Centred, or under the clicked spot on the bar. At a screen edge the
-            // panel sits flush against it.
-            x: Math.round(!(root.barred || root.away) || root.anchorX < 0 ? (parent.width - width) / 2
+            // panel sits flush against it. The app menu can be pinned instead.
+            readonly property string placement: root.mode === "launcher" || (root.launcherPlaced && root.mode === "idle") ? (root.prefsService.values.launcherPlacement || "mouse") : "mouse"
+            x: Math.round(placement === "center" ? (parent.width - width) / 2
+                : placement === "left" ? -side
+                : placement === "right" ? parent.width - width + side
+                : !(root.barred || root.away) || root.anchorX < 0 ? (parent.width - width) / 2
                 : Math.max(-side, Math.min(parent.width - width + side, root.anchorX - width / 2)))
             focus: true
 
@@ -615,7 +906,7 @@ Scope {
                 : root.mode === "media" ? mediaPage.item
                 : root.mode === "controls" ? controlsPage.item
                 : root.solo ? soloPage.item
-                : root.mode === "launcher" ? launcherPage.item
+                : root.mode === "launcher" ? root.launcherItem
                 : root.mode === "clipboard" ? clipboardPage.item
                 : root.mode === "emoji" ? emojiPage.item
                 : root.mode === "wallpaper" ? wallpaperPage.item
@@ -628,11 +919,19 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: root.calendarWidth, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
-            Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
-            Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
+            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
+                calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+            height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
+            // Every panel, the app menu included, morphs out of the idle pill with
+            // the same OutBack overshoot, and collapses back into it the same way.
+            Behavior on width {
+                enabled: !root.snap
+                NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+            }
+            Behavior on height {
+                enabled: !root.snap
+                NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
+            }
             Keys.onEscapePressed: root.show("idle")
 
             HoverHandler {
@@ -648,6 +947,7 @@ Scope {
                 id: notchShape
                 visible: root.notched
                 anchors.fill: parent
+                inverted: false
                 fillColor: theme.colors.notch
                 flare: theme.notch.flare
                 bottomRadius: root.mode === "idle" || root.mode === "osd" ? theme.radius.md : 28
@@ -665,7 +965,7 @@ Scope {
                 anchors.fill: parent
                 anchors.leftMargin: island.side
                 anchors.rightMargin: island.side
-                clip: true
+                clip: !root.launcherMenuOpen
 
                 // Pill and home card. Left: controls. Right: launcher.
                 // Scroll: workspaces on the pill, pages on the home card.
@@ -674,12 +974,21 @@ Scope {
                     enabled: root.mode === "idle" || root.view === "home"
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: event => root.show(event.button === Qt.RightButton ? "launcher"
-                        : !prefs.values.hoverOpen && root.view === "idle" ? "home" : "controls")
+                        : !root.prefs.values.hoverOpen && root.view === "idle" ? "home" : "controls")
                     onWheel: event => {
                         const delta = event.angleDelta.y > 0 ? -1 : 1
                         if (root.view === "home") root.step(delta)
                         else workspaces.step(delta)
                     }
+                }
+                // Quick settings: a right-click anywhere on the panel opens
+                // the app menu. Buttons only take left clicks, so a right-click
+                // falls through to here; tray icons keep their own menus.
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: root.view === "controls"
+                    acceptedButtons: Qt.RightButton
+                    onClicked: root.show("launcher")
                 }
 
                 IdleView {
@@ -700,8 +1009,11 @@ Scope {
                     onTimerClicked: root.show("timer")
                     onJobsClicked: root.show("jobs")
                     enabled: root.mode === "idle"
-                    width: parent.width
+                    // Laid out at its own size, drawn at the chosen one.
+                    width: parent.width / root.topScale
                     height: theme.notch.idleHeight
+                    scale: root.topScale
+                    transformOrigin: Item.TopLeft
                     now: root.now
                     visible: opacity > 0 && !root.barred   // the bar has its own
                     opacity: root.mode === "idle" ? 1 : 0
@@ -722,12 +1034,16 @@ Scope {
                     id: toastPage
                     width: 400 - theme.spacing.lg * 2
                     open: root.mode === "toast"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: ToastView { service: root.notificationService }
                 }
                 LazyPage {
                     id: homePage
                     width: root.homeWidth - theme.spacing.lg * 2
                     open: root.mode === "home"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: HomeView {
                         player: root.player
                         now: root.now
@@ -743,14 +1059,18 @@ Scope {
                 }
                 LazyPage {
                     id: mediaPage
-                    width: Math.max(400, idleView.implicitWidth) - theme.spacing.lg * 2
+                    width: Math.max(400, root.idleContentWidth) - theme.spacing.lg * 2
                     open: root.mode === "media"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: MediaView { player: root.player }
                 }
                 LazyPage {
                     id: controlsPage
                     width: root.controlsWidth - theme.spacing.lg * 2
                     open: root.mode === "controls"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: ControlsView {
                         stats: root.statsService
                         audio: root.audioService
@@ -769,19 +1089,51 @@ Scope {
                     id: launcherPage
                     width: root.launcherWidth - theme.spacing.lg * 2
                     open: root.mode === "launcher"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: LauncherView {
                         stats: root.statsService
                         prefs: root.prefsService
+                        floatingMenus: true
+                        // The same folders as the dock's app menu: Add to Folder,
+                        // folder pages and Create Folder all share one list.
+                        folderSupport: true
+                        surfaceWidth: window.width
+                        surfaceHeight: window.height
                         onDismissed: root.show("idle")
+                        // The same way as the dock's Edit… and the shortcut: the
+                        // Modern panel when Modern settings is on, else the window.
+                        onSettingsRequested: root.toggle("settings")
                     }
+                }
+                // Keep a wide or tall app menu inside the screen.
+                Binding {
+                    target: root.launcherItem
+                    property: "maxHeight"
+                    value: root.shownScreen
+                        ? root.shownScreen.height - 48
+                          - (root.barred && !root.away ? root.idleHeight : root.topGap)
+                          - theme.spacing.lg * 2
+                        : 0
+                    when: root.launcherItem !== null
+                }
+                Binding {
+                    target: root.launcherItem
+                    property: "maxWidth"
+                    value: root.shownScreen ? root.shownScreen.width - 48 : 0
+                    when: root.launcherItem !== null
                 }
                 LazyPage {
                     id: prefsPage
-                    width: 500 - theme.spacing.lg * 2
+                    width: 660 - theme.spacing.lg * 2
                     open: root.mode === "prefspanel"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: SettingsNotchView {
                         prefs: root.prefsService
                         notifications: root.notificationService
+                        weather: weatherData
+                        meetings: root.microphoneService.meetings
                         panelOpen: root.mode === "prefspanel"
                         onDismissed: root.show("idle")
                     }
@@ -790,6 +1142,8 @@ Scope {
                     id: appPage
                     width: 264 - theme.spacing.lg * 2
                     open: root.mode === "app"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: AppMenuView {
                         apps: root.activeAppService
                         onDismissed: root.show("idle")
@@ -816,6 +1170,8 @@ Scope {
                     id: clipboardPage
                     width: 512 - theme.spacing.lg * 2
                     open: root.mode === "clipboard"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: ClipboardView {
                         clipboard: root.clipboardService
@@ -827,6 +1183,8 @@ Scope {
                     id: emojiPage
                     width: 440 - theme.spacing.lg * 2
                     open: root.mode === "emoji"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: EmojiView {
                         prefs: root.prefsService
@@ -837,6 +1195,8 @@ Scope {
                     id: wallpaperPage
                     width: 520 - theme.spacing.lg * 2
                     open: root.mode === "wallpaper"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: WallpaperView {
                         prefs: root.prefsService
@@ -847,6 +1207,8 @@ Scope {
                     id: timerPage
                     width: 400 - theme.spacing.lg * 2
                     open: root.mode === "timer"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: TimerView {
                         keeper: timekeeper
@@ -857,12 +1219,16 @@ Scope {
                     id: monitorPage
                     width: 136
                     open: root.mode === "monitor"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: MonitorView { monitors: monitorService; name: root.monitorName }
                 }
                 LazyPage {
                     id: calendarPage
                     width: root.calendarWidth - theme.spacing.lg * 2
                     open: root.mode === "calendar"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: CalendarView {
                         now: root.now
@@ -875,6 +1241,8 @@ Scope {
                     id: powerPage
                     width: 404 - theme.spacing.lg * 2
                     open: root.mode === "power"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     cache: false
                     sourceComponent: PowerView {
                         updates: root.updatesService

@@ -54,6 +54,18 @@ Item {
                 height: dialog.screen.height
 
                 readonly property color accent: Kirigami.Theme.highlightColor
+
+                readonly property color bg: "#000000" /*BG*/
+
+                readonly property bool light: bg.r * 0.299 + bg.g * 0.587 + bg.b * 0.114 > 0.5
+
+                function lift(shade: color): color {
+
+                    const way = light ? -1 : 1
+
+                    return Qt.rgba(bg.r + way * shade.r, bg.g + way * shade.g, bg.b + way * shade.b, bg.a)
+
+                }
                 property var all: []       // every window worth showing, newest first
                 property string query: ""
                 property int chosen: -1    // the card under the pointer or the arrow keys
@@ -109,7 +121,7 @@ Item {
                 // A click beside the panel closes it.
                 Rectangle {
                     anchors.fill: parent
-                    color: "#99000000"
+                    color: Qt.rgba(view.bg.r, view.bg.g, view.bg.b, 0.6)
                     NumberAnimation on opacity { from: 0; to: 1; duration: 140 }
                     MouseArea { anchors.fill: parent; onClicked: root.open = false }
                 }
@@ -146,7 +158,7 @@ Item {
                         preferredRendererType: Shape.CurveRenderer
                         ShapePath {
                             strokeWidth: -1
-                            fillColor: "#000000"
+                            fillColor: view.bg
                             startX: -panel.flare; startY: 0
                             PathQuad { x: 0; y: panel.flare; controlX: 0; controlY: 0 }
                             PathLine { x: 0; y: panel.height - panel.corner }
@@ -178,7 +190,7 @@ Item {
                                 width: Math.min(160, (panel.width - 64) / minis.count - desktops.spacing)
                                 height: Math.round(width * view.height / view.width)
                                 radius: 10
-                                color: view.aimed === modelData ? "#3a3a46" : miniMouse.containsMouse ? "#24242b" : "#17171b"
+                                color: view.aimed === modelData ? view.lift("#3a3a46") : miniMouse.containsMouse ? view.lift("#24242b") : view.lift("#17171b")
                                 clip: true
 
                                 Repeater {
@@ -203,9 +215,9 @@ Item {
                                     x: 8
                                     y: parent.height - height - 4
                                     text: mini.index + 1
-                                    color: "#ffffff"
+                                    color: view.light ? "#17171b" : "#ffffff"
                                     style: Text.Outline
-                                    styleColor: "#000000"
+                                    styleColor: view.light ? "#ffffff" : "#000000"
                                     font.family: "Google Sans Flex"
                                     font.pixelSize: 11
                                     font.weight: Font.Bold
@@ -224,14 +236,14 @@ Item {
                         }
                     }
 
-                    Rectangle { x: 32; y: desktops.height + 40; width: parent.width - 64; height: 1; color: "#25252b" }
+                    Rectangle { x: 32; y: desktops.height + 40; width: parent.width - 64; height: 1; color: view.lift("#25252b") }
 
                     Text {
                         anchors.horizontalCenter: parent.horizontalCenter
                         y: desktops.height + 58 + panel.gridHeight / 2 - height / 2
                         visible: panel.count === 0
                         text: view.query ? "No window with that name" : "Nothing open on this desktop"
-                        color: "#83838c"
+                        color: view.lift("#83838c")
                         font.family: "Google Sans Flex"
                         font.pixelSize: 14
                     }
@@ -301,7 +313,7 @@ Item {
                                         text: card.modelData.caption
                                         textFormat: Text.PlainText
                                         elide: Text.ElideRight
-                                        color: card.hot ? Kirigami.Theme.highlightedTextColor : "#ececef"
+                                        color: card.hot ? Kirigami.Theme.highlightedTextColor : view.light ? "#17171b" : "#ececef"
                                         font.family: "Google Sans Flex"
                                         font.pixelSize: 12
                                     }
@@ -353,9 +365,9 @@ Item {
                                     width: 30
                                     height: 30
                                     radius: 15
-                                    color: closeMouse.containsMouse ? "#d9455f" : "#000000"
+                                    color: closeMouse.containsMouse ? "#d9455f" : view.bg
                                     border.width: 1
-                                    border.color: "#40ffffff"
+                                    border.color: view.light ? "#40000000" : "#40ffffff"
                                     Repeater {
                                         model: [45, -45]
                                         Rectangle {
@@ -365,7 +377,7 @@ Item {
                                             height: 1.6
                                             radius: 1
                                             rotation: modelData
-                                            color: "#ffffff"
+                                            color: view.light ? "#17171b" : "#ffffff"
                                         }
                                     }
                                     MouseArea {
@@ -387,7 +399,7 @@ Item {
                         width: 360
                         height: 40
                         radius: 20
-                        color: "#17171b"
+                        color: view.lift("#17171b")
                         Kirigami.Icon {
                             x: 15
                             anchors.verticalCenter: parent.verticalCenter
@@ -395,14 +407,14 @@ Item {
                             height: 16
                             source: "search-symbolic"
                             isMask: true
-                            color: "#83838c"
+                            color: view.lift("#83838c")
                         }
                         Text {
                             x: 42
                             anchors.verticalCenter: parent.verticalCenter
                             visible: search.text === ""
                             text: "Type to find a window"
-                            color: "#83838c"
+                            color: view.lift("#83838c")
                             font.family: "Google Sans Flex"
                             font.pixelSize: 13
                         }
@@ -412,7 +424,7 @@ Item {
                             width: parent.width - 58
                             anchors.verticalCenter: parent.verticalCenter
                             clip: true
-                            color: "#ececef"
+                            color: view.light ? "#17171b" : "#ececef"
                             selectionColor: view.accent
                             font.family: "Google Sans Flex"
                             font.pixelSize: 13

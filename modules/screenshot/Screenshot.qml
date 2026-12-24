@@ -20,6 +20,7 @@ Scope {
     property string screenShot: ""        // the frozen screen
     property string windowShot: ""        // the active window on its own
     property string taking: "screen"      // what the running capture is for
+    property string wanted: "screen"      // what the picker grabs first
     property int count: 0
     property bool blurring: false         // dragging marks areas to blur
     property var blurs: []                // those areas, in screen points
@@ -28,10 +29,6 @@ Scope {
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
     readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
     property var screen: null
-    property var recFrame: null           // the area being recorded, in screen points, or null for the whole screen
-    property var recScreen: null
-    property string ask: ""               // "record" while choosing area or screen, "recordArea" while dragging for it
-    property var recorder: null           // Recorder (services/Recorder.qml)
     signal shutter()          // a picture has been taken
 
     Theme { id: theme }
@@ -41,7 +38,20 @@ Scope {
     function toggle(screen) {
         if (step !== "off") { close(); return }
         root.screen = screen
+        root.wanted = "screen"
         step = "capturing"      // keeps a second press from starting another
+        activeOutput.running = true
+    }
+    // Opens the picker already in one of its modes: "area", "window", "timer"
+    // or "record". "instant" skips the picker: whole screen, copied and saved.
+    function openAs(what, screen) {
+        if (step !== "off") close()
+        if (what === "instant") { shotScreen(); return }
+        if (what === "timer") { startTimer(); return }
+        if (what === "record") { record(); return }
+        root.screen = screen
+        root.wanted = what === "window" ? "window" : "screen"
+        step = "capturing"
         activeOutput.running = true
     }
     Process {
@@ -52,7 +62,7 @@ Scope {
             const name = outputName.text.trim()
             const found = Quickshell.screens.find(s => s.name === name)
             if (found) root.screen = found
-            if (root.step === "capturing") root.capture("screen")
+            if (root.step === "capturing") root.capture(root.wanted)
         }
     }
     function close() {
@@ -62,7 +72,6 @@ Scope {
         selection = Qt.rect(0, 0, 0, 0)
         blurring = false
         blurs = []
-        ask = ""
         mode = "area"
         const old = [screenShot, windowShot].filter(path => path !== "")
         if (old.length) Quickshell.execDetached(["rm", "-f"].concat(old))
@@ -71,19 +80,16 @@ Scope {
     // The overlay hides first, and needs a moment to leave the screen.
     function capture(what) {
         taking = what
-        ask = ""
         blurring = false
         blurs = []
         step = "capturing"
         wait.restart()
     }
     function chooseScreen() {
-        ask = ""
         mode = "screen"
-        selection = Qt.rect(0, 0, screen.width, screen.height)
+        selection = Qt.rect(0, 0, overlay.item.width, overlay.item.height)
     }
     function chooseArea() {
-        ask = ""
         mode = "area"
         selection = Qt.rect(0, 0, 0, 0)
     }
@@ -93,33 +99,153 @@ Scope {
         step = "counting"
         countdown.start()
     }
-    // Records the dragged area, or the whole monitor. Without GPU Screen Recorder,
-    // Spectacle does it and keeps its own way of choosing what to record.
+    // Screen recording goes through gpu-screen-recorder, which grabs the monitor
+    // straight from the GPU. The same shortcut stops it again.
+    // It runs as a user service of its own (eidos-record), not as a child of
+    // Eidos: a child is ended whenever Eidos reloads or restarts, and that
+    // stopped recordings part-way through. As a service it keeps going, and
+    // Eidos finds it again after a reload.
+    readonly property string recordSocket: Quickshell.env("XDG_RUNTIME_DIR") + "/eidos-record.sock"
+    readonly property string recordUnit: "eidos-record"
+    property string recording: ""         // the file being written, "" when idle
+    // What the recording hears, from Settings: the computer's sound, the
+    // microphone, both mixed into one track, or neither.
+    property bool recordSound: true
+    property bool recordMic: false
+    readonly property string recordAudio: [recordSound ? "default_output" : "", recordMic ? "default_input" : ""].filter(a => a !== "").join("|")
     function record() {
-        if (!recorder || !recorder.available) { close(); Launch.run(["spectacle", "-R", "region"]); return }
-        const scr = screen
-        const ratio = scr.devicePixelRatio || 1
-        const sel = selection
-        const area = ask === "recordArea" && picked
-            ? Qt.rect((scr.x + sel.x) * ratio, (scr.y + sel.y) * ratio, sel.width * ratio, sel.height * ratio) : null
-        recFrame = area ? Qt.rect(sel.x, sel.y, sel.width, sel.height) : null
-        recScreen = scr
         close()
-        recordStart.screenName = scr.name
-        recordStart.area = area
-        recordStart.restart()
+        recState.running = true
     }
-    // The picker leaves the screen first, so it is not in the video.
-    Timer {
-        id: recordStart
-        property string screenName: ""
-        property var area: null
-        interval: 400
-        onTriggered: root.recorder.start(screenName, area)
+    // Is one going? Then this press stops it; otherwise it starts one.
+    Process {
+        id: recState
+        command: ["systemctl", "--user", "is-active", "--quiet", root.recordUnit]
+        onExited: code => {
+            if (code === 0) { recStop.running = true; return }
+            recCheck.running = true
+        }
+    }
+    Process {
+        id: recCheck
+        command: ["sh", "-c", "command -v gpu-screen-recorder >/dev/null"]
+        onExited: code => {
+            if (code !== 0) { root.say("Screen recording not available", "Install gpu-screen-recorder", "dialog-error"); return }
+            recOutput.running = true
+        }
+    }
+    // Record the monitor KWin calls active, the same one screenshots use.
+    Process {
+        id: recOutput
+        command: ["qdbus6", "org.kde.KWin", "/KWin", "org.kde.KWin.activeOutputName"]
+        stdout: StdioCollector { id: recOutputName }
+        onExited: root.startRecording(recOutputName.text.trim())
+    }
+    function startRecording(monitor) {
+        const dir = (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Screencasts"
+        Quickshell.execDetached(["mkdir", "-p", dir])
+        recording = dir + "/Screencast_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".mp4"
+        // A failed earlier one would block the name: clear it first.
+        recLaunch.command = ["sh", "-c", 'u="$1"; d="$2"; shift 2; systemctl --user reset-failed "$u" 2>/dev/null; exec systemd-run --user --quiet --collect --unit="$u" --description="$d" -- "$@"',
+            "sh", root.recordUnit, recording,
+            "gpu-screen-recorder", "-w", monitor !== "" ? monitor : "screen",
+            "-c", "mp4", "-f", "30", "-cursor", "yes"]
+            .concat(root.recordAudio !== "" ? ["-a", root.recordAudio] : [],
+                ["-o", recording, "-ipc", root.recordSocket])
+        recLaunch.running = true
+    }
+    Process {
+        id: recLaunch
+        stderr: StdioCollector { id: recLaunchError }
+        onExited: code => {
+            if (code !== 0) { root.recording = ""; root.say("Recording failed", recLaunchError.text.trim().split("\n").pop() || "Could not start the recorder", "dialog-error"); return }
+            root.say("Recording started", "Press the shortcut again to stop", "media-record")
+            recWatch.running = true
+        }
+    }
+    // Waits while it records; when it ends without being stopped here (it
+    // failed), says so with the recorder's last words.
+    property bool stopping: false
+    Process {
+        id: recWatch
+        command: ["sh", "-c", 'while systemctl --user is-active --quiet "$1"; do sleep 1; done; systemctl --user is-failed --quiet "$1" && journalctl --user -u "$1" -n 1 -o cat --no-pager',
+            "sh", root.recordUnit]
+        stdout: StdioCollector { id: recWatchOut }
+        onExited: {
+            const failed = recWatchOut.text.trim()
+            if (!root.stopping && failed !== "") root.say("Recording failed", failed, "dialog-error")
+            root.stopping = false
+            root.recording = ""
+        }
+    }
+    // After a reload: pick up a recording that is still going.
+    Process {
+        id: recFind
+        running: true
+        command: ["sh", "-c", 'systemctl --user show -p ActiveState --value "$1"; systemctl --user show -p Description --value "$1"', "sh", root.recordUnit]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const lines = text.trim().split("\n")
+                if (lines[0] === "active") { root.recording = lines[1] || ""; recWatch.running = true }
+            }
+        }
+    }
+    Process {
+        id: recStop
+        command: ["gsr-cli", "-ipc", root.recordSocket, "stop"]
+        stdout: StdioCollector { id: recStopOut }
+        onStarted: root.stopping = true
+        onExited: code => {
+            const path = recStopOut.text.trim() || root.recording
+            if (code === 0 && path !== "") root.saved("Recording saved", path, "video-x-generic", path)
+            else { root.stopping = false; root.say("Recording not saved", "Could not stop the recorder", "dialog-error") }
+        }
+    }
+    // Whole screen, straight to the clipboard and Pictures, with no picker.
+    function shotScreen() {
+        close()
+        quick.path = root.folder + "eidos-quick-" + (++root.serial) + ".png"
+        quick.command = ["/usr/bin/python3", Quickshell.shellPath("scripts/capture.py"), "screen", quick.path]
+        quick.running = true
+    }
+    Process {
+        id: quick
+        property string path: ""
+        onExited: code => {
+            if (code !== 0) { root.say("Screenshot failed", "The screen could not be captured", "dialog-error"); return }
+            root.shutter()
+            copier.target = root.pictures + "/" + root.fileName()
+            copier.command = ["sh", "-c", 'mkdir -p "$(dirname "$2")" && cp "$1" "$2" && wl-copy --type image/png < "$2"', "sh", quick.path, copier.target]
+            copier.running = true
+        }
+    }
+    Process {
+        id: copier
+        property string target: ""
+        onExited: code => {
+            root.discard(quick.path, 10)
+            if (code !== 0) root.say("Screenshot not saved", copier.target, "dialog-error")
+            else root.saved("Screenshot copied", "Saved to Pictures \u203a Screenshots", copier.target, copier.target)
+        }
     }
     function fileName() { return "Screenshot_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".png" }
     function say(title, text, image) {
         Quickshell.execDetached(["notify-send", "-a", "Eidos", "-e", "-t", "2500", "-h", "boolean:suppress-sound:true", "-i", image, title, text])
+    }
+    // The same notification with buttons for the saved file. notify-send waits
+    // for the click and prints which button it was. Not transient (-e), unlike
+    // say(): a transient one is dropped as soon as its popup ends, and a saved
+    // file belongs in the list, where clicking it opens its folder.
+    function saved(title, text, image, file) {
+        Quickshell.execDetached(["sh", "-c", `
+            choice=$(timeout 600 notify-send -a Eidos -h boolean:suppress-sound:true -h "string:x-eidos-file:$4" -i "$3" -A "file=Open file" -A "folder=Open folder" "$1" "$2")
+            case $choice in
+                file) target=$4 ;;
+                folder) target=$(dirname "$4") ;;
+                *) exit 0 ;;
+            esac
+            exec systemd-run --user --collect --quiet --expand-environment=no --slice=app.slice --property=ExitType=cgroup -- xdg-open "$target"
+        `, "sh", title, text, image, file])
     }
     // Deletes a rendered picture once it is used. The wait lets the notification,
     // which shows it for 2.5 s and is not kept, finish loading it first.
@@ -156,8 +282,8 @@ Scope {
         onTriggered: {
             const path = root.folder + "eidos-" + root.taking + "-" + (++root.serial) + ".png"
             grab.path = path
-            grab.command = ["spectacle", "-b", "-n", root.taking === "window" ? "-a" : "-m", "-o", path]
-            if (root.taking === "window") grab.command = grab.command.concat(["-S"])
+            grab.command = ["/usr/bin/python3", Quickshell.shellPath("scripts/capture.py"),
+                            root.taking === "window" ? "window" : "screen", path]
             grab.running = true
         }
     }
@@ -166,7 +292,7 @@ Scope {
         property string path: ""
         onExited: code => {
             if (root.step !== "capturing") return
-            if (code !== 0) { root.close(); root.say("Screenshot failed", "Spectacle could not take it", "dialog-error"); return }
+            if (code !== 0) { root.close(); root.say("Screenshot failed", "The screen could not be captured", "dialog-error"); return }
             if (root.taking === "window") { root.windowShot = grab.path; root.mode = "window" }
             else root.screenShot = grab.path
             root.step = "picking"
@@ -193,8 +319,8 @@ Scope {
         onExited: code => {
             root.discard(source, 0)
             if (code !== 0) root.say("Screenshot not saved", target, "dialog-error")
-            else if (edit) Launch.run(["spectacle", "-E", target])
-            else root.say("Screenshot saved", "Pictures › Screenshots", target)
+            else if (edit) Launch.run(["xdg-open", target])
+            else root.saved("Screenshot saved", "Pictures › Screenshots", target, target)
         }
     }
     Timer {
@@ -222,28 +348,6 @@ Scope {
                 color: theme.colors.notch
                 StyledText { anchors.centerIn: parent; text: root.count; color: theme.colors.primaryText; font.pixelSize: 28; font.weight: Font.Bold }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
-            }
-        }
-    }
-
-    // While an area is being recorded, a red frame just outside it (so it is not in the video).
-    LazyLoader {
-        active: root.recFrame !== null && root.recorder !== null && root.recorder.recording
-        PanelWindow {
-            screen: root.recScreen
-            anchors { top: true; bottom: true; left: true; right: true }
-            exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.namespace: "eidos-recording-frame"
-            color: "transparent"
-            mask: Region {}
-            Rectangle {
-                x: root.recFrame.x - 3; y: root.recFrame.y - 3
-                width: root.recFrame.width + 6; height: root.recFrame.height + 6
-                color: "transparent"
-                border.width: 2
-                border.color: "#e5484d"
-                radius: 2
             }
         }
     }
@@ -401,10 +505,7 @@ Scope {
                     else root.selection = Qt.rect(Math.round(Math.min(start.x, x)), Math.round(Math.min(start.y, y)),
                         Math.round(Math.abs(x - start.x)), Math.round(Math.abs(y - start.y)))
                 }
-                onReleased: {
-                    moving = false
-                    if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0)
-                }
+                onReleased: { moving = false; if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0) }
             }
 
             Rectangle {
@@ -481,7 +582,7 @@ Scope {
             Rectangle {
                 id: modes
                 property string hint: ""
-                visible: !drag.pressed && root.ask === ""
+                visible: !drag.pressed
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 14
                 width: modeRow.width + 12; height: 52; radius: 26
@@ -496,40 +597,22 @@ Scope {
                             { name: "area", code: "crop", hint: "Drag an area", run: () => root.chooseArea() },
                             { name: "window", code: "window", hint: "Active window", run: () => root.capture("window") },
                             { name: "screen", code: "monitor", hint: "Whole screen", run: () => root.chooseScreen() },
-                            { name: "record", code: "record", hint: "Record the screen", run: () => { root.chooseArea(); root.ask = "record" } },
+                            { name: "record", code: "record", hint: "Record the screen", run: () => root.record() },
                             { name: "timer", code: "timer", hint: "Take it in 5 seconds", run: () => root.startTimer() }
                         ]
                         IconButton {
                             required property var modelData
                             implicitWidth: 40; implicitHeight: 40
                             code: modelData.code
-                            active: root.ask === "" && root.mode === modelData.name
+                            active: root.mode === modelData.name
                             onHoveredChanged: modes.hint = hovered ? modelData.hint : ""
                             onClicked: modelData.run()
                         }
                     }
                 }
             }
-            // Recording: a drag or the whole screen?
             Rectangle {
-                id: askBar
-                visible: root.ask === "record"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: 14
-                width: askRow.width + 12; height: 52; radius: 26
-                color: theme.colors.notch
-                MouseArea { anchors.fill: parent }
-                Row {
-                    id: askRow
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Action { code: "crop"; label: "Drag an area"; primary: true; onClicked: root.ask = "recordArea" }
-                    Action { code: "monitor"; label: "Whole screen"; onClicked: { root.chooseScreen(); root.ask = "record"; root.record() } }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
-                }
-            }
-            Rectangle {
-                visible: !drag.pressed && (askBar.visible || root.ask === "recordArea" || (modes.visible && (modes.hint !== "" || !root.picked || root.blurring)))
+                visible: modes.visible && (modes.hint !== "" || !root.picked || root.blurring)
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: modes.y + modes.height + 8
                 width: hintText.width + 24; height: 28; radius: 14
@@ -537,10 +620,7 @@ Scope {
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
-                    text: root.ask === "recordArea" && root.picked ? "Drag the corners to adjust  ·  Enter to record"
-                        : root.ask === "record" ? "Record an area or the whole screen  ·  Esc to cancel"
-                        : root.ask === "recordArea" ? "Drag the area to record  ·  Esc to cancel"
-                        : modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
+                    text: modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
                         : "Drag to choose an area  ·  Esc to cancel")
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.caption
@@ -550,7 +630,7 @@ Scope {
             // What to do with it: right under the selection, or inside it when
             // there is no room below.
             Rectangle {
-                visible: root.picked && root.ask === "" && !drag.pressed && !paint.pressed
+                visible: root.picked && !drag.pressed && !paint.pressed
                 x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
                 y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
                     : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
@@ -570,30 +650,11 @@ Scope {
                 }
             }
 
-            // After dragging for a recording: start it, or adjust the area first.
-            Rectangle {
-                visible: root.picked && root.ask === "recordArea" && !drag.pressed
-                x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
-                y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
-                    : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
-                width: recActions.width + 12; height: 48; radius: 24
-                color: theme.colors.notch
-                MouseArea { anchors.fill: parent }
-                Row {
-                    id: recActions
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Action { code: "record"; label: "Record this area"; primary: true; onClicked: root.record() }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
-                }
-            }
-
             Item {
                 focus: true
                 Keys.onPressed: event => {
                     const control = event.modifiers & Qt.ControlModifier
                     if (event.key === Qt.Key_Escape) root.close()
-                    else if (root.ask === "recordArea" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) { if (root.picked) root.record() }
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
                     else if (control && event.key === Qt.Key_S) root.keep("save")
                     else if (control && event.key === Qt.Key_T) root.keep("text")

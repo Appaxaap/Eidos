@@ -27,8 +27,13 @@ Item {
         const notification = shown
         if (!canReply && all.some(a => a.identifier === "default"))
             list.unshift({ label: "Open in " + service.appName(notification), main: true, run: () => root.service.open(notification) })
-        if (!canReply)
-            list.push({ label: "Dismiss", run: () => root.service.dismiss(notification) })
+        // Saved screenshots and recordings put Dismiss first: Dismiss, Open file, Open folder.
+        const savedFile = notification.appName === "Eidos" && all.some(a => a.identifier === "folder")
+        const dismiss = { label: "Dismiss", run: () => root.service.dismiss(notification) }
+        if (savedFile)
+            list.unshift(dismiss)
+        else if (!canReply)
+            list.push(dismiss)
         return list
     }
     implicitHeight: column.implicitHeight
