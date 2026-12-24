@@ -8,8 +8,11 @@ import "../../ui/components"
 // The pill: current media (when there is a player), the clock and workspaces.
 Item {
     id: root
+    // Its text follows the Font card in Look.
+    readonly property bool eidosTopFont: true
     property var player: null
     property int pending: 0
+    property bool bell: true   // the bar can hide the bell on its own
     // The timer or the stopwatch, so its progress shows while it runs.
     // When both are going, the countdown wins: it is the one that ends.
     property var keeper: null
@@ -44,6 +47,9 @@ Item {
     readonly property Item mediaItem: mediaRow
     // Nothing to show in it right now.
     readonly property bool empty: row.implicitWidth === 0
+    // The bell with how many are waiting. Worked out here, not from the
+    // layout: a hidden row is not laid out, so `empty` would not notice.
+    readonly property bool showBell: part !== "media" && part !== "timer" && pending > 0 && prefs.values.notifications && bell
     implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
     Theme { id: theme }
 
@@ -93,7 +99,10 @@ Item {
             width: micRow.width + 4
             height: 26
             radius: 13
-            color: "#3a2810"
+            // Look > Microphone chip colour: a shade up from the bar by default.
+            readonly property string picked: String(root.prefs.values.micChipColor || "")
+            readonly property color base: picked === "" ? theme.colors.lift("#25252B") : picked === "wallpaper" ? Accent.darkTint : picked
+            color: Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - (root.prefs.values.micChipTransparency || 0)))
             HoverHandler { id: micHover }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
             Row {
@@ -103,9 +112,9 @@ Item {
                 height: 22
                 spacing: 6
                 leftPadding: 8
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : "#ff9f0a" }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : theme.colors.accent }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : theme.colors.accent; font.pixelSize: theme.typography.caption }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: 22; implicitHeight: 22
@@ -368,7 +377,7 @@ Item {
 
         // Something is waiting in the notification list.
         Row {
-            visible: root.part !== "media" && root.part !== "timer" && root.pending > 0 && root.prefs.values.notifications
+            visible: root.showBell
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }

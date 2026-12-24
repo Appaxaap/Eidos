@@ -1,0 +1,6 @@
+version
+# Editing leftovers and test files.
+*.bak*
+*.dbg-bak
+__pycache__/
+zz-*

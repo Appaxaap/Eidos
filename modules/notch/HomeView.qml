@@ -28,11 +28,19 @@ Item {
     implicitHeight: 108
     Theme { id: theme }
 
+    // The clock side opens the calendar. Underneath the timer button, so a
+    // click on the button reaches the button.
+    MouseArea {
+        width: 200; height: parent.height
+        cursorShape: Qt.PointingHandCursor
+        onClicked: root.pageRequested("calendar")
+    }
     Column {
+        id: clockColumn
         anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
-        StyledText { text: Qt.formatTime(root.now, root.prefs.timeFormat); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
+        StyledText { id: clockText; text: Qt.formatTime(root.now, root.prefs.timeFormat); color: theme.colors.primaryText; font.pixelSize: 36; font.weight: Font.Bold; font.letterSpacing: -1.4 }
         StyledText { text: Qt.formatDate(root.now, "dddd, MMMM d"); color: theme.colors.secondaryText; font.pixelSize: theme.typography.status }
         Row {
             // The player sits to the right, so the city is cut short before it gets there.
@@ -63,8 +71,9 @@ Item {
         id: timerButton
         z: 1
         readonly property bool busy: root.keeper !== null && root.keeper.busy
-        x: 140
-        y: 14
+        // Just after the time, however wide it is ("12:31 AM" or "9:05").
+        x: clockColumn.x + clockText.width + 10
+        y: clockColumn.y + (clockText.height - height) / 2
         height: 28
         width: busy ? timerLine.width + 20 : 28
         radius: 14
@@ -90,12 +99,6 @@ Item {
         }
         MouseArea { id: timerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("timer") }
     }
-    MouseArea {
-        width: 200; height: parent.height
-        cursorShape: Qt.PointingHandCursor
-        onClicked: root.pageRequested("calendar")
-    }
-
     Item {
         id: media
         visible: root.showPlayer
