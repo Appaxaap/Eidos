@@ -40,6 +40,7 @@ Item {
         case "Weather": return v.weather ? (v.weatherCity || "No city yet") : "Off"
         case "Clipboard": return v.clipboardMemory ? "Memory only" : "Saved"
         case "Password box": return v.polkitBox ? "Eidos" : "KDE's"
+        case "Backup": return v.lastBackup ? "Last " + Qt.formatDate(new Date(v.lastBackup), "d MMM") : "None yet"
         case "About": return "Eidos " + version
         }
         return ""
@@ -275,6 +276,7 @@ Item {
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "Keyboard shortcuts", icon: "keyboard", about: "Click a key combination to change it. Add your own with a command.", options: [] },
+        { title: "Backup", icon: "history", about: "Keep a copy of everything, and put it back.", options: [] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
     // install.sh writes the release it was installed from; running straight from
@@ -2629,6 +2631,13 @@ Item {
                             }
                         }
                     }
+                }
+
+                // Backup: make one, or put one back.
+                BackupCard {
+                    visible: window.current.title === "Backup" && !window.searching
+                    width: parent.width
+                    prefs: window.prefs
                 }
 
                 // About: what this is, the keys, and who made the parts.

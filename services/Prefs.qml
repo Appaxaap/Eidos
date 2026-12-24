@@ -304,6 +304,123 @@ Scope {
         pairs.push(id + "|" + String(name || ""))
         root.values.dockNames = pairs.join(";")
     }
+    // ---- Pictures kept in Eidos's own folder ---------------------------------
+    // A picture picked from anywhere else (a custom dock or launcher icon, an
+    // App tile's icon file) is copied into icons/ here, and the setting points
+    // at the copy. So backups hold the pictures themselves, and taken to another
+    // computer, or with the original moved or deleted, nothing goes missing.
+    // Checked at start and whenever those settings change; copies no longer
+    // used are cleared away.
+    readonly property string iconFolder: Quickshell.statePath("icons")
+    readonly property string tileFolder: Quickshell.statePath("tile-icons")
+    function ownPicture(path) { return path.startsWith(iconFolder + "/") || path.startsWith(tileFolder + "/") }
+    function isFile(path) { return /^\/.+\.(png|svg|svgz|jpe?g|webp|ico|xpm|gif|bmp)$/i.test(path) }
+    // The same picture always gets the same name: a short code from where it
+    // was, then its own name.
+    function keptName(path) {
+        let h = 5381
+        for (let i = 0; i < path.length; i++) h = ((h * 33) ^ path.charCodeAt(i)) >>> 0
+        return h.toString(16) + "-" + path.split("/").pop().replace(/[^A-Za-z0-9._-]/g, "_")
+    }
+    // Every picture path in use, from the three settings that hold them.
+    function picturePaths() {
+        const found = []
+        for (const key of ["launcherIcons", "dockIconOverrides"])
+            for (const pair of String(root.values[key] || "").split(";")) {
+                const path = pair.slice(pair.indexOf("|") + 1)
+                if (pair.includes("|") && isFile(path)) found.push(path)
+            }
+        for (const t of customTiles) if (t.appIcon && isFile(String(t.appIcon))) found.push(String(t.appIcon))
+        return found
+    }
+    // Copies outside pictures in. Settings written a moment ago can still read
+    // as before, so nothing is cleared here: see clearUnused.
+    function keepPictures() {
+        if (keeper.running) { keepAgain.restart(); return }
+        const outside = [...new Set(picturePaths().filter(p => !ownPicture(p)))]
+        clearLater.restart()
+        if (outside.length === 0) return
+        const pairs = []
+        for (const p of outside) pairs.push(p, iconFolder + "/" + keptName(p))
+        // Prints "ok <path>" for each one copied.
+        keeper.command = ["sh", "-c",
+            'dir="$1"; shift; mkdir -p "$dir" || exit 0\n' +
+            'while [ $# -ge 2 ]; do [ -f "$1" ] && cp -f "$1" "$2" && echo "ok $1"; shift 2; done',
+            "sh", iconFolder].concat(pairs)
+        keeper.running = true
+    }
+    // With the copies made, the settings point at them, one setting at a time
+    // a moment apart (several written at once can lose one).
+    property var copied: []
+    property var toPoint: []
+    function pointAtCopies(list) {
+        if (list.length === 0) return
+        copied = list
+        toPoint = ["launcherIcons", "dockIconOverrides", "pixelCustomTiles"]
+        pointNext.start()
+    }
+    function movedPath(path) { return copied.includes(path) ? iconFolder + "/" + keptName(path) : path }
+    Timer {
+        id: pointNext
+        interval: 250
+        onTriggered: {
+            const key = root.toPoint[0]
+            root.toPoint = root.toPoint.slice(1)
+            if (key === "pixelCustomTiles") {
+                const tiles = root.customTiles
+                if (tiles.some(t => t.appIcon && root.copied.includes(String(t.appIcon))))
+                    adapter.pixelCustomTiles = JSON.stringify(tiles.map(t => Object.assign({}, t, { appIcon: t.appIcon ? root.movedPath(String(t.appIcon)) : t.appIcon })))
+            } else if (key) {
+                const before = String(adapter[key] || "")
+                const after = before.split(";").map(pair => {
+                    const at = pair.indexOf("|")
+                    return at < 0 ? pair : pair.slice(0, at + 1) + root.movedPath(pair.slice(at + 1))
+                }).join(";")
+                if (after !== before) adapter[key] = after
+            }
+            if (root.toPoint.length > 0) restart()
+        }
+    }
+    // Copies no setting uses any more go, once things have been still for a
+    // while, and only if two looks a second apart agree.
+    Timer { id: clearLater; interval: 3000; onTriggered: root.clearUnused() }
+    property var firstLook: null
+    function usedNames() {
+        return picturePaths().filter(ownPicture).filter(p => p.startsWith(iconFolder + "/")).map(p => p.split("/").pop()).sort().join("|")
+    }
+    function clearUnused() {
+        if (keeper.running || pointNext.running || keepAgain.running) { clearLater.restart(); return }
+        firstLook = usedNames()
+        secondLook.restart()
+    }
+    Timer {
+        id: secondLook
+        interval: 1000
+        onTriggered: {
+            const used = root.usedNames()
+            // Outside pictures still to be copied: not yet, they will be named after.
+            const pending = root.picturePaths().some(p => !root.ownPicture(p))
+            if (used !== root.firstLook || pending || keepAgain.running) { clearLater.restart(); return }
+            sweeper.command = ["sh", "-c",
+                'dir="$1"; used="$2"; for f in "$dir"/*; do [ -e "$f" ] || continue; case "|$used|" in *"|${f##*/}|"*) ;; *) rm -f "$f" ;; esac; done',
+                "sh", root.iconFolder, used]
+            sweeper.running = true
+        }
+    }
+    Process { id: sweeper }
+    Process {
+        id: keeper
+        stdout: StdioCollector {
+            onStreamFinished: root.pointAtCopies(text.split("\n").filter(l => l.startsWith("ok ")).map(l => l.slice(3)))
+        }
+    }
+    Timer { id: keepAgain; interval: 400; onTriggered: root.keepPictures() }
+    Connections {
+        target: adapter
+        function onLauncherIconsChanged() { keepAgain.restart() }
+        function onDockIconOverridesChanged() { keepAgain.restart() }
+        function onPixelCustomTilesChanged() { keepAgain.restart() }
+    }
 
     // Forgets the dock name entirely, so the tile goes back to the app's own name.
     function clearDockNameOverride(id) {
@@ -321,7 +438,7 @@ Scope {
         // The file is read after the shell starts, so the saved Alt+Tab and
         // overview choices are only known once it has loaded. Apply them then,
         // or the defaults would be written over the saved ones.
-        onLoaded: root.followStyle()
+        onLoaded: { root.followStyle(); keepAgain.restart() }
 
         JsonAdapter {
             id: adapter
@@ -359,6 +476,7 @@ Scope {
             property real pixelHighlightTransparency: 0.0  // Pixel style's highlight; 0 to 1
             property string quickTiles: ""            // Pixel style tiles in order, comma separated; "" is the starting set
             property string pixelCustomTiles: "[]"    // your own tiles, as JSON (see customTiles)
+            property string lastBackup: ""            // when Settings > Backup last made one (ISO time)
             property bool quickTilesTrimmed: false    // the System Settings tiles were taken off a saved set
             property bool quickTilesWallpaper: false  // the Wallpaper tile was added to a saved set
             property bool quickTilesAirplane: false   // Airplane mode was moved off a saved set, to "add tiles"
