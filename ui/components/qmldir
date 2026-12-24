@@ -18,3 +18,10 @@ NotificationIcon 1.0 NotificationIcon.qml
 StyledText 1.0 StyledText.qml
 PromptCard 1.0 PromptCard.qml
 TallSlider 1.0 TallSlider.qml
+LauncherSlider 1.0 LauncherSlider.qml
+LauncherTile 1.0 LauncherTile.qml
+LauncherMenu 1.0 LauncherMenu.qml
+ColourChoiceCard 1.0 ColourChoiceCard.qml
+SizeSlider 1.0 SizeSlider.qml
+FontCard 1.0 FontCard.qml
+FastWheel 1.0 FastWheel.qml

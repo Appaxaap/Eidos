@@ -69,7 +69,8 @@ Rectangle {
                 id: icons
                 // Centred, moving right to make room for the name while a menu is open.
                 x: root.menuOpen ? parent.width - width : (parent.width - width) / 2
-                width: Math.min(root.items.length * 36 - spacing, parent.width - 140)
+                // Room for the app's name only while its menu is open.
+                width: Math.min(root.items.length * 36 - spacing, parent.width - (root.menuOpen ? 140 : 16))
                 spacing: 4
                 Repeater {
                     model: root.items
