@@ -28,6 +28,8 @@ Scope {
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
     readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
     property var screen: null
+    property var recFrame: null           // the area being recorded, in screen points, or null for the whole screen
+    property var recScreen: null
     property string ask: ""               // "record" while choosing area or screen, "recordArea" while dragging for it
     property var recorder: null           // Recorder (services/Recorder.qml)
     signal shutter()          // a picture has been taken
@@ -78,7 +80,7 @@ Scope {
     function chooseScreen() {
         ask = ""
         mode = "screen"
-        selection = Qt.rect(0, 0, overlay.item.width, overlay.item.height)
+        selection = Qt.rect(0, 0, screen.width, screen.height)
     }
     function chooseArea() {
         ask = ""
@@ -100,6 +102,8 @@ Scope {
         const sel = selection
         const area = ask === "recordArea" && picked
             ? Qt.rect((scr.x + sel.x) * ratio, (scr.y + sel.y) * ratio, sel.width * ratio, sel.height * ratio) : null
+        recFrame = area ? Qt.rect(sel.x, sel.y, sel.width, sel.height) : null
+        recScreen = scr
         close()
         recordStart.screenName = scr.name
         recordStart.area = area
@@ -218,6 +222,28 @@ Scope {
                 color: theme.colors.notch
                 StyledText { anchors.centerIn: parent; text: root.count; color: theme.colors.primaryText; font.pixelSize: 28; font.weight: Font.Bold }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.close() }
+            }
+        }
+    }
+
+    // While an area is being recorded, a red frame just outside it (so it is not in the video).
+    LazyLoader {
+        active: root.recFrame !== null && root.recorder !== null && root.recorder.recording
+        PanelWindow {
+            screen: root.recScreen
+            anchors { top: true; bottom: true; left: true; right: true }
+            exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.namespace: "eidos-recording-frame"
+            color: "transparent"
+            mask: Region {}
+            Rectangle {
+                x: root.recFrame.x - 3; y: root.recFrame.y - 3
+                width: root.recFrame.width + 6; height: root.recFrame.height + 6
+                color: "transparent"
+                border.width: 2
+                border.color: "#e5484d"
+                radius: 2
             }
         }
     }
@@ -378,7 +404,6 @@ Scope {
                 onReleased: {
                     moving = false
                     if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0)
-                    else if (root.ask === "recordArea") root.record()
                 }
             }
 
@@ -512,7 +537,8 @@ Scope {
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
-                    text: root.ask === "record" ? "Record an area or the whole screen  ·  Esc to cancel"
+                    text: root.ask === "recordArea" && root.picked ? "Drag the corners to adjust  ·  Enter to record"
+                        : root.ask === "record" ? "Record an area or the whole screen  ·  Esc to cancel"
                         : root.ask === "recordArea" ? "Drag the area to record  ·  Esc to cancel"
                         : modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
                         : "Drag to choose an area  ·  Esc to cancel")
@@ -544,11 +570,30 @@ Scope {
                 }
             }
 
+            // After dragging for a recording: start it, or adjust the area first.
+            Rectangle {
+                visible: root.picked && root.ask === "recordArea" && !drag.pressed
+                x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
+                y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
+                    : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
+                width: recActions.width + 12; height: 48; radius: 24
+                color: theme.colors.notch
+                MouseArea { anchors.fill: parent }
+                Row {
+                    id: recActions
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Action { code: "record"; label: "Record this area"; primary: true; onClicked: root.record() }
+                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
+                }
+            }
+
             Item {
                 focus: true
                 Keys.onPressed: event => {
                     const control = event.modifiers & Qt.ControlModifier
                     if (event.key === Qt.Key_Escape) root.close()
+                    else if (root.ask === "recordArea" && (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)) { if (root.picked) root.record() }
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
                     else if (control && event.key === Qt.Key_S) root.keep("save")
                     else if (control && event.key === Qt.Key_T) root.keep("text")
