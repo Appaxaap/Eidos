@@ -8,7 +8,7 @@ Rectangle {
     property int iconSize: 16
     readonly property alias hovered: mouse.containsMouse
     signal clicked()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitWidth: 32
     implicitHeight: 32
     radius: height / 2

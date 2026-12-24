@@ -9,8 +9,17 @@ import "../ui"
 Scope {
     id: root
     readonly property alias values: adapter
-    Binding { target: Motion; property: "reduced"; value: adapter.reduceMotion }
-    readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
+    Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
+    readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
+    // Pixel style's starting tiles (quickTiles "" means these).
+    readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "power",
+        "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
+    // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
+    readonly property var customTiles: {
+        let list = []
+        try { list = JSON.parse(root.values.pixelCustomTiles || "[]") } catch (e) {}
+        return Array.isArray(list) ? list : []
+    }
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     readonly property bool calendarLinked: values.calendarLink.trim() !== ""
     // The calendar panel is wider with the agenda beside the month.
@@ -20,38 +29,58 @@ Scope {
     readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
     // While the bar shows the meters, the panels leave them out.
     readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
+    // The colour the bar is drawn in, handed to the KWin scripts that draw
+    // Alt+Tab and the overview, which cannot read our colours themselves.
+    readonly property string kwinBackground: root.values.background === "wallpaper" ? String(Accent.darkTint) : root.values.background
+
+    // EIDOS_TEST=1: a copy of Eidos run to try something out (offscreen). It
+    // must never hand its settings to KWin or the lock screen, or it would
+    // replace the real ones with its defaults.
+    readonly property bool testing: Quickshell.env("EIDOS_TEST") === "1"
 
     // Alt+Tab belongs to KWin, so a choice here is handed to it by a script.
     // "kde" is only applied when picked, to leave System Settings in charge.
     function applySwitcher() {
-        Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), adapter.altTab, style])
+        if (testing) return
+        Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), root.values.altTab, style, root.kwinBackground])
     }
     // The top left corner overview is a KWin script too, set up the same way.
     function applyOverview() {
-        Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), adapter.overview, style])
+        if (testing) return
+        Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), root.values.overview, style, root.kwinBackground])
+    }
+    // The minimize animation is a KWin effect too; minimize.sh installs ours
+    // aimed at the chosen edge, or gives KDE's own back when both are off.
+    function applyMinimize() {
+        if (testing) return
+        Quickshell.execDetached([Quickshell.shellPath("scripts/minimize.sh"),
+            root.values.minimizeBottom ? "bottom" : root.values.minimizeTop ? "top" : "off"])
     }
     // KDE draws the lock screen from its own copy of ours; a script changes it.
     function applyLockScreen() {
-        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), adapter.lockScreen, String(values.clock24)])
+        if (testing) return
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), root.values.lockScreen, String(values.clock24)])
     }
     // Keeps the installed lock screen's clock like ours, without changing its design.
     function matchLockClock() {
+        if (testing) return
         if (root.installedLock === "" || lockPanel.text().includes("clock24: true") === values.clock24) return
         Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), root.installedLock, String(values.clock24)])
     }
     onTimeFormatChanged: root.matchLockClock()
     function followStyle() {
-        if (adapter.altTab !== "kde") applySwitcher()
-        if (adapter.overview !== "kde") applyOverview()
+        if (root.values.altTab !== "kde") applySwitcher()
+        if (root.values.overview !== "kde") applyOverview()
     }
     onStyleChanged: followStyle()
+    onKwinBackgroundChanged: followStyle()
     Component.onCompleted: followStyle()
 
     // The design can also be picked from the command line (install-lockscreen.sh),
     // so Settings shows the one KDE actually uses rather than the saved choice.
     // Only read, never saved: writing settings while they load loses them.
     // While a Plasma update has set ours aside, no design is in use.
-    readonly property string lockScreen: lockPaused ? "" : installedLock || adapter.lockScreen
+    readonly property string lockScreen: lockPaused ? "" : installedLock || root.values.lockScreen
     property string installedLock: ""
     // "6.8 6.9": the Plasma versions before and after the update that set ours aside.
     property string lockPaused: ""
@@ -81,11 +110,218 @@ Scope {
         onLoadFailed: root.installedLock = ""
     }
 
+    // Picks an icon for a favourite with KDE's own icon chooser, the same dialog
+    // the menu editor opens: it browses the installed icon themes and returns an
+    // icon name, or a file path when Browse is used. It lives here, not in the
+    // launcher: the launcher is unloaded as soon as the pointer leaves it, and a
+    // process owned by it would be killed while the dialog is still open.
+    Process {
+        id: iconPicker
+        property string targetId: ""
+        property string target: "launcher"   // "launcher" or "dock"
+        command: ["kdialog", "--title", "Select Icon", "--geticon", "Applications"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const picked = text.trim()
+                if (picked.length > 0 && iconPicker.targetId.length > 0) {
+                    if (iconPicker.target === "dock")
+                        root.setDockIconOverride(iconPicker.targetId, picked)
+                    else
+                        root.setIconOverride(iconPicker.targetId, picked)
+                }
+            }
+        }
+    }
+    function pickIcon(id, target) {
+        if (id.length === 0) return
+        iconPicker.targetId = id
+        iconPicker.target = target || "launcher"
+        iconPicker.running = true
+    }
+
+    // Same idea for the name a favourite shows: a small input box, owned here so
+    // it outlives the launcher. Only the launcher's own label changes, never the
+    // application's desktop file.
+    Process {
+        id: namePicker
+        property string targetId: ""
+        property string currentName: ""
+        property string target: "launcher"   // "launcher", "dock" or "folder"
+        command: ["kdialog", "--title", "Rename", "--inputbox",
+            target === "dock" ? "Name shown in the dock"
+                : target === "folder" ? "Folder name" : "Name shown in the launcher",
+            currentName]
+        stdout: StdioCollector { id: nameOutput }
+        // kdialog exits 0 for OK and 1 when Cancel is pressed, so an OK with an
+        // empty or blank field is a real answer: the dock tile shows no title.
+        onExited: code => {
+            if (code !== 0 || namePicker.targetId.length === 0) return
+            const typed = nameOutput.text.trim()
+            if (namePicker.target === "dock") root.setDockNameOverride(namePicker.targetId, typed)
+            else if (namePicker.target === "folder") root.renameLauncherFolder(namePicker.targetId, typed)
+            else if (typed.length > 0) root.setNameOverride(namePicker.targetId, typed)
+        }
+    }
+    function pickName(id, current, target) {
+        if (id.length === 0) return
+        namePicker.targetId = id
+        namePicker.currentName = current || ""
+        namePicker.target = target || "launcher"
+        namePicker.running = true
+    }
+
+    // ---- dock launcher folders ------------------------------------------
+    // Custom folders for the dock's app menu, kept as "id|name|id,id" chunks
+    // split by semicolons. The id comes first so renaming or deleting a
+    // folder survives its name changing. The dock's own tiles (dockFolders)
+    // are keyed by name and stay untouched.
+    readonly property var launcherFolderList: {
+        const out = []
+        for (const chunk of String(root.values.launcherFolders || "").split(";")) {
+            const parts = chunk.split("|")
+            if (parts.length < 2 || parts[0].length === 0) continue
+            const apps = parts.length > 2 ? parts[2].split(",").filter(a => a.length > 0) : []
+            out.push({
+                id: parts[0],
+                name: parts[1],
+                apps: apps,
+                iconSize: parts.length > 3 ? parseInt(parts[3]) || 0 : 0,
+                cols: parts.length > 4 ? parseInt(parts[4]) || 0 : 0,
+                rows: parts.length > 5 ? parseInt(parts[5]) || 0 : 0,
+                sort: parts.length > 6 ? parts[6] : ""
+            })
+        }
+        return out
+    }
+    function writeLauncherFolders(list) {
+        root.values.launcherFolders = list.map(f =>
+            f.id + "|" + f.name + "|" + f.apps.join(",") + "|"
+            + (f.iconSize || 0) + "|" + (f.cols || 0) + "|" + (f.rows || 0) + "|" + (f.sort || "")
+        ).join(";")
+    }
+    function addLauncherFolder() {
+        const list = launcherFolderList
+        const id = "lf" + Date.now()
+        list.push({ id: id, name: "New Folder", apps: [] })
+        writeLauncherFolders(list)
+        return id
+    }
+    function renameLauncherFolder(id, name) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder || !name || name.length === 0) return
+        folder.name = name
+        writeLauncherFolders(list)
+    }
+    function removeLauncherFolder(id) {
+        writeLauncherFolders(launcherFolderList.filter(f => f.id !== id))
+    }
+    function addLauncherFolderApp(id, appId) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder || !appId || appId.length === 0 || folder.apps.includes(appId)) return
+        folder.apps.push(appId)
+        writeLauncherFolders(list)
+    }
+    function removeLauncherFolderApp(id, appId) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder) return
+        folder.apps = folder.apps.filter(a => a !== appId)
+        writeLauncherFolders(list)
+    }
+    // Per-folder grid layout, persisted in the same chunks as "icon|cols|rows|sort".
+    // Empty fields fall back to the launcher's own favourites settings, so a
+    // folder never hardcodes dimensions that could clash with a settings change.
+    function folderLayout(id) {
+        const folder = launcherFolderList.find(f => f.id === id)
+        const v = values
+        const iconSize = folder && folder.iconSize > 0 ? folder.iconSize : (v.launcherIconSize || 64)
+        const cols = folder && folder.cols > 0 ? folder.cols : (v.launcherFavColumns || 8)
+        const rows = folder && folder.rows > 0 ? folder.rows : (v.launcherFavRows || 3)
+        const sort = folder && folder.sort.length > 0 ? folder.sort : (v.launcherFavSort || "custom")
+        return { iconSize: Math.min(128, Math.max(48, iconSize)), cols: Math.min(24, Math.max(4, cols)), rows: Math.min(12, Math.max(1, rows)), sort: sort === "name" ? "name" : "custom" }
+    }
+    function setFolderLayout(id, iconSize, cols, rows, sort) {
+        const list = launcherFolderList
+        const folder = list.find(f => f.id === id)
+        if (!folder) return
+        folder.iconSize = iconSize
+        folder.cols = cols
+        folder.rows = rows
+        folder.sort = sort
+        writeLauncherFolders(list)
+    }
+    // Pinning a custom folder to the dock: one "cfolder:<id>" entry in the
+    // dock's own item list, kept here so the launcher page and the dock use
+    // the same writers.
+    function addDockFolder(id) {
+        const list = String(root.values.dockItems || "").split(",").filter(s => s.length > 0)
+        const key = "cfolder:" + id
+        if (id.length === 0 || list.includes(key)) return
+        list.push(key)
+        root.values.dockItems = list.join(",")
+    }
+    function removeDockFolder(id) {
+        const list = String(root.values.dockItems || "").split(",").filter(s => s.length > 0 && s !== "cfolder:" + id)
+        root.values.dockItems = list.join(",")
+    }
+    function dockListFolder(id) {
+        return String(root.values.dockItems || "").split(",").includes("cfolder:" + id)
+    }
+    // Name overrides are kept as "id|name" pairs, like the icon ones.
+    function setNameOverride(id, name) {
+        const pairs = String(root.values.launcherNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (name && name.length > 0) pairs.push(id + "|" + name)
+        root.values.launcherNames = pairs.join(";")
+    }
+    // Icon overrides are kept as "id|path" pairs, so each favourite can show a
+    // picture of its own without touching the app itself.
+    function setIconOverride(id, path) {
+        const pairs = String(root.values.launcherIcons || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (path && path.length > 0) pairs.push(id + "|" + path)
+        root.values.launcherIcons = pairs.join(";")
+    }
+    // The dock keeps its own overrides, so a picture picked for the dock never
+    // changes what the launcher shows, and the other way round.
+    function setDockIconOverride(id, path) {
+        const pairs = String(root.values.dockIconOverrides || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        if (path && path.length > 0) pairs.push(id + "|" + path)
+        root.values.dockIconOverrides = pairs.join(";")
+    }
+    // A blank name is stored as the pair "id|" on purpose: it is the "no title"
+    // choice, so the dock tile shows no name in its tooltip.
+    function setDockNameOverride(id, name) {
+        const pairs = String(root.values.dockNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        pairs.push(id + "|" + String(name || ""))
+        root.values.dockNames = pairs.join(";")
+    }
+
+    // Forgets the dock name entirely, so the tile goes back to the app's own name.
+    function clearDockNameOverride(id) {
+        const pairs = String(root.values.dockNames || "")
+            .split(";")
+            .filter(pair => pair.length > 0 && pair.slice(0, pair.indexOf("|")) !== id)
+        root.values.dockNames = pairs.join(";")
+    }
+
     FileView {
         path: Quickshell.statePath("settings.json")
         blockLoading: true
         printErrors: false
         onAdapterUpdated: writeAdapter()
+        // The file is read after the shell starts, so the saved Alt+Tab and
+        // overview choices are only known once it has loaded. Apply them then,
+        // or the defaults would be written over the saved ones.
+        onLoaded: root.followStyle()
 
         JsonAdapter {
             id: adapter
@@ -105,6 +341,9 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property bool barNotifications: true  // bar: the bell and how many are waiting
+            property bool barMeters: true         // bar: processor and memory, on the left
+            property bool barNetSpeed: true       // bar: download and upload speed, on the right
             property bool barWifi: true           // bar: status icons on the right, each on its own
             property bool barBluetooth: true
             property bool barSound: true
@@ -113,19 +352,50 @@ Scope {
             property bool quickBluetooth: true
             property bool quickFocus: true
             property bool quickNight: true
+            property string quickStyle: "default"     // quick settings look: "default" or "pixel"
+            property string pixelCardColor: ""        // Pixel style's tiles and cards: "" the plain shade, "wallpaper", or a colour
+            property string pixelHighlight: ""        // Pixel style's lit tiles and bars: "" the accent, or a colour
+            property real pixelCardTransparency: 0.0       // Pixel style's cards, on top of backgroundTransparency; 0 to 1
+            property real pixelHighlightTransparency: 0.0  // Pixel style's highlight; 0 to 1
+            property string quickTiles: ""            // Pixel style tiles in order, comma separated; "" is the starting set
+            property string pixelCustomTiles: "[]"    // your own tiles, as JSON (see customTiles)
+            property bool quickTilesTrimmed: false    // the System Settings tiles were taken off a saved set
+            property bool quickTilesWallpaper: false  // the Wallpaper tile was added to a saved set
+            property bool quickTilesAirplane: false   // Airplane mode was moved off a saved set, to "add tiles"
+            property bool airplaneBluetooth: false    // Bluetooth was on when airplane mode began: turn it back on after
             property bool notificationsAside: true  // quick settings: own column, or underneath
             property bool focus: false
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
+            property real topScale: 1.0
+            // The Font card: the text on the notch, island and bar.
+            property bool topFontCustom: false
+            property string topFontFamily: ""
+            property int topFontWeight: -1            // -1: each keeps its own
+            property bool topFontItalic: false
+            property bool topFontUnderline: false
+            property bool topFontStrike: false
+            property string topFontCaps: ""           // "", "upper", "small"
+            property real topFontSize: 1.0            // 0.7 to 1.5
+            property real topFontSpacing: 0.0         // -1 to 3 px               // size of the notch, island or bar and all in it; 0.8 to 1.6
             property real backgroundTransparency: 0.0 // 0 = opaque, 1 = no background
             property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
+            property string cardColor: ""             // cards: "" = a shade lighter than the background, a hex colour, or "wallpaper"
+            property real cardTransparency: 0.0       // cards only, on top of backgroundTransparency; 0 to 1
+            property string fileManager: ""           // command that opens folders: "" = the system's default file manager
+            property string micChipColor: ""          // the bar's "mic on" chip: "" = a shade lighter than the background, a hex colour, or "wallpaper"
+            property real micChipTransparency: 0.0    // the mic chip only, on top of backgroundTransparency; 0 to 1
             property bool corners: true
+            property bool cornersTopOnly: false   // round the top corners only, none at the bottom
+            property bool minimizeBottom: false   // minimized windows shrink to the bottom centre (Eidos KWin effect)
+            property bool minimizeTop: false      // ... or to the top centre; both off leaves KDE's own animation
             property bool modernSettings: false   // settings open out of the notch, not in a window
+            property bool pixelSettings: false    // settings open inside Pixel quick settings, as tiles
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
             property bool reserveSpace: true
-            property bool autohide: true          // notch and island hide when idle; the bar never does
+            property bool autohide: false         // off by default: the notch and island stay put unless asked
             property string altTab: "cards"       // "cards", "drop" or "kde"
             property string overview: "eidos"     // "eidos" or "kde"
             property string lockScreen: "classic"   // "classic" or "island"
@@ -156,6 +426,64 @@ Scope {
             property bool monitorAtBottom: false  // app menu only; off = down the side
             property string sound: "notification"   // file name in sounds/
             property string pinnedApps: ""   // up to eight slots, desktop ids split by commas
+            property string launcherStyle: "eidos"   // "eidos" or "modern"
+            property int launcherIconSize: 64     // modern: icon size in pixels
+            property int launcherAllIconSize: 64   // modern: icon size on the all apps page, in pixels
+            property int launcherFavColumns: 8    // modern: favourites page width, in columns
+            property int launcherFavRows: 3       // modern: favourites page height, in rows
+            property int launcherAllColumns: 8    // modern: all apps page width, in columns
+            property int launcherAllRows: 4       // modern: all apps page height, in rows
+            property string launcherPlacement: "mouse"   // "mouse", "center", "left", "right"
+            property string launcherFrom: "dock"   // dock: the dock's app menu opens the Island window; bar: the menu at the top
+            property string launcherIcons: ""   // per-app icon overrides, "id|path" pairs split by semicolons
+            property string launcherNames: ""   // per-app name overrides, "id|name" pairs split by semicolons
+            property string launcherFavSort: "custom"   // "custom" (pin order) or "name" (alphabetical)
+            property string launcherWelcome: ""   // greeting on the favourites page; empty means "Hi, <user>"
+            // --- dock ---
+            property bool dockEnabled: false
+            property string dockVisibility: "hybrid"   // "top", "bottom", "lift" (Hybrid), "hybrid" (Hybrid bounce), "hybrid2" (old name of hybrid) or "auto"
+            property string dockRevealZone: "bottom"   // "bottom", "left", "right" or "edges"
+            property string dockBackground: "notch"    // "notch", "island" or "none"
+            property int dockBackgroundPadding: 0      // extra px around the dock background plate
+            property int dockAppSpacing: 4             // gap between dock icons in pixels
+            property string dockLauncherStyle: "island"   // "island" or "notch"
+            property string dockFolderStyle: "notch"    // "notch" morphs into the plate, "island" floats a popup
+            property int dockIconSize: 48              // icon size in pixels
+            property string dockItems: "launcher,peek" // ordered ids: "app:<desktop id>", "sep", "launcher", "peek"
+            property string dockIconOverrides: ""      // dock-only icon overrides, "id|path" pairs split by semicolons
+            property string dockNames: ""              // dock-only name overrides, "id|name" pairs split by semicolons
+            property string dockFolders: ""            // folders, "name|id,id,id" entries split by semicolons
+            property string launcherFolders: ""        // dock launcher folders, "id|name|id,id" entries split by semicolons
+            property string dockMonitor: ""            // screen name; empty means the primary screen
+            property bool dockMultiScreen: false       // dock on every connected screen instead of one
+            property bool dockAutoSeparator: true      // separator before the open windows, only while there are some
+            property bool dockShowLauncher: true       // the app launcher tile
+            property bool dockShowPeek: true           // the Peek at Desktop tile
+            property bool dockShowOpenWindows: true    // unpinned running-app tiles
+            property bool dockMagnify: true            // icons grow under the pointer
+            property real dockMagnificationScale: 1.34 // peak magnification multiplier (1.0 = off)
+            property int dockFolderIconSize: 48        // folder grid icon size in pixels
+            property int dockFolderColumns: 4          // folder grid width, in columns
+            property int dockFolderRows: 3             // folder grid height, in rows
+            property string dockDotStyle: "dot"        // "dot" or "dash" under a running app
+            property string dockDotColor: ""
+            // V2 running indicator: master switch and icon-to-indicator gap (px).
+            property bool dockIndicatorEnabled: true
+            property int dockIndicatorOffset: 0
+           // hex colour; empty means the theme colour
+            property string dockEngine: "v2"           // dock engine: v1 (original) or v2 (rewrite)
+            property bool dockTitleEnabled: true       // hover title pill above the dock icons
+            property bool dockWindowPreviews: true     // window thumbnails when hovering a dock icon
+            property string dockTitleBgColor: ""       // hex colour; empty means the theme colour
+            property int dockTitleBgTransparency: 0    // 0 solid ... 100 invisible
+            property string dockTitleBorderColor: ""   // hex colour; empty means the theme colour
+            property int dockTitleBorderTransparency: 0
+            property string dockTitleTextColor: ""     // hex colour; empty means the theme colour
+            property int dockTitleTextTransparency: 0
+            property bool dockTitleFollowTheme: true   // pill copies the Look tab background
+            // --- keyboard shortcuts ---
+            property string shortcutOverrides: ""   // "function|accel" pairs split by semicolons
+            property string customShortcuts: ""     // "name|accel|command" entries split by semicolons
         }
     }
 }

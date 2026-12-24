@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chooses what the top left corner opens:  overview.sh eidos|kde [bar|notch|island]
+# Chooses what the top left corner opens:  overview.sh eidos|kde [bar|notch|island] [colour]
 # Only writes and tells KWin when something is really different.
 set -euo pipefail
 here="$(dirname "$(realpath "$0")")"
@@ -7,6 +7,7 @@ scripts="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/scripts"
 want="${1:-eidos}"
 top=0
 [ "${2:-bar}" = bar ] && top=32
+bg="${3:-#000000}"
 changed='' corner=''
 
 get() { kreadconfig6 --file kwinrc --group "$1" --key "$2"; }
@@ -17,7 +18,7 @@ kwin() { qdbus6 org.kde.KWin "$@" > /dev/null; }
 # KWin keeps a loaded script's code until logout, so each version gets its own name.
 id=
 if [ "$want" = eidos ]; then
-    new="$(sed "s|0 /\*TOP\*/|$top|" "$here/overview/main.qml")"
+    new="$(sed -e "s|0 /\*TOP\*/|$top|" -e "s|\"#000000\" /\*BG\*/|\"$bg\"|" "$here/overview/main.qml")"
     id="eidos-overview-$(printf '%s' "$new" | sha1sum | cut -c1-6)"
     if [ ! -f "$scripts/$id/contents/ui/main.qml" ]; then
         mkdir -p "$scripts/$id/contents/ui"

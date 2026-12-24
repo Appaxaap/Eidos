@@ -8,7 +8,7 @@ Row {
     id: root
     required property var workspaces
     spacing: 6
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     Repeater {
         model: root.workspaces.desktops
         Rectangle {
