@@ -28,6 +28,7 @@ Scope {
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
     readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
     property var screen: null
+    property string ask: ""               // "record" while choosing area or screen, "recordArea" while dragging for it
     property var recorder: null           // Recorder (services/Recorder.qml)
     signal shutter()          // a picture has been taken
 
@@ -59,6 +60,7 @@ Scope {
         selection = Qt.rect(0, 0, 0, 0)
         blurring = false
         blurs = []
+        ask = ""
         mode = "area"
         const old = [screenShot, windowShot].filter(path => path !== "")
         if (old.length) Quickshell.execDetached(["rm", "-f"].concat(old))
@@ -67,16 +69,19 @@ Scope {
     // The overlay hides first, and needs a moment to leave the screen.
     function capture(what) {
         taking = what
+        ask = ""
         blurring = false
         blurs = []
         step = "capturing"
         wait.restart()
     }
     function chooseScreen() {
+        ask = ""
         mode = "screen"
         selection = Qt.rect(0, 0, overlay.item.width, overlay.item.height)
     }
     function chooseArea() {
+        ask = ""
         mode = "area"
         selection = Qt.rect(0, 0, 0, 0)
     }
@@ -93,7 +98,7 @@ Scope {
         const scr = screen
         const ratio = scr.devicePixelRatio || 1
         const sel = selection
-        const area = mode === "area" && picked
+        const area = ask === "recordArea" && picked
             ? Qt.rect((scr.x + sel.x) * ratio, (scr.y + sel.y) * ratio, sel.width * ratio, sel.height * ratio) : null
         close()
         recordStart.screenName = scr.name
@@ -370,7 +375,11 @@ Scope {
                     else root.selection = Qt.rect(Math.round(Math.min(start.x, x)), Math.round(Math.min(start.y, y)),
                         Math.round(Math.abs(x - start.x)), Math.round(Math.abs(y - start.y)))
                 }
-                onReleased: { moving = false; if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0) }
+                onReleased: {
+                    moving = false
+                    if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0)
+                    else if (root.ask === "recordArea") root.record()
+                }
             }
 
             Rectangle {
@@ -447,7 +456,7 @@ Scope {
             Rectangle {
                 id: modes
                 property string hint: ""
-                visible: !drag.pressed
+                visible: !drag.pressed && root.ask === ""
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: 14
                 width: modeRow.width + 12; height: 52; radius: 26
@@ -462,22 +471,40 @@ Scope {
                             { name: "area", code: "crop", hint: "Drag an area", run: () => root.chooseArea() },
                             { name: "window", code: "window", hint: "Active window", run: () => root.capture("window") },
                             { name: "screen", code: "monitor", hint: "Whole screen", run: () => root.chooseScreen() },
-                            { name: "record", code: "record", hint: "Record the screen, or the area you dragged", run: () => root.record() },
+                            { name: "record", code: "record", hint: "Record the screen", run: () => { root.chooseArea(); root.ask = "record" } },
                             { name: "timer", code: "timer", hint: "Take it in 5 seconds", run: () => root.startTimer() }
                         ]
                         IconButton {
                             required property var modelData
                             implicitWidth: 40; implicitHeight: 40
                             code: modelData.code
-                            active: root.mode === modelData.name
+                            active: root.ask === "" && root.mode === modelData.name
                             onHoveredChanged: modes.hint = hovered ? modelData.hint : ""
                             onClicked: modelData.run()
                         }
                     }
                 }
             }
+            // Recording: a drag or the whole screen?
             Rectangle {
-                visible: modes.visible && (modes.hint !== "" || !root.picked || root.blurring)
+                id: askBar
+                visible: root.ask === "record"
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: 14
+                width: askRow.width + 12; height: 52; radius: 26
+                color: theme.colors.notch
+                MouseArea { anchors.fill: parent }
+                Row {
+                    id: askRow
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Action { code: "crop"; label: "Drag an area"; primary: true; onClicked: root.ask = "recordArea" }
+                    Action { code: "monitor"; label: "Whole screen"; onClicked: { root.chooseScreen(); root.ask = "record"; root.record() } }
+                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
+                }
+            }
+            Rectangle {
+                visible: !drag.pressed && (askBar.visible || root.ask === "recordArea" || (modes.visible && (modes.hint !== "" || !root.picked || root.blurring)))
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: modes.y + modes.height + 8
                 width: hintText.width + 24; height: 28; radius: 14
@@ -485,7 +512,9 @@ Scope {
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
-                    text: modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
+                    text: root.ask === "record" ? "Record an area or the whole screen  ·  Esc to cancel"
+                        : root.ask === "recordArea" ? "Drag the area to record  ·  Esc to cancel"
+                        : modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
                         : "Drag to choose an area  ·  Esc to cancel")
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.caption
@@ -495,7 +524,7 @@ Scope {
             // What to do with it: right under the selection, or inside it when
             // there is no room below.
             Rectangle {
-                visible: root.picked && !drag.pressed && !paint.pressed
+                visible: root.picked && root.ask === "" && !drag.pressed && !paint.pressed
                 x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
                 y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
                     : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
