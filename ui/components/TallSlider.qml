@@ -12,7 +12,7 @@ Rectangle {
     signal moved(real value)
     signal iconClicked()
     signal opened()
-    Theme { id: theme }
+    Theme { id: theme; host: tall }
     // The fill never gets shorter than this, so the icon always sits on it.
     readonly property int foot: 66
     // Text and icons on the fill, which is dark on a light background.
