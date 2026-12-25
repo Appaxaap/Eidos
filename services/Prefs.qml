@@ -12,7 +12,7 @@ Scope {
     Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
-    readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "power",
+    readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
         "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
     // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
     readonly property var customTiles: {
@@ -25,8 +25,8 @@ Scope {
     // The calendar panel is wider with the agenda beside the month.
     readonly property bool agenda: calendarLinked && values.calendarAgenda
     // Which of the meters to show, by name.
-    readonly property var shownMeters: ({ cpu: values.monitorCpu, ram: values.monitorRam, disk: values.monitorDisk, net: values.monitorNetwork })
-    readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
+    readonly property var shownMeters: ({ cpu: values.monitorCpu, gpu: values.monitorGpu, ram: values.monitorRam, disk: values.monitorDisk, net: values.monitorNetwork })
+    readonly property bool anyMeter: values.monitorCpu || values.monitorGpu || values.monitorUptime || values.monitorRam || values.monitorDisk || values.monitorNetwork
     // While the bar shows the meters, the panels leave them out.
     readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
     // The colour the bar is drawn in, handed to the KWin scripts that draw
@@ -459,8 +459,6 @@ Scope {
             property bool notifications: true
             property bool notificationSound: true
             property bool barNotifications: true  // bar: the bell and how many are waiting
-            property bool barMeters: true         // bar: processor and memory, on the left
-            property bool barNetSpeed: true       // bar: download and upload speed, on the right
             property bool barWifi: true           // bar: status icons on the right, each on its own
             property bool barBluetooth: true
             property bool barSound: true
@@ -478,6 +476,7 @@ Scope {
             property string pixelCustomTiles: "[]"    // your own tiles, as JSON (see customTiles)
             property string lastBackup: ""            // when Settings > Backup last made one (ISO time)
             property bool quickTilesTrimmed: false    // the System Settings tiles were taken off a saved set
+            property bool quickTilesUsage: false      // PC usage and Running apps were added to a saved set
             property bool quickTilesWallpaper: false  // the Wallpaper tile was added to a saved set
             property bool quickTilesAirplane: false   // Airplane mode was moved off a saved set, to "add tiles"
             property bool airplaneBluetooth: false    // Bluetooth was on when airplane mode began: turn it back on after
@@ -526,6 +525,13 @@ Scope {
             property bool consoleMiddleClick: true   // a middle click on the bar or notch opens and hides it
             property bool consoleKeepOpen: false     // pinned: stays when another window is clicked
             property bool consoleIcon: true          // an icon while one is running
+            property string usageIn: "panel"         // PC usage opens as a "panel" of its own or in "quick" settings (Pixel style)
+            property string tasksIn: "panel"         // Running apps, the same
+            property string usageFrom: "mouse"       // bar: the PC usage panel, the same
+            property string tasksFrom: "mouse"       // bar: the Running apps panel, the same
+            property string tasksSort: "memory"      // "name", "cpu" or "memory"
+            property bool tasksConfirm: true         // ask before quitting an app
+            property bool tasksServices: true        // say what runs in the background
             property string quickFrom: "mouse"       // bar: quick settings open at the "mouse", "left", "middle" or "right"
             property string consoleFrom: "middle"   // bar: opens at the "mouse", "left", "middle" or "right"
             property string consoleIconSide: "middle"   // left, middle (beside the clock) or right
@@ -555,6 +561,32 @@ Scope {
             property bool monitorRam: true
             property bool monitorDisk: true
             property bool monitorNetwork: true    // download and upload speed beside the meters
+            // What each of them says on the bar.
+            property bool monitorCpuUse: true
+            property bool monitorCpuTemp: true
+            property bool monitorCpuSpeed: false
+            property bool monitorGpu: false       // the graphics card
+            property bool monitorGpuUse: true
+            property bool monitorGpuTemp: true
+            property bool monitorGpuMemory: false
+            property bool monitorGpuPower: false
+            property bool monitorGpuFan: false
+            property bool monitorGpuSpeed: false
+            property bool monitorRamUse: true
+            property bool monitorRamSize: false
+            property bool monitorRamTemp: false
+            property bool monitorRamSwap: false
+            property bool monitorDiskFree: true
+            property bool monitorDiskUse: false
+            property bool monitorDiskTemp: false
+            property bool monitorDiskSpeed: false
+            property bool monitorNetDown: true
+            property bool monitorNetUp: true
+            property bool monitorUptime: false
+            property string monitorLabels: "words"   // "words", "icons" or "none"
+            property bool monitorFahrenheit: false
+            property bool monitorWarn: true          // red when too hot or nearly full
+            property string monitorEvery: "2"        // seconds between readings
             property bool monitorBar: true
             property bool monitorControls: true
             property bool monitorLauncher: true

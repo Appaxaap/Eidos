@@ -179,7 +179,20 @@ Item {
         prefs.values.quickTilesTrimmed = true
     }
     // The wallpaper button became a tile: put it on a saved set, once.
+    // Once: PC usage and Running apps join a set saved before they existed, at
+    // the end of its first page, moving what was there along.
+    function addUsageTiles() {
+        if (prefs.values.quickTilesUsage) return
+        const raw = String(prefs.values.quickTiles || "")
+        if (raw !== "" && raw !== "-") {
+            const kept = raw.split(",").filter(id => id !== "usage" && id !== "tasks")
+            kept.splice(7, 0, "usage", "tasks")
+            prefs.values.quickTiles = kept.join(",")
+        }
+        prefs.values.quickTilesUsage = true
+    }
     function addWallpaperTile() {
+        addUsageTiles()
         if (prefs.values.quickTilesWallpaper) return
         const raw = String(prefs.values.quickTiles || "")
         if (raw !== "" && raw !== "-" && !raw.split(",").includes("wallpaper")) prefs.values.quickTiles = raw + ",wallpaper"
@@ -257,6 +270,9 @@ Item {
             const busy = !!(k && k.busy)
             return { icon: "timer", title: "Timer", on: busy, arrow: true, sub: busy ? "Running" : "Timer and stopwatch" }
         }
+        case "tasks": return { icon: "dashboard", title: "Running apps", sub: "See and close" }
+        case "usage": return { icon: "monitoring", title: "PC usage", sub: root.stats && root.stats.memoryTotal > 0
+            ? "CPU " + Math.round(root.stats.cpu * 100) + "%  RAM " + Math.round(root.stats.memoryUsed / root.stats.memoryTotal * 100) + "%" : "" }
         case "lock": return { icon: "lock", title: "Lock screen" }
         case "emoji": return { icon: "mood", title: "Emoji" }
         case "wallpaper": return { icon: "wallpaper", title: "Wallpaper", arrow: true }
@@ -284,6 +300,7 @@ Item {
         case "timer": if (root.keeper) root.detail = "timer"; else root.pageRequested("timer"); return
         case "wallpaper": root.detail = "wallpaper"; return
         case "screenshot": case "clipboard": case "emoji": root.pageRequested(id); return
+        case "usage": case "tasks": root.detail = id; return   // open in here too
         case "calculator": root.detail = "calculator"; return   // opens in here, like the timer
         case "phone": Launch.run(["kdeconnect-app"]); root.dismissed(); return
         case "lock": root.dismissed(); Quickshell.execDetached(["loginctl", "lock-session"]); return
@@ -930,6 +947,7 @@ Item {
                 radius: Math.min(20, height / 2)
                 color: root.card
                 onUsed: root.dismissed()
+                onDoubleClicked: root.detail = "tasks"
             }
             Row {
                 id: buttons
@@ -967,7 +985,7 @@ Item {
         opacity: Math.max(0, root.reveal * 2 - 1)
         x: 32 * (1 - root.reveal)
         sourceComponent: root.loaded === "wifi" ? wifiList : root.loaded === "bluetooth" ? bluetoothList
-            : root.loaded === "sound" ? soundList : root.loaded === "settings" ? settingsPanel : root.loaded === "timer" ? timerPanel : root.loaded === "calculator" ? calculatorPanel : root.loaded === "wallpaper" ? wallpaperPanel : root.loaded === "mic" ? micList : root.loaded === "battery" ? batteryInfo : null
+            : root.loaded === "sound" ? soundList : root.loaded === "settings" ? settingsPanel : root.loaded === "timer" ? timerPanel : root.loaded === "calculator" ? calculatorPanel : root.loaded === "usage" ? usagePanel : root.loaded === "tasks" ? tasksPanel : root.loaded === "wallpaper" ? wallpaperPanel : root.loaded === "mic" ? micList : root.loaded === "battery" ? batteryInfo : null
     }
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
     // The tiles page's own height (volume, tiles, dots, weather, tray), kept while editing.
@@ -1000,6 +1018,8 @@ Item {
             Component.onCompleted: calc.forceActiveFocus()
         }
     }
+    Component { id: usagePanel; UsageView { stats: root.stats; prefs: root.prefs; backable: true; fill: main.implicitHeight; onBack: root.detail = ""; onPageRequested: page => root.detail = page; onDismissed: root.dismissed() } }
+    Component { id: tasksPanel; TasksView { prefs: root.prefs; backable: true; fill: main.implicitHeight; onBack: root.detail = ""; onPageRequested: page => root.detail = page; onDismissed: root.dismissed() } }
     Component {
         id: wallpaperPanel
         WallpaperView { prefs: root.prefs; backable: true; onBack: root.detail = ""; onDismissed: root.dismissed() }

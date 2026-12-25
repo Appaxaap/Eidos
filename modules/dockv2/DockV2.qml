@@ -41,7 +41,7 @@ Scope {
     readonly property var toplevels: dockModel.toplevels
     Monitors { id: monitors; prefs: root.prefs }
     DockModel { id: dockModel; prefs: root.prefs }
-    SystemStats { id: sysStats }
+    SystemStats { id: sysStats; prefs: root.prefs }
     Theme { id: theme }
 
     // ---- state ---------------------------------------------------------

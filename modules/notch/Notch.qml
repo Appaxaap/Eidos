@@ -54,6 +54,7 @@ Scope {
     // Peek at desktop on the dock closes whatever is open up here too.
     Connections {
         target: MenuBus
+        function onPanelAsked(page) { Qt.callLater(root.show, page) }
         function onDismissAll() { if (root.view !== "idle") root.show("idle") }
         function onDockPressed() { if (root.view !== "idle" && !root.consolePinned) root.show("idle") }
     }
@@ -106,11 +107,31 @@ Scope {
             "sh", Quickshell.shellPath("scripts/restore-focus.js")])
     }
     Timer { id: launcherHold; interval: theme.animation.morph + 60; onTriggered: root.launcherPlaced = false }
+    readonly property PixelControlsView pixelPage: controlsPage.item as PixelControlsView
+    // PC usage and Running apps can live in quick settings instead of a panel of
+    // their own. Gives the page to open, or "" when it was dealt with here.
+    // again: asking for the one that is open closes it.
+    function redirected(page, again) {
+        const place = ({ usage: prefs.values.usageIn, tasks: prefs.values.tasksIn })[page]
+        if (place !== "quick" || !pixelControls) return page
+        if (view === "controls" && !hopping && pixelPage) {
+            if (again && pixelPage.detail === page) return "idle"
+            pixelPage.detail = page
+            return ""
+        }
+        pendingDetail = page
+        return "controls"
+    }
     // Going from quick settings or the app menu straight to another panel:
     // the open one fades out where it is first, and the new one then grows
     // out of the pill, instead of the two showing through each other while
     // the frame slides across.
     function show(next) {
+        // Asked for something else: forget the page quick settings was to open on.
+        // Not in showNow: a swap closes the old panel through there first.
+        if (next !== "controls") pendingDetail = ""
+        next = redirected(next, false)
+        if (next === "") return
         // The console's text goes first, then the notch closes behind it.
         if (view === "console" && next === "idle") {
             pendingSwap = ""; swapWait.stop()
@@ -159,9 +180,9 @@ Scope {
         if (next === "idle" && view !== "idle") { giveBack.restart(); closedFrom = view }
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
-        // Quick settings have a place of their own on the bar, however they are opened.
-        if (next === "controls" && barred && !away && prefs.values.quickFrom !== "mouse")
-            anchorX = prefs.values.quickFrom === "left" ? 0 : prefs.values.quickFrom === "right" ? roomX : -1
+        // Some panels have a place of their own on the bar, however they are opened.
+        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom })[next]
+        if (from && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
@@ -204,6 +225,9 @@ Scope {
     readonly property int idleWidth: Math.round(theme.notch.idleWidth * topScale)
     readonly property real idleContentWidth: idleView.implicitWidth
     function fromBar(page, x) {
+        page = redirected(page, true)
+        if (page === "") return
+        if (page === "idle") { show(page); return }
         panelScreen = null
         const at = x
         // Waiting to switch: the latest click is the one that counts, and a
@@ -348,7 +372,7 @@ Scope {
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
             prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
-            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage }
+            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage }
         for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
         return false
     }
@@ -384,6 +408,9 @@ Scope {
     }
     Connections { target: controlsPage; function onItemChanged() { root.openPendingDetail() } }
     function toggle(next) {
+        next = redirected(next, true)
+        if (next === "") return
+        if (next === "idle") { show(next); return }
         if (next === "settings" && prefs.values.modernSettings) next = "prefspanel"
         else if (next === "settings") { show(next); return }
         if (view !== next) { anchorX = -1; panelScreen = null }   // keyboard shortcuts open in the middle, on the main monitor
@@ -472,9 +499,12 @@ Scope {
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
         id: systemStats
+        prefs: root.prefsService
         active: root.prefs.values.monitor && root.prefs.anyMeter && (root.mode === "controls" && root.prefs.values.monitorControls
                                          || root.mode === "launcher" && root.prefs.values.monitorLauncher
-            || root.barred && root.prefs.values.monitorBar)
+            || root.barred && root.prefs.values.monitorBar) || detail
+        // The usage panel is open, on its own or in quick settings.
+        detail: root.mode === "usage" || (root.mode === "controls" && root.pixelControls && !!root.pixelPage && root.pixelPage.detail === "usage")
     }
     Updates { id: updates }
     Weather { id: weatherData; prefs: root.prefsService }
@@ -574,7 +604,7 @@ Scope {
         onTriggered: {
             // Hold the panel open while a screenshot is being taken.
             if (root.shooting) { restart(); return }
-            const barPanel = root.barred && (root.view === "launcher"
+            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage"
                 || (root.view === "controls" && root.pixelControls))
             if (!root.onSource && !barPanel && root.view !== "console" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
@@ -651,6 +681,8 @@ Scope {
         function wallpaper(): void { root.toggle("wallpaper") }
         function timer(): void { root.toggle("timer") }
         function calculator(): void { root.toggle("calculator") }
+        function usage(): void { root.toggle("usage") }
+        function tasks(): void { root.toggle("tasks") }
         function terminal(): void { root.toggleConsole() }
     function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
@@ -1020,6 +1052,8 @@ Scope {
                 : root.mode === "wallpaper" ? wallpaperPage.item
                 : root.mode === "timer" ? timerPage.item
                 : root.mode === "calculator" ? calculatorPage.item
+                : root.mode === "usage" ? usagePage.item
+                : root.mode === "tasks" ? tasksPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "prefspanel" ? prefsPage.item
@@ -1028,7 +1062,7 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, usage: 560, tasks: 560, controls: root.controlsWidth,
                 console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: root.mode === "console" ? root.consoleH + root.consoleKick : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
@@ -1330,6 +1364,33 @@ Scope {
                     cache: false
                     sourceComponent: WallpaperView {
                         prefs: root.prefsService
+                        onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: usagePage
+                    width: 560 - theme.spacing.lg * 2
+                    open: root.mode === "usage"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: UsageView {
+                        prefs: root.prefsService
+                        stats: root.statsService
+                        open: root.mode === "usage"
+                        onPageRequested: page => root.show(page)
+                        onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: tasksPage
+                    width: 560 - theme.spacing.lg * 2
+                    open: root.mode === "tasks"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: TasksView {
+                        prefs: root.prefsService
+                        open: root.mode === "tasks"
+                        onPageRequested: page => root.show(page)
                         onDismissed: root.show("idle")
                     }
                 }

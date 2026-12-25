@@ -45,6 +45,7 @@ Scope {
             'k unloadScript eidos-window; k loadScript "$f" eidos-window && k start',
             "sh", list.map(id => '"' + id + '"').join(","), action])
     }
+    function closeWindows(ids) { actMany(ids, "w.closeWindow();") }
     function minimizeWindows(ids) { actMany(ids, "w.minimized = true;") }
     function restoreWindows(ids) { actMany(ids, "w.minimized = false;") }
 

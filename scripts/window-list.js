@@ -15,6 +15,7 @@ function send() {
             id: String(w.internalId),
             appId: appOf(w),
             title: String(w.caption),
+            pid: w.pid,
             active: w === workspace.activeWindow,
             minimized: !!w.minimized,
             // Desktop membership, so the dock can ignore windows that live

@@ -98,22 +98,29 @@ Item {
 
     // After the workspaces when spread out, otherwise just left of the middle.
     BarMeters {
+        id: readings
+        onOpened: page => root.open(page, readings)
         zoom: root.zoom
-        visible: root.prefs.values.monitor && root.prefs.values.barMeters && (root.prefs.values.monitorCpu || root.prefs.values.monitorRam || root.prefs.values.monitorDisk) && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        visible: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !empty
         anchors.verticalCenter: parent.verticalCenter
         x: root.spread ? leftSide.x + leftSide.width - (dots.visible || root.consoleSide === "left" ? 0 : root.appPad) + root.gap - pad : middle.x - width - theme.spacing.md
         stats: root.stats
-        shown: ({ cpu: root.prefs.shownMeters.cpu, ram: root.prefs.shownMeters.ram, disk: root.prefs.shownMeters.disk, net: false })
+        prefs: root.prefs
+        // Never into the middle.
+        room: root.spread ? middleRow.x - root.gap - x : middle.x
     }
 
     // The network speed sits on the right, before the status icons when spread out, otherwise just right of the middle.
     BarMeters {
+        id: traffic
+        onOpened: page => root.open(page, traffic)
         zoom: root.zoom
-        visible: root.prefs.values.monitor && root.prefs.values.barNetSpeed && root.prefs.values.monitorNetwork && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
+        visible: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !empty
         anchors.verticalCenter: parent.verticalCenter
         x: root.spread ? rightSide.x - root.gap + pad - width : middle.x + middle.width + theme.spacing.md
         stats: root.stats
-        shown: ({ cpu: false, ram: false, disk: false, net: true })
+        prefs: root.prefs
+        network: true
     }
 
     Row {

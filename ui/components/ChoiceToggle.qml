@@ -12,7 +12,10 @@ Rectangle {
     readonly property int at: Math.max(0, choices.findIndex(c => c[0] === value))
     readonly property real slot: (width - 6) / Math.max(1, choices.length)
     Theme { id: theme; host: root }
-    implicitWidth: choices.length * 58 + 6
+    // Every place is as wide as the longest name needs.
+    property real widest: 0
+    onChoicesChanged: widest = 0
+    implicitWidth: choices.length * Math.max(58, Math.ceil(widest) + 12) + 6
     implicitHeight: 30
     radius: height / 2
     color: theme.colors.notchHover
@@ -32,6 +35,8 @@ Rectangle {
             x: 3 + index * root.slot
             width: root.slot; height: root.height
             StyledText {
+                onImplicitWidthChanged: root.widest = Math.max(root.widest, implicitWidth)
+                Component.onCompleted: root.widest = Math.max(root.widest, implicitWidth)
                 anchors.centerIn: parent
                 text: part.modelData[1]
                 color: root.at === part.index ? theme.colors.background : theme.colors.primaryText

@@ -23,6 +23,7 @@ sort sort_by_alpha drag_indicator photo_size_select_large swap_horiz swap_vert f
 drive_file_rename_outline text_fields expand_more airplanemode_active coffee calculate
 accessibility_new storage bolt print account_circle palette animation star workspaces login shield wallet
 history feedback language spellcheck calendar_month contrast info group play_circle dashboard keyboard_command_key
+terminal thermostat speed fan graphics ram hard_drive label update warning
 """.split()
 
 # Eidos names that are drawn by a different Material icon (the horizontal battery, for one).
@@ -30,7 +31,7 @@ OTHER = dict(pair.split("=") for pair in """
 battery_full=battery-android-full battery_charging=battery-android-bolt-rounded
 smartphone=phone-android copy=content-copy record=videocam switch_user=switch-account
 snowflake=ac-unit balanced=tune turbo=rocket-launch window=web-asset monitor=desktop-windows
-directions_car=directions-bus airplanemode_active=flight
+directions_car=directions-bus airplanemode_active=flight fan=mode-fan graphics=developer-board ram=memory-alt
 """.split())
 
 

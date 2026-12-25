@@ -31,6 +31,7 @@ Scope {
     Monitors { id: monitors; prefs: root.prefs }
     SystemStats {
         id: systemStats
+        prefs: root.prefs
         active: root.open && root.prefs.values.monitor && root.prefs.anyMeter
             && root.prefs.values.monitorLauncher && !root.prefs.monitorOnBar
     }

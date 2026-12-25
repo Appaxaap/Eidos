@@ -8,6 +8,8 @@ import Quickshell
 Singleton {
     signal claimed(var owner)
     signal dismissAll()
+    // Something asks for one of the top panels, by name.
+    signal panelAsked(string page)
     // A dock icon was clicked: panels opened from the top bar close.
     signal dockPressed()
     // Where the dock sits, so the top bar's click-outside cover leaves a hole

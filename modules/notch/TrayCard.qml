@@ -17,6 +17,7 @@ Rectangle {
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
     property var opener: null   // the deepest level, the one on screen
     signal used()
+    signal doubleClicked()      // on the empty part, not on an icon or a menu
     Theme { id: theme; host: root }
     visible: items.length > 0
     implicitHeight: column.implicitHeight + theme.spacing.xs * 2
@@ -45,6 +46,7 @@ Rectangle {
         onObjectRemoved: root.opener = levels.count ? levels.objectAt(levels.count - 1) : null
     }
 
+    MouseArea { anchors.fill: parent; enabled: !root.menuOpen; onDoubleClicked: root.doubleClicked() }
     Column {
         id: column
         x: theme.spacing.xs

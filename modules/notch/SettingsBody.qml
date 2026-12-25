@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Io
 import "../../ui"
 import "../../ui/components"
@@ -25,7 +26,8 @@ Item {
         switch (title) {
         case "Look": return prefs.style.charAt(0).toUpperCase() + prefs.style.slice(1)
         case "Show or hide": return [v.clock, v.media, v.workspaces, v.notifications].filter(x => x).length + " of 4 shown"
-        case "PC usage": return v.monitor ? "On" : "Off"
+        case "PC usage": return !v.monitor ? "Off" : [v.monitorCpu, v.monitorGpu, v.monitorRam, v.monitorDisk, v.monitorNetwork, v.monitorUptime].filter(x => x).length + " of 6 shown"
+        case "Running apps": return v.tasksSort === "name" ? "Sorted by name" : v.tasksSort === "cpu" ? "Busiest first" : "Biggest first"
         case "Launcher": return v.launcherStyle === "modern" ? "Modern" : "Eidos"
         case "Quick settings": return v.quickStyle === "pixel" ? "Pixel style" : "Default"
         case "Console": return !v.consoleEnabled ? "Off" : v.consoleKeepOpen ? "Pinned" : "On"
@@ -149,6 +151,7 @@ Item {
     }
 
     // needs: switches that must be on. style: only shown for that style.
+    // pixel: only for Pixel quick settings. unlessIn: hidden while that setting puts it in quick settings.
     // offBar: hidden while the bar already shows the meters.
     readonly property var pages: [
         { title: "Look", icon: "brightness_6", about: "Choose how the top of your screen looks.", options: [
@@ -176,22 +179,54 @@ Item {
             { key: "privacyDots", icon: "visibility", label: "Camera and screen sharing dots", hint: "Shows which app is using them" },
             { key: "notifications", icon: "notifications", label: "Notifications", hint: "How many are waiting, and the list of them" },
             { key: "notificationsAside", icon: "notifications", label: "Notifications beside quick settings", hint: "Off puts them under the buttons", needs: ["notifications"] },
-            // On the bar itself.
-            { key: "barMeters", icon: "monitoring", label: "Processor and memory on the bar", hint: "On the left. Which ones show is set in PC usage", style: "bar", needs: ["monitor", "monitorBar"] },
-            { key: "barNetSpeed", icon: "wifi", label: "Network speed on the bar", hint: "Download and upload, on the right", style: "bar", needs: ["monitor", "monitorBar"] },
+            // On the bar itself. (Processor, network and the rest have a page of their own: PC usage.)
             // (Networks, Bluetooth, sound and battery: click them in the bar picture above.)
             { key: "barNotifications", icon: "notifications", label: "Notification bell on the bar", hint: "How many are waiting", style: "bar", needs: ["notifications"] }
             ] },
-        { title: "PC usage", icon: "monitoring", about: "See how busy your processor, memory and disk are, and how fast your network is.", options: [
+        // `under`: a detail of the switch named there, shown on the bar while that one is on.
+        { title: "PC usage", icon: "monitoring", about: "How busy your processor, graphics card, memory, disk and network are. Turn one on to choose what it shows on the bar.", options: [
             { key: "monitor", icon: "monitoring", label: "Show PC usage", hint: "Off hides it everywhere" },
-            { key: "monitorCpu", icon: "monitoring", label: "Processor", hint: "How busy it is, and its temperature", needs: ["monitor"] },
-            { key: "monitorRam", icon: "monitoring", label: "Memory", needs: ["monitor"] },
-            { key: "monitorDisk", icon: "monitoring", label: "Disk space", hint: "How much is free", needs: ["monitor"] },
-            { key: "monitorNetwork", icon: "wifi", label: "Network speed", hint: "Download and upload", needs: ["monitor"] },
             { key: "monitorBar", icon: "monitor", label: "On the top bar", hint: "Always in view, so the menus leave it out", needs: ["monitor"], style: "bar" },
+            { key: "monitorCpu", icon: "memory", label: "Processor", hint: "How busy it is, and its temperature", needs: ["monitor"] },
+            { key: "monitorCpuUse", icon: "monitoring", label: "How busy it is", under: "monitorCpu" },
+            { key: "monitorCpuTemp", icon: "thermostat", label: "Temperature", under: "monitorCpu" },
+            { key: "monitorCpuSpeed", icon: "speed", label: "Clock speed", hint: "The fastest core, in GHz", under: "monitorCpu" },
+            { key: "monitorGpu", icon: "graphics", label: "Graphics card", hint: "NVIDIA or AMD", needs: ["monitor"] },
+            { key: "monitorGpuUse", icon: "monitoring", label: "How busy it is", under: "monitorGpu" },
+            { key: "monitorGpuTemp", icon: "thermostat", label: "Temperature", under: "monitorGpu" },
+            { key: "monitorGpuMemory", icon: "ram", label: "Video memory", hint: "How much is in use", under: "monitorGpu" },
+            { key: "monitorGpuPower", icon: "bolt", label: "Power", hint: "In watts", under: "monitorGpu" },
+            { key: "monitorGpuFan", icon: "fan", label: "Fan speed", hint: "Many cards stop their fans when cool", under: "monitorGpu" },
+            { key: "monitorGpuSpeed", icon: "speed", label: "Clock speed", hint: "In GHz", under: "monitorGpu" },
+            { key: "monitorRam", icon: "ram", label: "Memory", hint: "How full it is", needs: ["monitor"] },
+            { key: "monitorRamUse", icon: "monitoring", label: "How full it is", hint: "In percent", under: "monitorRam" },
+            { key: "monitorRamSize", icon: "ram", label: "Amount in use", hint: "In GB", under: "monitorRam" },
+            { key: "monitorRamTemp", icon: "thermostat", label: "Temperature", hint: "Newer memory only", under: "monitorRam" },
+            { key: "monitorRamSwap", icon: "swap_vert", label: "Swap", hint: "Used when memory runs out", under: "monitorRam" },
+            { key: "monitorDisk", icon: "hard_drive", label: "Disk", hint: "The drive your system is on", needs: ["monitor"] },
+            { key: "monitorDiskFree", icon: "storage", label: "Free space", under: "monitorDisk" },
+            { key: "monitorDiskUse", icon: "monitoring", label: "How full it is", hint: "In percent", under: "monitorDisk" },
+            { key: "monitorDiskTemp", icon: "thermostat", label: "Temperature", under: "monitorDisk" },
+            { key: "monitorDiskSpeed", icon: "swap_vert", label: "Reading and writing", hint: "R and W, how fast right now", under: "monitorDisk" },
+            { key: "monitorNetwork", icon: "wifi", label: "Network speed", hint: "Download and upload", needs: ["monitor"] },
+            { key: "monitorNetDown", icon: "download", label: "Download", under: "monitorNetwork" },
+            { key: "monitorNetUp", icon: "arrow_upward", label: "Upload", under: "monitorNetwork" },
+            { key: "monitorUptime", icon: "schedule", label: "Time since start", hint: "How long the PC has been on", needs: ["monitor"] },
+            { key: "monitorLabels", icon: "label", label: "Names", hint: "Before each group", choices: [["words", "Words"], ["icons", "Icons"], ["none", "None"]], needs: ["monitor"], onBar: true },
+            { key: "usageIn", icon: "dashboard", label: "Opens in", hint: "When you click the readings", choices: [["panel", "Own panel"], ["quick", "Quick settings"]], pixel: true, needs: ["monitor"], onBar: true },
+            { key: "usageFrom", unlessIn: "usageIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["monitor"], onBar: true },
+            { key: "monitorEvery", icon: "update", label: "Update every", hint: "In seconds", choices: [["1", "1"], ["2", "2"], ["5", "5"], ["10", "10"]], needs: ["monitor"] },
+            { key: "monitorFahrenheit", icon: "thermostat", label: "Temperatures in Fahrenheit", needs: ["monitor"] },
+            { key: "monitorWarn", icon: "warning", label: "Turn red as a warning", hint: "When something is too hot or nearly full", needs: ["monitor"] },
             { key: "monitorControls", icon: "settings", label: "In quick settings", hint: "The panel with Wi-Fi and volume", offBar: true, needs: ["monitor"] },
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
+        { title: "Running apps", icon: "dashboard", about: "The apps that are open, how much each one uses, and a way to close them. Open it with Ctrl + Shift + Esc, or by right clicking the PC readings on the bar.", options: [
+            { key: "tasksConfirm", icon: "feedback", label: "Ask before quitting", hint: "Force quit always asks" },
+            { key: "tasksSort", icon: "sort", label: "Sort by", hint: "Clicking a column's name does the same", choices: [["name", "Name"], ["cpu", "CPU"], ["memory", "Memory"]] },
+            { key: "tasksIn", icon: "dashboard", label: "Opens in", hint: "From the shortcut or a right click", choices: [["panel", "Own panel"], ["quick", "Quick settings"]], pixel: true },
+            { key: "tasksFrom", unlessIn: "tasksIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] },
+            { key: "tasksServices", icon: "info", label: "Mention background processes", hint: "How many there are and the memory they use" } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
         { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [] },
         { title: "Console", icon: "terminal", about: "A terminal that opens out of the notch. Clicking elsewhere hides it and what runs in it carries on; its × ends it. Needs the qmltermwidget package.", options: [
@@ -256,6 +291,7 @@ Item {
         ["wallpaper", "Wallpaper", "Meta+Shift+W"],
         ["stopwatch", "Timer and stopwatch", "Meta+Shift+T"],
         ["terminal", "Console", "Meta+Return"],
+        ["tasks", "Running apps", "Ctrl+Shift+Escape"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
         ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
         ["shotArea", "Drag an area", "Meta+Shift+C"],
@@ -647,17 +683,26 @@ Item {
             }
         }
 
-        Flickable {
-            id: scroll
-            flickDeceleration: 650      // a thrown list glides on, then settles
-            maximumFlickVelocity: 12000
-            FastWheel { flickable: scroll }
+        // Cards slide under a rounded edge, as round as they are. An end that is
+        // scrolled all the way is left alone, so nothing resting there is cut.
+        ClippingRectangle {
+            id: view
+            readonly property real above: window.embedded ? Math.max(0, scroll.contentY) : 0
+            readonly property real below: window.embedded ? Math.max(0, scroll.contentHeight - scroll.height - scroll.contentY) : 0
             anchors.left: window.embedded ? parent.left : sidebar.right
             anchors.leftMargin: window.embedded ? 0 : 4
             anchors.right: parent.right
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            clip: true
+            color: "transparent"
+            topLeftRadius: Math.min(20, above / 2); topRightRadius: topLeftRadius
+            bottomLeftRadius: Math.min(20, below / 2); bottomRightRadius: bottomLeftRadius
+        Flickable {
+            id: scroll
+            flickDeceleration: 650      // a thrown list glides on, then settles
+            maximumFlickVelocity: 12000
+            FastWheel { flickable: scroll }
+            anchors.fill: parent
             boundsBehavior: Flickable.StopAtBounds
             contentWidth: width
             contentHeight: content.height + theme.spacing.lg * 2
@@ -1737,6 +1782,10 @@ Item {
                                 width: rows.width
                                 height: optionLine.height
                                 visible: (!modelData.style || window.prefs.style === modelData.style) && !(modelData.offBar && window.prefs.monitorOnBar)
+                                    && !(modelData.onBar && !window.prefs.monitorOnBar)
+                                    && !(modelData.pixel && window.prefs.values.quickStyle !== "pixel")
+                                    && !(modelData.unlessIn && window.prefs.values.quickStyle === "pixel" && window.prefs.values[modelData.unlessIn] === "quick")
+                                    && (!modelData.under || (window.prefs.monitorOnBar && window.prefs.values[modelData.under]))
                                 enabled: (modelData.needs || []).every(key => window.prefs.values[key]) && !(modelData.eidosOnly && window.prefs.values.screenshotTool === "kde")
                                 opacity: enabled ? 1 : 0.4
                                 radius: 16
@@ -1764,6 +1813,9 @@ Item {
                                 }
                                 OptionRow {
                                     id: optionLine
+                                    // A detail sits in from its switch.
+                                    x: option.modelData.under ? 28 : 0
+                                    width: option.width - x
                                     icon: option.modelData.icon || window.current.icon
                                     label: option.modelData.label
                                     hint: option.modelData.hint || ""
@@ -2808,6 +2860,7 @@ Item {
                     }
                 }
             }
+        }
         }
     }
 }
