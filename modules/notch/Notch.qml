@@ -622,8 +622,7 @@ Scope {
     }
     Screenshot {
         id: screenshot
-        recordSound: root.prefs.values.recordSound
-        recordMic: root.prefs.values.recordMic
+        prefs: root.prefsService
         onShutter: if (root.prefs.values.screenshotSound) notifications.playSound(root.prefs.values.shutterSound)
     }
     // A capture is running: an open panel must not close itself while it is

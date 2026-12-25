@@ -28,6 +28,9 @@ Scope {
     readonly property var shownMeters: ({ cpu: values.monitorCpu, gpu: values.monitorGpu, ram: values.monitorRam, disk: values.monitorDisk, net: values.monitorNetwork })
     readonly property bool anyMeter: values.monitorCpu || values.monitorGpu || values.monitorUptime || values.monitorRam || values.monitorDisk || values.monitorNetwork
     // While the bar shows the meters, the panels leave them out.
+    // Where screenshots and recordings go unless another folder is chosen.
+    readonly property string usualScreenshots: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
+    readonly property string usualRecordings: (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Screencasts"
     readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
     // The colour the bar is drawn in, handed to the KWin scripts that draw
     // Alt+Tab and the overview, which cannot read our colours themselves.
@@ -518,8 +521,20 @@ Scope {
             property string lockScreen: "classic"   // "classic" or "island"
             property string screenshotTool: "eidos"   // "eidos" or "kde" (Spectacle)
             property bool screenshotSound: true
-            property bool recordSound: true       // recordings include what the computer plays
-            property bool recordMic: false        // and the microphone
+            property string screenshotFolder: ""     // "" is Pictures/Screenshots
+            // --- marks on a screenshot: the last strengths and colours used ---
+            property real markBlur: 0.5
+            property real markPixels: 0.3
+            property string markHighlight: "#ffe600"
+            property string markCover: "#000000"
+            // --- screen recording ---
+            property string recordFolder: ""         // "" is Videos/Screencasts
+            property string recordSize: "screen"     // "screen", or the height to shrink to: "2160", "1440", "1080", "720"
+            property string recordFps: "30"          // "30", "60" or "120"
+            property string recordQuality: "very_high"   // "medium", "high", "very_high" or "ultra"
+            property bool recordSound: true          // recordings include what the computer plays
+            property bool recordMic: false           // and the microphone
+            property bool recordCursor: true
             // --- the notch console ---
             property bool consoleEnabled: true
             property bool consoleMiddleClick: true   // a middle click on the bar or notch opens and hides it

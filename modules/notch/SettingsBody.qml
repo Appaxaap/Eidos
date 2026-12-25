@@ -37,6 +37,7 @@ Item {
         case "Overview": return v.overview === "kde" ? "KDE's own" : "Eidos"
         case "Lock screen": return prefs.lockScreen === "island" ? "Island" : "Classic"
         case "Screenshots": return v.screenshotTool === "kde" ? "Spectacle" : "Eidos"
+        case "Screen recording": return (v.recordSize === "screen" ? "Full size" : v.recordSize === "2160" ? "4K" : v.recordSize + "p") + ", " + v.recordFps + " fps"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
         case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
@@ -245,10 +246,15 @@ Item {
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
         { title: "Lock screen", icon: "lock", about: "What you see while your screen is locked. A change shows the next time you lock.", options: [] },
-        { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S.", soundKey: "shutterSound", options: [
-            { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true },
-            { key: "recordSound", icon: "graphic_eq", label: "Record computer sound", hint: "Screen recordings include what the computer plays", eidosOnly: true },
-            { key: "recordMic", icon: "mic", label: "Record the microphone", hint: "Screen recordings include your voice", eidosOnly: true } ] },
+        { title: "Screenshots", icon: "crop", about: "What opens when you press Print Screen or Windows + Shift + S. Once you have chosen an area, the buttons under it blur, pixelate, highlight or cover parts of it.", soundKey: "shutterSound", options: [
+            { key: "screenshotSound", icon: "volume_up", label: "Play a sound when you capture", hint: "Click a sound below to choose it", eidosOnly: true } ] },
+        { title: "Screen recording", icon: "record", about: "Videos of your screen. The same shortcut starts and stops one. Needs gpu-screen-recorder, and Eidos as the screenshot tool.", options: [
+            { key: "recordSize", icon: "aspect_ratio", label: "Size", hint: "Never bigger than the screen", eidosOnly: true, choices: [["screen", "Full"], ["2160", "4K"], ["1440", "1440p"], ["1080", "1080p"], ["720", "720p"]] },
+            { key: "recordQuality", icon: "high_quality", label: "Quality", hint: "Higher makes bigger files", eidosOnly: true, choices: [["medium", "Medium"], ["high", "High"], ["very_high", "Higher"], ["ultra", "Best"]] },
+            { key: "recordFps", icon: "speed", label: "Pictures per second", hint: "60 or more for games", eidosOnly: true, choices: [["30", "30"], ["60", "60"], ["120", "120"]] },
+            { key: "recordSound", icon: "volume_up", label: "Computer's sound", hint: "What you hear while recording", eidosOnly: true },
+            { key: "recordMic", icon: "mic", label: "Microphone", hint: "Your voice too", eidosOnly: true },
+            { key: "recordCursor", icon: "mouse", label: "Show the mouse pointer", eidosOnly: true } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
@@ -1316,10 +1322,29 @@ Item {
                     }
                 }
 
+                // Where they are saved.
+                FolderCard {
+                    visible: window.current.title === "Screenshots" && !window.searching
+                    width: parent.width
+                    prefs: window.prefs
+                    key: "screenshotFolder"
+                    usual: window.prefs.usualScreenshots
+                    label: "Screenshots are saved in"
+                }
+                FolderCard {
+                    visible: window.current.title === "Screen recording" && !window.searching
+                    width: parent.width
+                    prefs: window.prefs
+                    key: "recordFolder"
+                    usual: window.prefs.usualRecordings
+                    label: "Recordings are saved in"
+                }
+
                 // The keys that reach each screenshot mode. Click one to change it.
                 Rectangle {
                     id: shotKeys
-                    visible: window.current.title === "Screenshots" && !window.searching
+                    readonly property bool videos: window.current.title === "Screen recording"
+                    visible: (window.current.title === "Screenshots" || videos) && !window.searching
                     width: parent.width
                     height: shotKeyList.height + theme.spacing.md * 2
                     radius: 20
@@ -1338,7 +1363,7 @@ Item {
                             bottomPadding: 4
                         }
                         Repeater {
-                            model: window.shortcutDefaults.filter(r => r[0] === "screenshot" || r[0].indexOf("shot") === 0)
+                            model: window.shortcutDefaults.filter(r => shotKeys.videos ? r[0] === "shotRecord" : r[0] === "screenshot" || (r[0].indexOf("shot") === 0 && r[0] !== "shotRecord"))
                             Item {
                                 required property var modelData
                                 width: parent.width

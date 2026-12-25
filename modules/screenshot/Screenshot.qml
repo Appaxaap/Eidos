@@ -22,14 +22,71 @@ Scope {
     property string taking: "screen"      // what the running capture is for
     property string wanted: "screen"      // what the picker grabs first
     property int count: 0
-    property bool blurring: false         // dragging marks areas to blur
-    property var blurs: []                // those areas, in screen points
     property int serial: 0                // a new name each time, so nothing is cached
     readonly property bool picked: selection.width >= 8 && selection.height >= 8
     readonly property string folder: Quickshell.env("XDG_RUNTIME_DIR") + "/"
-    readonly property string pictures: (Quickshell.env("XDG_PICTURES_DIR") || Quickshell.env("HOME") + "/Pictures") + "/Screenshots"
+    readonly property string pictures: prefs.values.screenshotFolder || prefs.usualScreenshots
+    // The folder as a notification says it: "Pictures › Screenshots".
+    readonly property string picturesName: pictures.replace(Quickshell.env("HOME") + "/", "").split("/").filter(x => x).join(" \u203a ")
     property var screen: null
     signal shutter()          // a picture has been taken
+
+    // ---- marks: blur, pixelate, highlight, cover (see Marks.qml) ----
+    required property var prefs
+    property var marks: []
+    property int chosen: -1               // the one with handles
+    property string tool: ""              // the kind a drag draws
+    readonly property var mark: marks[chosen] ?? null
+    // Earlier and undone states. A list is never changed, only replaced.
+    property var past: []
+    property var future: []
+    readonly property string markKind: mark ? mark.kind : tool
+    readonly property real markAmount: mark ? mark.amount : amountFor(tool)
+    readonly property string markColor: mark ? mark.color : colorFor(tool)
+    // The last strength and colour of each kind are kept for next time.
+    function amountFor(kind) { return kind === "pixelate" ? prefs.values.markPixels : prefs.values.markBlur }
+    function colorFor(kind) { return kind === "cover" ? prefs.values.markCover : prefs.values.markHighlight }
+    function remember() { past = past.concat([marks]).slice(-100); future = [] }
+    function undo() {
+        if (!past.length) return
+        future = future.concat([marks]); marks = past[past.length - 1]; past = past.slice(0, -1); chosen = -1
+    }
+    function redo() {
+        if (!future.length) return
+        past = past.concat([marks]); marks = future[future.length - 1]; future = future.slice(0, -1); chosen = -1
+    }
+    function addMark(x, y) {
+        marks = marks.concat([{ kind: tool, x: Math.round(x), y: Math.round(y), width: 0, height: 0, amount: amountFor(tool), color: colorFor(tool) }])
+        chosen = marks.length - 1
+    }
+    function changeMark(what) {
+        const next = marks.slice()
+        next[chosen] = Object.assign({}, next[chosen], what)
+        marks = next
+    }
+    function removeMark() {
+        if (!mark) return
+        remember()
+        const at = chosen
+        chosen = -1
+        marks = marks.filter((m, i) => i !== at)
+    }
+    function pickTool(kind) {
+        chosen = -1
+        tool = tool === kind ? "" : kind
+    }
+    // begin: the first of a slide, which is undone as one.
+    function setAmount(amount, begin) {
+        const kind = markKind
+        if (mark) { if (begin) remember(); changeMark({ amount: amount }) }
+        if (kind === "pixelate") prefs.values.markPixels = amount; else prefs.values.markBlur = amount
+    }
+    function setColor(color, begin) {
+        const kind = markKind
+        if (mark) { if (begin) remember(); changeMark({ color: color }) }
+        if (kind === "cover") prefs.values.markCover = color; else prefs.values.markHighlight = color
+    }
+    function clearMarks() { marks = []; past = []; future = []; chosen = -1; tool = "" }
 
     Theme { id: theme }
 
@@ -70,9 +127,8 @@ Scope {
         wait.stop()
         step = "off"
         selection = Qt.rect(0, 0, 0, 0)
-        blurring = false
-        blurs = []
         mode = "area"
+        clearMarks()
         const old = [screenShot, windowShot].filter(path => path !== "")
         if (old.length) Quickshell.execDetached(["rm", "-f"].concat(old))
         screenShot = windowShot = ""
@@ -80,16 +136,18 @@ Scope {
     // The overlay hides first, and needs a moment to leave the screen.
     function capture(what) {
         taking = what
-        blurring = false
-        blurs = []
+        clearMarks()
         step = "capturing"
         wait.restart()
     }
     function chooseScreen() {
+        if (mode === "window") clearMarks()
         mode = "screen"
         selection = Qt.rect(0, 0, overlay.item.width, overlay.item.height)
     }
     function chooseArea() {
+        if (mode === "window") clearMarks()
+        tool = ""
         mode = "area"
         selection = Qt.rect(0, 0, 0, 0)
     }
@@ -108,11 +166,6 @@ Scope {
     readonly property string recordSocket: Quickshell.env("XDG_RUNTIME_DIR") + "/eidos-record.sock"
     readonly property string recordUnit: "eidos-record"
     property string recording: ""         // the file being written, "" when idle
-    // What the recording hears, from Settings: the computer's sound, the
-    // microphone, both mixed into one track, or neither.
-    property bool recordSound: true
-    property bool recordMic: false
-    readonly property string recordAudio: [recordSound ? "default_output" : "", recordMic ? "default_input" : ""].filter(a => a !== "").join("|")
     function record() {
         close()
         recState.running = true
@@ -142,16 +195,22 @@ Scope {
         onExited: root.startRecording(recOutputName.text.trim())
     }
     function startRecording(monitor) {
-        const dir = (Quickshell.env("XDG_VIDEOS_DIR") || Quickshell.env("HOME") + "/Videos") + "/Screencasts"
-        Quickshell.execDetached(["mkdir", "-p", dir])
+        const v = prefs.values
+        const dir = v.recordFolder || prefs.usualRecordings
+        const sources = (v.recordSound ? ["default_output"] : []).concat(v.recordMic ? ["default_input"] : [])
+        // A height to shrink to. The width follows: wide screens stay wide.
+        const height = Number(v.recordSize) || 0
+        const shown = Quickshell.screens.find(s => s.name === monitor)
+        const shrink = height > 0 && (!shown || height < shown.height * shown.devicePixelRatio)
         recording = dir + "/Screencast_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".mp4"
         // A failed earlier one would block the name: clear it first.
-        recLaunch.command = ["sh", "-c", 'u="$1"; d="$2"; shift 2; systemctl --user reset-failed "$u" 2>/dev/null; exec systemd-run --user --quiet --collect --unit="$u" --description="$d" -- "$@"',
+        recLaunch.command = ["sh", "-c", 'u="$1"; d="$2"; shift 2; mkdir -p "$(dirname "$d")"; systemctl --user reset-failed "$u" 2>/dev/null; exec systemd-run --user --quiet --collect --unit="$u" --description="$d" -- "$@"',
             "sh", root.recordUnit, recording,
             "gpu-screen-recorder", "-w", monitor !== "" ? monitor : "screen",
-            "-c", "mp4", "-f", "30", "-cursor", "yes"]
-            .concat(root.recordAudio !== "" ? ["-a", root.recordAudio] : [],
-                ["-o", recording, "-ipc", root.recordSocket])
+            "-c", "mp4", "-f", v.recordFps, "-q", v.recordQuality, "-cursor", v.recordCursor ? "yes" : "no",
+            "-o", recording, "-ipc", root.recordSocket]
+            .concat(sources.length ? ["-a", sources.join("|")] : [])
+            .concat(shrink ? ["-s", "7680x" + height] : [])
         recLaunch.running = true
     }
     Process {
@@ -225,7 +284,7 @@ Scope {
         onExited: code => {
             root.discard(quick.path, 10)
             if (code !== 0) root.say("Screenshot not saved", copier.target, "dialog-error")
-            else root.saved("Screenshot copied", "Saved to Pictures \u203a Screenshots", copier.target, copier.target)
+            else root.saved("Screenshot copied", "Saved to " + root.picturesName, copier.target, copier.target)
         }
     }
     function fileName() { return "Screenshot_" + Qt.formatDateTime(new Date(), "yyyyMMdd_HHmmss") + ".png" }
@@ -320,7 +379,7 @@ Scope {
             root.discard(source, 0)
             if (code !== 0) root.say("Screenshot not saved", target, "dialog-error")
             else if (edit) Launch.run(["xdg-open", target])
-            else root.saved("Screenshot saved", "Pictures › Screenshots", target, target)
+            else root.saved("Screenshot saved", root.picturesName, target, target)
         }
     }
     Timer {
@@ -374,7 +433,7 @@ Scope {
                 const path = root.folder + "eidos-shot-" + Date.now() + ".png"
                 // A window is written out again too: its own file goes when this closes.
                 const whole = root.mode === "window"
-                const target = whole ? windowBox : cut
+                const target = whole ? alone : cut
                 target.grabToImage(result => {
                     if (result.saveToFile(path)) done(path)
                     else root.say("Screenshot failed", "Could not write the picture", "dialog-error")
@@ -387,23 +446,19 @@ Scope {
                 width: window.sel.width
                 height: window.sel.height
                 clip: true
-                Image {
+                Item {
                     x: -window.sel.x
                     y: -window.sel.y
                     width: window.width
                     height: window.height
-                    source: frozen.source
-                    cache: false
-                }
-                Repeater {
-                    model: root.mode === "window" ? [] : root.blurs
-                    Blurred {
-                        required property rect modelData
-                        from: frozen
-                        area: modelData
-                        x: area.x - window.sel.x
-                        y: area.y - window.sel.y
+                    Image {
+                        id: copy
+                        anchors.fill: parent
+                        source: frozen.source
+                        cache: false
+                        mipmap: true
                     }
+                    Marks { anchors.fill: parent; picture: copy; marks: root.marks }
                 }
             }
             Image {
@@ -411,17 +466,15 @@ Scope {
                 anchors.fill: parent
                 source: root.screenShot ? "file://" + root.screenShot : ""
                 cache: false
+                mipmap: true   // averages the squares of a pixelated part
             }
-
-            Repeater {
-                model: root.mode === "window" ? [] : root.blurs
-                Blurred {
-                    required property rect modelData
-                    from: frozen
-                    area: modelData
-                    x: area.x
-                    y: area.y
-                }
+            // Only inside the selection, as they will be saved.
+            Item {
+                visible: window.framed
+                x: window.sel.x; y: window.sel.y
+                width: window.sel.width; height: window.sel.height
+                clip: true
+                Marks { x: -window.sel.x; y: -window.sel.y; width: window.width; height: window.height; picture: frozen; marks: root.mode === "window" ? [] : root.marks }
             }
 
             // Everything outside the selection is dimmed.
@@ -434,78 +487,115 @@ Scope {
 
             // The window picture, in the middle at its own size or smaller.
             Item {
-                id: windowBox
+                id: alone
                 visible: root.mode === "window"
-                width: single.sourceSize.width * single.fit
-                height: single.sourceSize.height * single.fit
-                x: Math.round((window.width - width) / 2)
-                y: Math.round((window.height - height) / 2)
-                // Where it lands is known only once the picture and the overlay both have a size.
-                readonly property rect frame: Qt.rect(x, y, Math.round(width), Math.round(height))
-                onFrameChanged: if (root.mode === "window" && single.status === Image.Ready) root.selection = frame
+                x: single.frame.x; y: single.frame.y
+                width: single.width; height: single.height
+                clip: true
                 Image {
                     id: single
-                    anchors.fill: parent
                     source: root.mode === "window" ? "file://" + root.windowShot : ""
                     cache: false
                     readonly property real fit: Math.min(1, (window.width - 160) / Math.max(1, sourceSize.width), (window.height - 220) / Math.max(1, sourceSize.height))
-                    onStatusChanged: if (root.mode === "window" && status === Image.Ready) root.selection = windowBox.frame
+                    width: sourceSize.width * fit
+                    height: sourceSize.height * fit
+                    mipmap: true
+                    // Where it lands is known only once the picture and the overlay both have a size.
+                    readonly property rect frame: Qt.rect(Math.round((window.width - width) / 2), Math.round((window.height - height) / 2), Math.round(width), Math.round(height))
+                    onFrameChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
+                    onStatusChanged: if (root.mode === "window" && status === Image.Ready) root.selection = frame
                 }
-                Repeater {
-                    model: root.mode === "window" ? root.blurs : []
-                    Blurred {
-                        required property rect modelData
-                        from: single
-                        area: Qt.rect(modelData.x - windowBox.x, modelData.y - windowBox.y, modelData.width, modelData.height)
-                        x: area.x
-                        y: area.y
-                    }
-                }
+                Marks { anchors.fill: parent; picture: single; marks: root.mode === "window" ? root.marks : []; originX: single.frame.x; originY: single.frame.y }
             }
 
+            // Marks first: with a tool in hand a drag draws one, and one that is
+            // there can be moved and resized. Otherwise the selection itself.
             MouseArea {
                 id: drag
                 anchors.fill: parent
-                enabled: root.mode !== "window"
+                enabled: root.mode !== "window" || root.tool !== "" || root.marks.length > 0
                 hoverEnabled: true
-                // The corner or inside of the selection under the pointer.
-                function corner(x, y) {
-                    if (!root.picked) return null
-                    const s = window.sel
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                // The corner of a box under the pointer gives the corner across
+                // from it, the point that stays while resizing.
+                function corner(s, x, y) {
                     const left = Math.abs(x - s.x) < 14, right = Math.abs(x - s.x - s.width) < 14
                     const top = Math.abs(y - s.y) < 14, bottom = Math.abs(y - s.y - s.height) < 14
-                    // The fixed point while resizing is the opposite corner.
                     return (left || right) && (top || bottom) ? Qt.point(left ? s.x + s.width : s.x, top ? s.y + s.height : s.y) : null
                 }
-                function inside(x, y) {
-                    const s = window.sel
-                    return root.picked && root.mode === "area" && x > s.x && y > s.y && x < s.x + s.width && y < s.y + s.height
+                function within(s, x, y) { return x > s.x && y > s.y && x < s.x + s.width && y < s.y + s.height }
+                function markAt(x, y) {
+                    if (!root.picked || !within(window.sel, x, y)) return -1
+                    for (let i = root.marks.length - 1; i >= 0; i--) if (within(root.marks[i], x, y)) return i
+                    return -1
                 }
+                // What a press here would do.
+                function jobAt(x, y) {
+                    if (root.mark && corner(root.mark, x, y)) return "sizeMark"
+                    if (markAt(x, y) >= 0) return "moveMark"
+                    if (root.tool !== "") return root.picked && within(window.sel, x, y) ? "draw" : ""
+                    if (root.mode === "window") return ""
+                    if (root.picked && corner(window.sel, x, y)) return "size"
+                    return root.picked && root.mode === "area" && within(window.sel, x, y) ? "move" : "select"
+                }
+                property string job: ""
+                property bool begun: false     // it has really moved
                 property point start
                 property point grip
-                property bool moving: false
-                cursorShape: moving || (!pressed && inside(mouseX, mouseY)) ? Qt.SizeAllCursor : Qt.CrossCursor
+                readonly property string over: pressed ? job : jobAt(mouseX, mouseY)
+                cursorShape: over === "move" || over === "moveMark" ? Qt.SizeAllCursor : over === "" ? Qt.ArrowCursor : Qt.CrossCursor
+                function box(x, y) {
+                    return Qt.rect(Math.round(Math.min(start.x, x)), Math.round(Math.min(start.y, y)), Math.round(Math.abs(x - start.x)), Math.round(Math.abs(y - start.y)))
+                }
                 onPressed: event => {
-                    const fixed = corner(event.x, event.y)
-                    moving = !fixed && inside(event.x, event.y)
-                    if (moving) grip = Qt.point(event.x - window.sel.x, event.y - window.sel.y)
-                    else {
-                        start = fixed ?? Qt.point(event.x, event.y)
-                        if (!fixed) root.selection = Qt.rect(0, 0, 0, 0)
-                        root.mode = "area"
+                    begun = false
+                    // A right click takes a mark away.
+                    if (event.button === Qt.RightButton) {
+                        job = ""
+                        const at = markAt(event.x, event.y)
+                        if (at >= 0) { root.chosen = at; root.removeMark() }
+                        return
                     }
+                    job = jobAt(event.x, event.y)
+                    start = Qt.point(event.x, event.y)
+                    if (job === "sizeMark") { start = corner(root.mark, event.x, event.y); return }
+                    if (job === "moveMark") {
+                        root.chosen = markAt(event.x, event.y)
+                        grip = Qt.point(event.x - root.mark.x, event.y - root.mark.y)
+                        return
+                    }
+                    root.chosen = -1
+                    if (job === "size") { start = corner(window.sel, event.x, event.y); root.mode = "area" }
+                    else if (job === "move") grip = Qt.point(event.x - window.sel.x, event.y - window.sel.y)
+                    else if (job === "select") { root.selection = Qt.rect(0, 0, 0, 0); root.mode = "area" }
                 }
                 onPositionChanged: event => {
-                    if (!pressed) return
-                    const x = Math.max(0, Math.min(width, event.x)), y = Math.max(0, Math.min(height, event.y))
-                    if (moving) root.selection = Qt.rect(
-                        Math.round(Math.max(0, Math.min(width - window.sel.width, x - grip.x))),
-                        Math.round(Math.max(0, Math.min(height - window.sel.height, y - grip.y))),
-                        window.sel.width, window.sel.height)
-                    else root.selection = Qt.rect(Math.round(Math.min(start.x, x)), Math.round(Math.min(start.y, y)),
-                        Math.round(Math.abs(x - start.x)), Math.round(Math.abs(y - start.y)))
+                    if (!pressed || job === "") return
+                    const s = window.sel
+                    const marking = job === "draw" || job === "sizeMark" || job === "moveMark"
+                    // A mark stays inside the selection, the selection inside the screen.
+                    const x = marking ? Math.max(s.x, Math.min(s.x + s.width, event.x)) : Math.max(0, Math.min(width, event.x))
+                    const y = marking ? Math.max(s.y, Math.min(s.y + s.height, event.y)) : Math.max(0, Math.min(height, event.y))
+                    if (job === "move") {
+                        root.selection = Qt.rect(Math.round(Math.max(0, Math.min(width - s.width, x - grip.x))),
+                            Math.round(Math.max(0, Math.min(height - s.height, y - grip.y))), s.width, s.height)
+                        return
+                    }
+                    if (!marking) { root.selection = box(x, y); return }
+                    if (!begun) {
+                        if (job === "draw" && Math.abs(x - start.x) < 4 && Math.abs(y - start.y) < 4) return
+                        begun = true
+                        root.remember()
+                        if (job === "draw") root.addMark(start.x, start.y)
+                    }
+                    if (job === "moveMark") root.changeMark({ x: Math.round(event.x - grip.x), y: Math.round(event.y - grip.y) })
+                    else { const b = box(x, y); root.changeMark({ x: b.x, y: b.y, width: b.width, height: b.height }) }
                 }
-                onReleased: { moving = false; if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0) }
+                onReleased: {
+                    if (begun && root.mark && (root.mark.width < 5 || root.mark.height < 5)) root.undo()
+                    job = ""
+                    if (!root.picked) root.selection = Qt.rect(0, 0, 0, 0)
+                }
             }
 
             Rectangle {
@@ -516,7 +606,7 @@ Scope {
                 border.color: theme.colors.accent
             }
             Repeater {
-                model: root.picked && root.mode === "area" ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
+                model: root.picked && root.mode === "area" && root.tool === "" ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
                 Rectangle {
                     required property var modelData
                     x: window.sel.x + modelData[0] * window.sel.width - 6
@@ -525,6 +615,25 @@ Scope {
                     color: "white"
                     border.width: 3
                     border.color: theme.colors.accent
+                }
+            }
+            // The chosen mark: a thin frame and its own corners.
+            Rectangle {
+                visible: root.mark !== null
+                x: root.mark ? root.mark.x : 0; y: root.mark ? root.mark.y : 0
+                width: root.mark ? root.mark.width : 0; height: root.mark ? root.mark.height : 0
+                color: "transparent"
+                border.width: 1
+                border.color: "white"
+                Repeater {
+                    model: [[0, 0], [1, 0], [0, 1], [1, 1]]
+                    Rectangle {
+                        required property var modelData
+                        x: modelData[0] * parent.width - 5; y: modelData[1] * parent.height - 5
+                        width: 10; height: 10; radius: 5
+                        color: theme.colors.accent
+                        border.width: 2; border.color: "white"
+                    }
                 }
             }
             Rectangle {
@@ -540,41 +649,6 @@ Scope {
                     text: Math.round(window.sel.width * ratio) + " × " + Math.round(window.sel.height * ratio)
                     color: theme.colors.primaryText
                     font.pixelSize: theme.typography.caption
-                }
-            }
-
-            // Drag to blur, right click a blurred part to take it away.
-            MouseArea {
-                id: paint
-                anchors.fill: parent
-                visible: root.blurring && root.picked
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                cursorShape: Qt.CrossCursor
-                property point start
-                property rect mark: Qt.rect(0, 0, 0, 0)
-                function within(x, y) {
-                    const s = window.sel
-                    return Qt.point(Math.max(s.x, Math.min(s.x + s.width, x)), Math.max(s.y, Math.min(s.y + s.height, y)))
-                }
-                onPressed: event => {
-                    if (event.button === Qt.RightButton)
-                        root.blurs = root.blurs.filter(r => event.x < r.x || event.y < r.y || event.x > r.x + r.width || event.y > r.y + r.height)
-                    else start = within(event.x, event.y)
-                }
-                onPositionChanged: event => {
-                    if (!(pressedButtons & Qt.LeftButton)) return
-                    const end = within(event.x, event.y)
-                    mark = Qt.rect(Math.min(start.x, end.x), Math.min(start.y, end.y), Math.abs(end.x - start.x), Math.abs(end.y - start.y))
-                }
-                onReleased: {
-                    if (mark.width >= 4 && mark.height >= 4) root.blurs = root.blurs.concat([Qt.rect(mark.x, mark.y, mark.width, mark.height)])  // a copy: `mark` alone stays tied to the box being dragged
-                    mark = Qt.rect(0, 0, 0, 0)
-                }
-                Rectangle {
-                    x: paint.mark.x; y: paint.mark.y; width: paint.mark.width; height: paint.mark.height
-                    color: "#40ffffff"
-                    border.width: 1
-                    border.color: "white"
                 }
             }
 
@@ -612,7 +686,7 @@ Scope {
                 }
             }
             Rectangle {
-                visible: modes.visible && (modes.hint !== "" || !root.picked || root.blurring)
+                visible: modes.visible && (modes.hint !== "" || !root.picked || (root.tool !== "" && root.marks.length === 0))
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: modes.y + modes.height + 8
                 width: hintText.width + 24; height: 28; radius: 14
@@ -620,64 +694,65 @@ Scope {
                 StyledText {
                     id: hintText
                     anchors.centerIn: parent
-                    text: modes.hint || (root.blurring && root.picked ? "Drag to blur  ·  Right click or Ctrl+Z to undo  ·  B when done"
-                        : "Drag to choose an area  ·  Esc to cancel")
+                    text: modes.hint || root.tool !== "" ? modes.hint || "Drag over what you want to " + (root.tool === "cover" ? "cover up" : root.tool) : "Drag to choose an area  ·  Esc to cancel"
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.caption
                 }
             }
 
-            // What to do with it: right under the selection, or inside it when
-            // there is no room below.
-            Rectangle {
-                visible: root.picked && !drag.pressed && !paint.pressed
+            // What to do with it: below the selection, or above it, or inside
+            // it when there is no room for either.
+            MarkBar {
+                visible: root.picked && !drag.pressed
+                // Room for the options is always kept, so the bar never jumps.
+                readonly property int room: height + 8 + 44
+                readonly property real under: window.sel.y + window.sel.height
+                readonly property bool below: under + 12 + room <= window.height
+                over: !below
                 x: Math.round(Math.max(8, Math.min(window.width - width - 8, window.sel.x + window.sel.width - width)))
-                y: window.sel.y + window.sel.height + 12 + height <= window.height ? window.sel.y + window.sel.height + 12
-                    : Math.min(window.height, window.sel.y + window.sel.height) - height - 12
-                width: actions.width + 12; height: 48; radius: 24
-                color: theme.colors.notch
-                MouseArea { anchors.fill: parent }
-                Row {
-                    id: actions
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Action { code: "copy"; label: "Copy"; primary: true; onClicked: root.keep("copy") }
-                    Action { code: "blur_on"; label: "Blur"; primary: root.blurring; onClicked: root.blurring = !root.blurring }
-                    Action { code: "notes"; label: "Text"; onClicked: root.keep("text") }
-                    Action { code: "save"; label: "Save"; onClicked: root.keep("save") }
-                    Action { code: "edit"; label: "Edit"; onClicked: root.keep("edit") }
-                    IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
-                }
+                y: Math.round(below ? under + 12
+                    : window.sel.y - room - 46 >= 100 ? window.sel.y - 46 - height
+                    : Math.min(window.height, under) - height - 12)
+                tool: root.tool
+                mark: root.mark
+                kind: root.markKind
+                amount: root.markAmount
+                color: root.markColor
+                canUndo: root.past.length > 0
+                canRedo: root.future.length > 0
+                onToolPicked: kind => root.pickTool(kind)
+                onAmountChosen: (amount, begin) => root.setAmount(amount, begin)
+                onColorChosen: (color, begin) => root.setColor(color, begin)
+                onUndo: root.undo()
+                onRedo: root.redo()
+                onRemoved: root.removeMark()
+
+                Action { code: "copy"; label: "Copy"; primary: true; onClicked: root.keep("copy") }
+                Action { code: "notes"; label: "Text"; onClicked: root.keep("text") }
+                Action { code: "save"; label: "Save"; onClicked: root.keep("save") }
+                Action { code: "edit"; label: "Edit"; onClicked: root.keep("edit") }
+                IconButton { implicitWidth: 36; implicitHeight: 36; code: "close"; onClicked: root.close() }
             }
 
             Item {
                 focus: true
                 Keys.onPressed: event => {
                     const control = event.modifiers & Qt.ControlModifier
-                    if (event.key === Qt.Key_Escape) root.close()
+                    const shift = event.modifiers & Qt.ShiftModifier
+                    // Escape lets go of the mark or the tool first.
+                    if (event.key === Qt.Key_Escape) { if (root.mark) root.chosen = -1; else if (root.tool !== "") root.tool = ""; else root.close() }
+                    else if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) root.removeMark()
+                    else if (control && (event.key === Qt.Key_Y || (shift && event.key === Qt.Key_Z))) root.redo()
+                    else if (control && event.key === Qt.Key_Z) root.undo()
+                    else if (event.key === Qt.Key_B) root.pickTool("blur")
                     else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || (control && event.key === Qt.Key_C)) root.keep("copy")
                     else if (control && event.key === Qt.Key_S) root.keep("save")
                     else if (control && event.key === Qt.Key_T) root.keep("text")
-                    else if (control && event.key === Qt.Key_Z) root.blurs = root.blurs.slice(0, -1)
-                    else if (event.key === Qt.Key_B) root.blurring = !root.blurring
                     else return
                     event.accepted = true
                 }
             }
         }
-    }
-
-    // A part of a picture made unreadable: only one point in every 14 survives,
-    // smoothed, so it looks blurred and the text can't be recovered.
-    component Blurred: ShaderEffectSource {
-        required property Item from
-        required property rect area
-        width: area.width
-        height: area.height
-        sourceItem: from
-        sourceRect: area
-        textureSize: Qt.size(Math.max(1, Math.round(area.width / 14)), Math.max(1, Math.round(area.height / 14)))
-        smooth: true
     }
 
     component Action: Rectangle {
