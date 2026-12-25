@@ -125,7 +125,7 @@ Scope {
 
                 // Rounded screen corners, tucked under the bar.
                 Repeater {
-                    model: root.prefs.values.corners ? 2 : 0
+                    model: root.prefs.values.corners || root.prefs.values.cornersTopOnly ? 2 : 0
                     Shape {
                         id: corner
                         required property int index

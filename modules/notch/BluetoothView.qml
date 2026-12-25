@@ -26,7 +26,7 @@ Column {
     readonly property bool typing: step === "pin" || step === "passkey"
     readonly property bool holding: step !== "" && step !== "failed"   // do not close by itself
     spacing: theme.spacing.md
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Discover only while this page is open, and stop only a scan this page started,
     // never one another program (KDE's Bluetooth settings) is running.

@@ -15,7 +15,7 @@ Column {
     property string collected: ""
     signal dismissed()
     spacing: theme.spacing.sm
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Colour emoji fonts hold pictures in fixed sizes, so draw one large and shrink it.
     component Emoji: Item {
