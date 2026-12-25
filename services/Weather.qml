@@ -53,22 +53,30 @@ Scope {
             try { data = JSON.parse(request.responseText) } catch (e) {}
             done(request.status === 200 ? data : null)
         }
-        request.timeout = 15000          // a stuck request gives up, so it can be tried again
         request.open("GET", url)
         request.send()
     }
 
+    // Each round of asking has a number; answers to an earlier one are ignored.
+    // A request can get stuck without ever failing, so a clock of our own ends
+    // the round, and it is tried again like any other failure.
+    property int round: 0
+    Timer { id: stuck; interval: 15000; onTriggered: root.failed("an answer") }
+
     function refresh() {
+        const asked = ++round
+        stuck.stop()
         if (!enabled) { ready = false; problem = ""; return }
-        const asked = city
-        get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + encodeURIComponent(asked), found => {
-            if (asked !== root.city) return   // typed on since
+        stuck.restart()
+        get("https://geocoding-api.open-meteo.com/v1/search?count=1&language=en&name=" + encodeURIComponent(city), found => {
+            if (asked !== root.round) return
             if (!found) { root.failed("the city search"); return }
-            if (!found.results || found.results.length === 0) { root.ready = false; root.problem = "No city called that was found."; return }
+            if (!found.results || found.results.length === 0) { stuck.stop(); root.ready = false; root.problem = "No city called that was found."; return }
             const hit = found.results[0]
             get("https://api.open-meteo.com/v1/forecast?current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7&latitude=" + hit.latitude + "&longitude=" + hit.longitude, now => {
-                if (asked !== root.city) return
+                if (asked !== root.round) return
                 if (!now || !now.current) { root.failed("the forecast"); return }
+                stuck.stop()
                 root.celsius = now.current.temperature_2m
                 root.code = now.current.weather_code
                 root.day = now.current.is_day === 1
@@ -93,6 +101,8 @@ Scope {
     // again soon, then less often, rather than waiting the half hour.
     property int tries: 0
     function failed(what) {
+        round++
+        stuck.stop()
         tries++
         retry.interval = Math.min(300000, 5000 * Math.pow(2, tries - 1))
         console.info("[weather] could not get " + what + "; trying again in " + Math.round(retry.interval / 1000) + " s")
@@ -107,16 +117,18 @@ Scope {
         id: cache
         path: Quickshell.statePath("weather.json")
         printErrors: false
-        onLoaded: root.restore(text())
+        onLoaded: { root.saved = text(); root.restore() }
     }
+    // Tried again once the settings are in: they may load after this file.
+    property string saved: ""
     function save() {
         cache.setText(JSON.stringify({ city: city, celsius: celsius, code: code, day: day, place: place,
             forecast: forecast.map(d => ({ date: d.date.getTime(), today: d.today, code: d.code, max: d.max, min: d.min })) }))
     }
-    function restore(text) {
-        if (ready || !enabled) return
+    function restore() {
+        if (ready || !enabled || root.saved === "") return
         let saved = null
-        try { saved = JSON.parse(text) } catch (e) { return }
+        try { saved = JSON.parse(root.saved) } catch (e) { return }
         if (!saved || saved.city !== city || !saved.forecast) return
         const today = new Date(); today.setHours(0, 0, 0, 0)
         // Only days from today on; "Today" is whichever is today now.
@@ -129,8 +141,8 @@ Scope {
         ready = true
     }
 
-    onCityChanged: wait.restart()      // waits, so not on every key
-    onEnabledChanged: wait.restart()
+    onCityChanged: { ready = false; restore(); wait.restart() }      // waits, so not on every key
+    onEnabledChanged: { restore(); wait.restart() }
     Component.onCompleted: wait.restart()
     Timer { id: wait; interval: 900; onTriggered: { root.tries = 0; retry.stop(); root.refresh() } }
     Timer { interval: 1800000; running: root.enabled; repeat: true; onTriggered: root.refresh() }
