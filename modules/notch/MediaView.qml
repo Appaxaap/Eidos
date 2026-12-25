@@ -13,7 +13,7 @@ Item {
     readonly property bool seekable: timed && player.canSeek
     readonly property real progress: timed ? Math.max(0, Math.min(1, player.position / length)) : 0
     implicitHeight: column.implicitHeight
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Reuse the cover as a soft, darkened backdrop for the player card.
     ClippingRectangle {
@@ -92,7 +92,15 @@ Item {
                 radius: theme.radius.sm
                 color: theme.colors.notchRaised
                 Glyph { anchors.centerIn: parent; code: "music_note"; size: 30 }
-                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+                Image {
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                    sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                    mipmap: true
+                    asynchronous: true
+                    source: root.player ? root.player.trackArtUrl : ""
+                }
             }
             Column {
                 width: parent.width - art.width - parent.spacing
