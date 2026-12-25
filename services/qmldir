@@ -16,6 +16,7 @@ PlasmaHotspot 1.0 PlasmaHotspot.qml
 Prefs 1.0 Prefs.qml
 Privacy 1.0 Privacy.qml
 SystemStats 1.0 SystemStats.qml
+Terminal 1.0 Terminal.qml
 Tiling 1.0 Tiling.qml
 TilingSplits 1.0 TilingSplits.qml
 Timekeeper 1.0 Timekeeper.qml

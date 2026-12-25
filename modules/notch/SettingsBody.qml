@@ -28,6 +28,7 @@ Item {
         case "PC usage": return v.monitor ? "On" : "Off"
         case "Launcher": return v.launcherStyle === "modern" ? "Modern" : "Eidos"
         case "Quick settings": return v.quickStyle === "pixel" ? "Pixel style" : "Default"
+        case "Console": return !v.consoleEnabled ? "Off" : v.consoleKeepOpen ? "Pinned" : "On"
         case "Dock": return !v.dockEnabled ? "Off"
             : ({ top: "Always on top", auto: "Auto hide", bottom: "Always on bottom", lift: "Hybrid", hybrid: "Hybrid bounce" })[v.dockVisibility] || "On"
         case "Alt + Tab": return v.altTab === "kde" ? "KDE's own" : v.altTab === "drop" ? "Drop down" : "Cards"
@@ -250,6 +251,16 @@ Item {
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
         { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [] },
+        { title: "Console", icon: "terminal", about: "A terminal that opens out of the notch. Clicking elsewhere hides it and what runs in it carries on; its × ends it. Needs the qmltermwidget package.", options: [
+            { key: "consoleEnabled", icon: "terminal", label: "Use the console", hint: "Off hides it everywhere" },
+            { key: "consoleMiddleClick", icon: "mouse", label: "Middle click to open", hint: "On an empty part of the bar or notch. Windows + Enter works too", needs: ["consoleEnabled"] },
+            { key: "consoleKeepOpen", icon: "keep", label: "Keep open when I click elsewhere", hint: "The same as the pin on the console", needs: ["consoleEnabled"] },
+            { key: "consoleIcon", icon: "visibility", label: "Icon beside the clock", hint: "Only while a console is running. A green dot means it is busy", style: "bar", needs: ["consoleEnabled"] },
+            { key: "consoleNotify", icon: "notifications", label: "Tell me when a long command finishes", hint: "Over 30 seconds, while the console is hidden", needs: ["consoleEnabled"] },
+            { key: "consoleCopySelect", icon: "copy", label: "Copy when I select text", hint: "Off uses Ctrl + Shift + C", needs: ["consoleEnabled"] },
+            { key: "consolePasteMiddle", icon: "content_paste", label: "Middle click pastes", hint: "Inside the console, the text selected last", needs: ["consoleEnabled"] },
+            { key: "consoleWarnPaste", icon: "feedback", label: "Ask before pasting several lines", hint: "With Ctrl + Shift + V, when they would run straight away", needs: ["consoleEnabled"] },
+            { key: "consoleBlink", icon: "text_fields", label: "Blinking cursor", needs: ["consoleEnabled"] } ] },
         { title: "Dock", icon: "dash", about: "The rewritten dock: modes, launch zones, background, size and what sits on it.", options: [] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
         { title: "Overview", icon: "window", about: "What opens when you push the mouse into the top left corner of the screen, or press Windows + W.", options: [] },
@@ -299,6 +310,7 @@ Item {
         ["emoji", "Emoji", "Meta+."],
         ["wallpaper", "Wallpaper", "Meta+Shift+W"],
         ["stopwatch", "Timer and stopwatch", "Meta+Shift+T"],
+        ["terminal", "Console", "Meta+Return"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
         ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
         ["shotArea", "Drag an area", "Meta+Shift+C"],
@@ -1835,6 +1847,71 @@ Item {
                                     hint: option.modelData.hint || ""
                                     checked: window.prefs.values[option.modelData.key]
                                     onToggled: option.flip()
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Console: its size and text.
+                Rectangle {
+                    visible: window.current.title === "Console" && !window.searching
+                    enabled: window.prefs.values.consoleEnabled
+                    opacity: enabled ? 1 : 0.4
+                    width: parent.width
+                    height: consoleCol.y * 2 + consoleCol.implicitHeight
+                    radius: 20
+                    color: theme.colors.card
+                    Column {
+                        id: consoleCol
+                        x: theme.spacing.lg; y: theme.spacing.md
+                        width: parent.width - x * 2
+                        spacing: theme.spacing.sm
+                        StyledText { text: "Size and text"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+                        StyledText { width: parent.width; wrapMode: Text.Wrap; text: "You can also drag the console's edges. Double-click the bar at its bottom for nearly the whole screen"; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+                        LauncherSlider {
+                            width: parent.width
+                            label: "Width"; suffix: "% of the screen"
+                            from: 25; to: 97; step: 1
+                            value: window.prefs.values.consoleWidth
+                            onMoved: amount => window.prefs.values.consoleWidth = amount
+                        }
+                        LauncherSlider {
+                            width: parent.width
+                            label: "Height"; suffix: "% of the screen"
+                            from: 20; to: 92; step: 1
+                            value: window.prefs.values.consoleHeight
+                            onMoved: amount => window.prefs.values.consoleHeight = amount
+                        }
+                        LauncherSlider {
+                            width: parent.width
+                            label: "Text size"; suffix: " px"
+                            from: 10; to: 32; step: 1
+                            value: window.prefs.values.consoleTextSize
+                            onMoved: amount => window.prefs.values.consoleTextSize = amount
+                        }
+                        StyledText { text: "Font"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption }
+                        Flow {
+                            width: parent.width
+                            spacing: theme.spacing.xs
+                            Repeater {
+                                // Fixed-width fonts that are installed; "" leaves the choice to Eidos.
+                                model: [""].concat(Qt.fontFamilies().filter(f => /^(Hack|Fira Code|Cascadia Code|Source Code Pro|.*\bMono)$/.test(f)))
+                                Rectangle {
+                                    id: fontChip
+                                    required property string modelData
+                                    readonly property bool chosen: window.prefs.values.consoleFont === modelData
+                                    width: fontName.implicitWidth + 24; height: 30; radius: 15
+                                    color: chosen ? theme.colors.accent : fontMouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised
+                                    Text {
+                                        id: fontName
+                                        anchors.centerIn: parent
+                                        text: fontChip.modelData || "Automatic"
+                                        font.family: fontChip.modelData || Fonts.text
+                                        font.pixelSize: theme.typography.caption
+                                        color: fontChip.chosen ? theme.colors.background : theme.colors.primaryText
+                                    }
+                                    MouseArea { id: fontMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: window.prefs.values.consoleFont = fontChip.modelData }
                                 }
                             }
                         }

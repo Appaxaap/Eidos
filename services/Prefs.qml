@@ -521,6 +521,20 @@ Scope {
             property bool screenshotSound: true
             property bool recordSound: true       // recordings include what the computer plays
             property bool recordMic: false        // and the microphone
+            // --- the notch console ---
+            property bool consoleEnabled: true
+            property bool consoleMiddleClick: true   // a middle click on the bar or notch opens and hides it
+            property bool consoleKeepOpen: false     // pinned: stays when another window is clicked
+            property bool consoleIcon: true          // bar: an icon beside the clock while one is running
+            property bool consoleNotify: true        // a command over 30 seconds finished while hidden
+            property real consoleWidth: 62           // percent of the screen
+            property real consoleHeight: 55
+            property string consoleFont: ""          // "" picks a fixed-width font that is installed
+            property int consoleTextSize: 16         // pixels
+            property bool consoleBlink: false
+            property bool consoleCopySelect: false
+            property bool consolePasteMiddle: true
+            property bool consoleWarnPaste: true
             property bool polkitBox: false   // Eidos's own password box instead of KDE's
             property bool clipboardMemory: true    // clipboard history in memory only, never on disk
             property bool clipboardClearOnLock: true   // unpinned clipboard history is cleared when the screen locks

@@ -55,7 +55,7 @@ Scope {
     Connections {
         target: MenuBus
         function onDismissAll() { if (root.view !== "idle") root.show("idle") }
-        function onDockPressed() { if (root.view !== "idle") root.show("idle") }
+        function onDockPressed() { if (root.view !== "idle" && !root.consolePinned) root.show("idle") }
     }
     readonly property bool launcherMenuOpen: view === "launcher" && !!root.launcherItem && root.launcherItem.contextMenuOpen
     readonly property rect launcherMenuRect: !launcherMenuOpen ? Qt.rect(0, 0, 0, 0)
@@ -111,6 +111,13 @@ Scope {
     // out of the pill, instead of the two showing through each other while
     // the frame slides across.
     function show(next) {
+        // The console's text goes first, then the notch closes behind it.
+        if (view === "console" && next === "idle") {
+            pendingSwap = ""; swapWait.stop()
+            if (!consoleLeave.running) { terminal.hide(false); consoleLeave.restart() }
+            return
+        }
+        consoleLeave.stop()
         // A switch waiting for the open panel to finish: a close cancels it,
         // any other ask replaces what it will open.
         if (pendingSwap !== "") {
@@ -264,6 +271,52 @@ Scope {
         showNow(next)
     }
     property string closedFrom: ""
+
+    // --- the console: the notch is its frame, the text comes from a process of
+    // its own that draws over it (services/Terminal.qml) ---
+    readonly property bool consolePinned: view === "console" && prefs.values.consoleKeepOpen
+    readonly property int consoleStrip: 34
+    readonly property int consoleEdge: 16
+    property bool consoleDragging: false
+    property bool consoleBig: false
+    property real dragW: 0
+    property real dragH: 0
+    property real dragFromW: 0
+    property real dragFromH: 0
+    readonly property real consoleMaxW: (shownScreen ? shownScreen.width : 1920) - 80
+    readonly property real consoleMaxH: (shownScreen ? shownScreen.height : 1080) - idleHeight - 60
+    function consoleFit(size, least, most) { return Math.round(Math.max(Math.min(least, most), Math.min(most, size))) }
+    readonly property int consoleW: consoleBig ? consoleMaxW : consoleFit(consoleDragging ? dragW : (consoleMaxW + 80) * prefs.values.consoleWidth / 100, 480, consoleMaxW)
+    readonly property int consoleH: consoleBig ? consoleMaxH : consoleFit(consoleDragging ? dragH : (consoleMaxH + idleHeight + 60) * prefs.values.consoleHeight / 100, 220, consoleMaxH)
+    // Where the text goes: the settled frame, not the one still growing.
+    function consolePlace() {
+        const wide = shownScreen ? shownScreen.width : 1920
+        return { screen: shownScreen ? shownScreen.name : "", x: Math.round((wide - consoleW) / 2) + consoleEdge,
+            y: topInset + (barred && !away ? idleHeight : topGap) + consoleStrip,
+            w: consoleW - consoleEdge * 2, h: consoleH - consoleStrip - consoleEdge }
+    }
+    function sendPlace(kind) { terminal.send(Object.assign({ type: kind }, consolePlace())) }
+    function toggleConsole() {
+        if (!prefs.values.consoleEnabled) return
+        toggle("console")
+    }
+    property bool wasConsole: false
+    function followConsole() {
+        if (view === "console") terminal.open(consolePlace())
+        else if (wasConsole) { terminal.hide(true); consoleBig = false; consoleDragging = false }
+        wasConsole = view === "console"
+    }
+    Timer { id: consoleLeave; interval: 110; onTriggered: if (root.view === "console") root.showNow("idle") }
+    Terminal {
+        id: terminal
+        prefs: root.prefsService
+        light: theme.colors.light
+        background: theme.colors.notch
+        showing: root.view === "console"
+        onBlurred: if (root.view === "console" && !root.consolePinned && !root.shooting) root.show("idle")
+        onGone: if (root.view === "console") root.show("idle")
+    }
+    readonly property var terminalService: terminal
     // A page other than `except` whose contents are still on their way out.
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
@@ -496,7 +549,7 @@ Scope {
             if (root.shooting) { restart(); return }
             const barPanel = root.barred && (root.view === "launcher"
                 || (root.view === "controls" && root.pixelControls))
-            if (!root.onSource && !barPanel && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+            if (!root.onSource && !barPanel && root.view !== "console" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
     }
 
@@ -571,6 +624,7 @@ Scope {
         function wallpaper(): void { root.toggle("wallpaper") }
         function timer(): void { root.toggle("timer") }
         function calculator(): void { root.toggle("calculator") }
+        function terminal(): void { root.toggleConsole() }
     function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
         function app2(): void { root.openPinned(1) }
@@ -617,7 +671,7 @@ Scope {
     readonly property int topInset: away ? slimBars.barHeight : 0
     readonly property bool away: shownScreen !== screen
     property string monitorName: ""
-    onViewChanged: if (view === "idle") returnTimer.restart(); else returnTimer.stop()
+    onViewChanged: { if (view === "idle") returnTimer.restart(); else returnTimer.stop(); followConsole() }
     Timer {
         id: returnTimer
         interval: theme.animation.morph + 200
@@ -663,7 +717,7 @@ Scope {
         // KWin animated each one away over the panels.
         visible: root.shownScreen !== null
         // The home card follows the pointer by itself unless a shortcut opened it.
-        readonly property bool catching: root.view !== "idle" && (!root.hovering || root.keyboard)
+        readonly property bool catching: root.view !== "idle" && !root.consolePinned && (!root.hovering || root.keyboard)
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -765,6 +819,9 @@ Scope {
                 else { appTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
             }
             onPageRequested: (page, x) => root.fromBar(page, x)
+            consoles: terminal.running && prefs.values.consoleEnabled && prefs.values.consoleIcon
+            consoleBusy: terminal.busy > 0
+            onConsoleRequested: click => { if (click || prefs.values.consoleMiddleClick) root.toggleConsole() }
             onOverClockChanged: {
                 if (overClock) { leaveTimer.stop(); enterTimer.restart() }
                 else { enterTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
@@ -891,7 +948,9 @@ Scope {
                 centreRight: true
             }
         }
-        WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "calculator" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
+        // The console's own window takes the keys, not its frame.
+        WlrLayershell.keyboardFocus: root.view === "console" ? WlrKeyboardFocus.None
+            : root.view === "launcher" || root.view === "calculator" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
             : root.mode === "toast" && !!toastPage.item && (toastPage.item as ToastView).canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
@@ -946,16 +1005,16 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, controls: root.controlsWidth,
-                calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
+                console: root.consoleW, calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+            height: root.mode === "console" ? root.consoleH : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
             Behavior on width {
-                enabled: !root.snap
+                enabled: !root.snap && !root.consoleDragging
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Behavior on height {
-                enabled: !root.snap
+                enabled: !root.snap && !root.consoleDragging
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Keys.onEscapePressed: root.show("idle")
@@ -998,8 +1057,9 @@ Scope {
                 MouseArea {
                     anchors.fill: parent
                     enabled: root.mode === "idle" || root.view === "home"
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: event => root.show(event.button === Qt.RightButton ? "launcher"
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                    onClicked: event => event.button === Qt.MiddleButton ? (root.prefs.values.consoleMiddleClick ? root.toggleConsole() : undefined)
+                        : root.show(event.button === Qt.RightButton ? "launcher"
                         : !root.prefs.values.hoverOpen && root.view === "idle" ? "home" : "controls")
                     onWheel: event => {
                         const delta = event.angleDelta.y > 0 ? -1 : 1
@@ -1300,6 +1360,41 @@ Scope {
                     sourceComponent: PowerView {
                         updates: root.updatesService
                         onDismissed: root.show("idle")
+                    }
+                }
+                // The console's frame. Its text is drawn by another window on top.
+                Loader {
+                    anchors.fill: parent
+                    active: root.prefsService.values.consoleEnabled && (root.mode === "console" || opacity > 0)
+                    visible: opacity > 0
+                    enabled: root.mode === "console"
+                    opacity: root.mode === "console" ? 1 : 0
+                    Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
+                    sourceComponent: ConsoleView {
+                        terminal: root.terminalService
+                        prefs: root.prefsService
+                        strip: root.consoleStrip
+                        edge: root.consoleEdge
+                        onHideAsked: root.show("idle")
+                        onDragStarted: {
+                            root.dragFromW = root.dragW = root.consoleW
+                            root.dragFromH = root.dragH = root.consoleH
+                            root.consoleDragging = true
+                            root.consoleBig = false
+                        }
+                        onDragged: (dw, dh) => {
+                            root.dragW = root.consoleFit(root.dragFromW + dw, 480, root.consoleMaxW)
+                            root.dragH = root.consoleFit(root.dragFromH + dh, 220, root.consoleMaxH)
+                            root.sendPlace("clip")
+                        }
+                        onDragEnded: {
+                            const v = root.prefsService.values
+                            v.consoleWidth = Math.round(root.dragW / (root.consoleMaxW + 80) * 10000) / 100
+                            v.consoleHeight = Math.round(root.dragH / (root.consoleMaxH + root.idleHeight + 60) * 10000) / 100
+                            root.consoleDragging = false
+                            root.sendPlace("fit")
+                        }
+                        onBigAsked: { root.consoleBig = !root.consoleBig; root.sendPlace("jump") }
                     }
                 }
                 // Loaded only while open, so scanning stops when they close.

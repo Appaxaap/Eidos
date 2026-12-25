@@ -29,6 +29,7 @@ want magick imagemagick "better text reading from screenshots"
 command -v pacman >/dev/null && want checkupdates pacman-contrib "counting updates"
 want kdialog kdialog "choosing a wallpaper folder or your own background colour"
 want gpu-screen-recorder gpu-screen-recorder "recording the screen"
+[ -e /usr/lib/qt6/qml/QMLTermWidget/qmldir ] || optional+=("qmltermwidget|the console that opens out of the notch")
 want xdg-open xdg-utils "opening folders in your file manager"
 want nmcli networkmanager "the airplane mode tile in Pixel quick settings"
 want kmenuedit kmenuedit "Edit Application in the app menu"

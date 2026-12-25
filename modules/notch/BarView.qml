@@ -47,6 +47,11 @@ Item {
     property string openView: "idle"
     // x is where the panel should hang.
     signal pageRequested(string page, real x)
+    // The console: an icon beside the clock while one is running, and a middle
+    // click anywhere empty. click: from the icon, not a middle click.
+    property bool consoles: false
+    property bool consoleBusy: false
+    signal consoleRequested(bool click)
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
     Theme { id: theme; host: root }
 
@@ -55,8 +60,8 @@ Item {
     // Left click: controls. Right click: app menu. Scroll: workspaces.
     MouseArea {
         anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: event => root.pageRequested(event.button === Qt.RightButton ? "launcher" : "controls", event.x)
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        onClicked: event => event.button === Qt.MiddleButton ? root.consoleRequested(false) : root.pageRequested(event.button === Qt.RightButton ? "launcher" : "controls", event.x)
         onWheel: event => root.workspaces.step(event.angleDelta.y > 0 ? -1 : 1)
     }
 
@@ -92,7 +97,7 @@ Item {
     BarMeters {
         visible: root.prefs.values.monitor && root.prefs.values.barNetSpeed && root.prefs.values.monitorNetwork && root.prefs.values.monitorBar && root.stats.memoryTotal > 0
         anchors.verticalCenter: parent.verticalCenter
-        x: root.spread ? rightSide.x - width : middle.x + middle.width + theme.spacing.md
+        x: root.spread ? rightSide.x - width : middle.x + middle.width + theme.spacing.md + (root.consoles ? 34 : 0)
         stats: root.stats
         shown: ({ cpu: false, ram: false, disk: false, net: true })
     }
@@ -149,7 +154,11 @@ Item {
         }
     }
 
+    // Not spread out, the middle is one piece: the icon goes beside it.
+    ConsoleButton { visible: root.consoles && !root.spread; x: middle.x + middle.width + theme.spacing.sm; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true) }
+
     Row {
+        id: middleRow
         visible: root.spread
         anchors.horizontalCenter: parent.horizontalCenter
         height: parent.height
@@ -196,6 +205,8 @@ Item {
             keeper: root.keeper
             onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
         }
+        // Part of the row, so the middle centres itself again when it comes and goes.
+        ConsoleButton { visible: root.consoles && root.spread; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true) }
         // An app is using the microphone, in the middle where it is seen.
         IdleView {
             id: micPart
