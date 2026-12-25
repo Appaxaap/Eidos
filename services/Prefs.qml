@@ -525,7 +525,10 @@ Scope {
             property bool consoleEnabled: true
             property bool consoleMiddleClick: true   // a middle click on the bar or notch opens and hides it
             property bool consoleKeepOpen: false     // pinned: stays when another window is clicked
-            property bool consoleIcon: true          // bar: an icon beside the clock while one is running
+            property bool consoleIcon: true          // an icon while one is running
+            property string quickFrom: "mouse"       // bar: quick settings open at the "mouse", "left", "middle" or "right"
+            property string consoleFrom: "middle"   // bar: opens at the "mouse", "left", "middle" or "right"
+            property string consoleIconSide: "middle"   // left, middle (beside the clock) or right
             property bool consoleNotify: true        // a command over 30 seconds finished while hidden
             property real consoleWidth: 62           // percent of the screen
             property real consoleHeight: 55

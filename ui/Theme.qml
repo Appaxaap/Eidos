@@ -7,6 +7,10 @@ QtObject {
     // Inside Pixel style quick settings (an item with eidosPixel: true) the
     // cards take Pixel's own colour and transparency, not the Look tab's.
     property Item host: null
+    // Drawn bigger or smaller (Top bar size): text sizes and gaps come out in
+    // whole pixels at that size, instead of being stretched, which blurs them.
+    property real zoom: 1
+    function z(size: real): int { return Math.max(1, Math.ceil(size * zoom - 0.5)) }
     readonly property bool pixel: {
         for (let p = host; p; p = p.parent) if (p["eidosPixel"] === true) return true
         return false
@@ -74,23 +78,25 @@ QtObject {
     }
 
     component Spacing: QtObject {
-        readonly property int xs: 4
-        readonly property int sm: 8
-        readonly property int md: 12
-        readonly property int lg: 16
-        readonly property int xl: 24
-        readonly property int xxl: 32
+        property real zoom: 1
+        readonly property int xs: Math.ceil(4 * zoom - 0.5)
+        readonly property int sm: Math.ceil(8 * zoom - 0.5)
+        readonly property int md: Math.ceil(12 * zoom - 0.5)
+        readonly property int lg: Math.ceil(16 * zoom - 0.5)
+        readonly property int xl: Math.ceil(24 * zoom - 0.5)
+        readonly property int xxl: Math.ceil(32 * zoom - 0.5)
     }
 
     component Typography: QtObject {
-        readonly property int display: 32
-        readonly property int heading1: 24
-        readonly property int heading2: 18
-        readonly property int bodyLarge: 16
-        readonly property int body: 14
-        readonly property int caption: 12
-        readonly property int label: 11
-        readonly property int status: 13
+        property real zoom: 1
+        readonly property int display: Math.ceil(32 * zoom - 0.5)
+        readonly property int heading1: Math.ceil(24 * zoom - 0.5)
+        readonly property int heading2: Math.ceil(18 * zoom - 0.5)
+        readonly property int bodyLarge: Math.ceil(16 * zoom - 0.5)
+        readonly property int body: Math.ceil(14 * zoom - 0.5)
+        readonly property int caption: Math.ceil(12 * zoom - 0.5)
+        readonly property int label: Math.ceil(11 * zoom - 0.5)
+        readonly property int status: Math.ceil(13 * zoom - 0.5)
     }
 
     component Timing: QtObject {
@@ -136,8 +142,8 @@ QtObject {
     // Each group has its own type, so tools can check names like theme.colors.card.
     readonly property Colors colors: Colors { pixel: themeRoot.pixel }
     readonly property Radius radius: Radius {}
-    readonly property Spacing spacing: Spacing {}
-    readonly property Typography typography: Typography {}
+    readonly property Spacing spacing: Spacing { zoom: themeRoot.zoom }
+    readonly property Typography typography: Typography { zoom: themeRoot.zoom }
     readonly property Timing animation: Timing {}
     readonly property Elevation elevation: Elevation {}
     readonly property NotchSizes notch: NotchSizes {}

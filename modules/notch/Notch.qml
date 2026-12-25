@@ -147,6 +147,7 @@ Scope {
         showNow(next)
     }
     function showNow(next) {
+        consoleBounce.complete()   // so closing still morphs
         if (next === "settings") {
             openSettings()
             next = "idle"
@@ -158,6 +159,9 @@ Scope {
         if (next === "idle" && view !== "idle") { giveBack.restart(); closedFrom = view }
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
+        // Quick settings have a place of their own on the bar, however they are opened.
+        if (next === "controls" && barred && !away && prefs.values.quickFrom !== "mouse")
+            anchorX = prefs.values.quickFrom === "left" ? 0 : prefs.values.quickFrom === "right" ? roomX : -1
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
@@ -193,15 +197,15 @@ Scope {
     // pointer that closed it.
     property bool launcherPlaced: false
     // A click on the bar opens under the pointer, and a second click closes.
-    // The Size slider in Look: the pill and the bar are laid out at their own
-    // size and then drawn bigger or smaller, so text and icons grow with them.
+    // The Size slider in Look: the pill and the bar are laid out at their chosen
+    // size (their zoom), so text and icons grow with them and stay sharp.
     readonly property real topScale: Math.max(0.8, Math.min(1.6, Number(prefs.values.topScale) || 1))
     readonly property int idleHeight: Math.round(theme.notch.idleHeight * topScale)
     readonly property int idleWidth: Math.round(theme.notch.idleWidth * topScale)
-    readonly property real idleContentWidth: idleView.implicitWidth * topScale
+    readonly property real idleContentWidth: idleView.implicitWidth
     function fromBar(page, x) {
         panelScreen = null
-        const at = x * topScale   // the bar is drawn scaled; x is in its own units
+        const at = x
         // Waiting to switch: the latest click is the one that counts, and a
         // click on the panel that is open keeps it.
         if (pendingSwap !== "") {
@@ -279,6 +283,18 @@ Scope {
     readonly property int consoleEdge: 16
     property bool consoleDragging: false
     property bool consoleBig: false
+    // Letting go of an edge: the left, right and bottom edges all swing out by
+    // this much and settle back. The text stays where it is.
+    property real consoleKick: 0
+    SequentialAnimation {
+        id: consoleBounce
+        NumberAnimation { target: root; property: "consoleKick"; to: 16; duration: 110; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "consoleKick"; to: 0; duration: 380; easing.type: Easing.OutBack; easing.overshoot: 2.2 }
+    }
+    // Two settings written together do not both read back at once: the height
+    // follows a moment later. The dragged size counts until they are in, or the
+    // frame would jump back to its old height first.
+    Timer { id: dragSaved; interval: 200; onTriggered: root.consoleDragging = false }
     property real dragW: 0
     property real dragH: 0
     property real dragFromW: 0
@@ -288,17 +304,26 @@ Scope {
     function consoleFit(size, least, most) { return Math.round(Math.max(Math.min(least, most), Math.min(most, size))) }
     readonly property int consoleW: consoleBig ? consoleMaxW : consoleFit(consoleDragging ? dragW : (consoleMaxW + 80) * prefs.values.consoleWidth / 100, 480, consoleMaxW)
     readonly property int consoleH: consoleBig ? consoleMaxH : consoleFit(consoleDragging ? dragH : (consoleMaxH + idleHeight + 60) * prefs.values.consoleHeight / 100, 220, consoleMaxH)
+    // On the bar it can hang from either end or the pointer (Settings > Console).
+    // Against a screen edge, that side stays put and only the other one moves.
+    readonly property real roomX: shownScreen ? shownScreen.width : 1920
+    readonly property int consoleWall: consoleDragging ? dragWall : !barred || anchorX < 0 ? 0
+        : anchorX - consoleW / 2 <= 0 ? -1 : anchorX + consoleW / 2 >= roomX ? 1 : 0
+    property int dragWall: 0
     // Where the text goes: the settled frame, not the one still growing.
     function consolePlace() {
-        const wide = shownScreen ? shownScreen.width : 1920
-        return { screen: shownScreen ? shownScreen.name : "", x: Math.round((wide - consoleW) / 2) + consoleEdge,
+        const x = !barred || anchorX < 0 ? (roomX - consoleW) / 2 : Math.max(0, Math.min(roomX - consoleW, anchorX - consoleW / 2))
+        return { screen: shownScreen ? shownScreen.name : "", x: Math.round(x) + consoleEdge,
             y: topInset + (barred && !away ? idleHeight : topGap) + consoleStrip,
             w: consoleW - consoleEdge * 2, h: consoleH - consoleStrip - consoleEdge }
     }
     function sendPlace(kind) { terminal.send(Object.assign({ type: kind }, consolePlace())) }
-    function toggleConsole() {
+    // x: where the bar was clicked; -1 from the keyboard, which has no spot of its own.
+    function toggleConsole(x = -1) {
         if (!prefs.values.consoleEnabled) return
-        toggle("console")
+        if (!barred) { toggle("console"); return }
+        const from = prefs.values.consoleFrom
+        fromBar("console", from === "left" ? 0 : from === "right" ? (screen ? screen.width : 1920) : from === "mouse" ? x : -1)
     }
     property bool wasConsole: false
     function followConsole() {
@@ -317,6 +342,8 @@ Scope {
         onGone: if (root.view === "console") root.show("idle")
     }
     readonly property var terminalService: terminal
+    // Whether there is an icon for it.
+    readonly property bool consoleShown: terminal.running && prefs.values.consoleEnabled && prefs.values.consoleIcon
     // A page other than `except` whose contents are still on their way out.
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
@@ -514,7 +541,7 @@ Scope {
         onTriggered: {
             if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
-            root.anchorX = root.barred ? bar.mediaX() * root.topScale : -1
+            root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
         }
     }
@@ -533,7 +560,7 @@ Scope {
         interval: 250
         onTriggered: {
             if (!root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
-            root.anchorX = bar.appX() * root.topScale
+            root.anchorX = bar.appX()
             root.show("app")
         }
     }
@@ -783,7 +810,7 @@ Scope {
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the bar takes the pointer; the corners let it through.
-        mask: Region { width: Math.ceil(bar.width * root.topScale); height: root.idleHeight }
+        mask: Region { width: bar.width; height: root.idleHeight }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-bar"
         BackgroundEffect.blurRegion: root.blurred ? barBlur : null
@@ -797,11 +824,9 @@ Scope {
 
         BarView {
             id: bar
-            // Laid out at its own size, drawn at the chosen one.
-            width: parent.width / root.topScale
-            height: theme.notch.idleHeight
-            scale: root.topScale
-            transformOrigin: Item.TopLeft
+            width: parent.width
+            height: root.idleHeight
+            zoom: root.topScale
             prefs: root.prefsService
             workspaces: root.workspacesService
             microphone: root.microphoneService
@@ -810,7 +835,6 @@ Scope {
             pending: notifications.count
             keeper: timekeeper
             now: root.now
-            openView: root.view
             stats: systemStats
             appIcon: activeApp.icon
             appWindows: activeApp.windows.length
@@ -819,9 +843,9 @@ Scope {
                 else { appTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
             }
             onPageRequested: (page, x) => root.fromBar(page, x)
-            consoles: terminal.running && prefs.values.consoleEnabled && prefs.values.consoleIcon
+            consoles: root.consoleShown
             consoleBusy: terminal.busy > 0
-            onConsoleRequested: click => { if (click || prefs.values.consoleMiddleClick) root.toggleConsole() }
+            onConsoleRequested: (click, x) => { if (click || prefs.values.consoleMiddleClick) root.toggleConsole(x) }
             onOverClockChanged: {
                 if (overClock) { leaveTimer.stop(); enterTimer.restart() }
                 else { enterTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
@@ -1005,16 +1029,16 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, controls: root.controlsWidth,
-                console: root.consoleW, calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: root.mode === "console" ? root.consoleH : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
+                console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+            height: root.mode === "console" ? root.consoleH + root.consoleKick : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
             Behavior on width {
-                enabled: !root.snap && !root.consoleDragging
+                enabled: !root.snap && !root.consoleDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Behavior on height {
-                enabled: !root.snap && !root.consoleDragging
+                enabled: !root.snap && !root.consoleDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Keys.onEscapePressed: root.show("idle")
@@ -1094,12 +1118,13 @@ Scope {
                     keeper: timekeeper
                     onTimerClicked: root.show("timer")
                     onJobsClicked: root.show("jobs")
+                    consoles: root.consoleShown
+                    consoleBusy: root.terminalService.busy > 0
+                    onConsoleClicked: root.toggleConsole()
                     enabled: root.mode === "idle"
-                    // Laid out at its own size, drawn at the chosen one.
-                    width: parent.width / root.topScale
-                    height: theme.notch.idleHeight
-                    scale: root.topScale
-                    transformOrigin: Item.TopLeft
+                    width: parent.width
+                    height: root.idleHeight
+                    zoom: root.topScale
                     now: root.now
                     visible: opacity > 0 && !root.barred   // the bar has its own
                     opacity: root.mode === "idle" ? 1 : 0
@@ -1375,15 +1400,24 @@ Scope {
                         prefs: root.prefsService
                         strip: root.consoleStrip
                         edge: root.consoleEdge
+                        wall: root.consoleWall
                         onHideAsked: root.show("idle")
                         onDragStarted: {
+                            dragSaved.stop()
+                            consoleBounce.complete()
+                            root.dragWall = root.consoleWall
+                            // Opened under the pointer but pushed to an edge: it belongs there now.
+                            if (root.dragWall) root.anchorX = root.dragWall < 0 ? 0 : root.roomX
                             root.dragFromW = root.dragW = root.consoleW
                             root.dragFromH = root.dragH = root.consoleH
                             root.consoleDragging = true
                             root.consoleBig = false
                         }
                         onDragged: (dw, dh) => {
-                            root.dragW = root.consoleFit(root.dragFromW + dw, 480, root.consoleMaxW)
+                            // Hanging free, it grows until it meets the nearest screen edge.
+                            const most = root.dragWall || !root.barred || root.anchorX < 0 ? root.consoleMaxW
+                                : Math.min(root.consoleMaxW, 2 * Math.min(root.anchorX, root.roomX - root.anchorX))
+                            root.dragW = root.consoleFit(root.dragFromW + dw, 480, most)
                             root.dragH = root.consoleFit(root.dragFromH + dh, 220, root.consoleMaxH)
                             root.sendPlace("clip")
                         }
@@ -1391,8 +1425,9 @@ Scope {
                             const v = root.prefsService.values
                             v.consoleWidth = Math.round(root.dragW / (root.consoleMaxW + 80) * 10000) / 100
                             v.consoleHeight = Math.round(root.dragH / (root.consoleMaxH + root.idleHeight + 60) * 10000) / 100
-                            root.consoleDragging = false
+                            dragSaved.restart()
                             root.sendPlace("fit")
+                            if (!Motion.reduced) consoleBounce.restart()
                         }
                         onBigAsked: { root.consoleBig = !root.consoleBig; root.sendPlace("jump") }
                     }

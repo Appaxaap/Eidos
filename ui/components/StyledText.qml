@@ -13,9 +13,16 @@ Text {
         for (let p = parent; p; p = p.parent) if (p["eidosTopFont"] === true) return true
         return false
     }
+    // The size the bar or notch around it is drawn at; 0 elsewhere.
+    readonly property real zoom: {
+        for (let p = parent; p; p = p.parent) if (p["eidosZoom"] !== undefined) return p["eidosZoom"]
+        return 0
+    }
+    // Sharper at a fixed size, and nothing there is stretched.
+    renderType: zoom > 0 ? Text.NativeRendering : Text.QtRendering
     readonly property bool custom: onTop && Fonts.topCustom
     font.family: custom && Fonts.topFamily !== "" ? Fonts.topFamily : Fonts.text
-    font.letterSpacing: -0.3 + (custom ? Fonts.topSpacing : 0)
+    font.letterSpacing: (-0.3 + (custom ? Fonts.topSpacing : 0)) * (zoom || 1)
     font.italic: custom && Fonts.topItalic
     font.underline: custom && Fonts.topUnderline
     font.strikeout: custom && Fonts.topStrike

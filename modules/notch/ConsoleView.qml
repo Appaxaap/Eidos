@@ -12,6 +12,7 @@ Item {
     required property var prefs
     property int strip: 34
     property int edge: 16
+    property int wall: 0                    // against the screen's left (-1) or right (1) edge: that side stays put
     readonly property bool pinned: prefs.values.consoleKeepOpen
     signal hideAsked()
     signal dragStarted()
@@ -99,13 +100,14 @@ Item {
             if (!moving && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 4) return
             if (!moving) { moving = true; root.dragStarted() }
             // Both sides move, to stay in the middle: twice as wide for each step.
-            root.dragged(sx * 2 * (p.x - start.x), sy * (p.y - start.y))
+            // Against a screen edge only the other side does.
+            root.dragged(sx * (root.wall ? 1 : 2) * (p.x - start.x), sy * (p.y - start.y))
         }
         onReleased: { if (moving) root.dragEnded(); moving = false }
         onCanceled: { if (moving) root.dragEnded(); moving = false }
     }
-    Grip { sx: -1; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
-    Grip { sx: 1; x: parent.width - width; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
+    Grip { sx: -1; enabled: root.wall !== -1; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
+    Grip { sx: 1; enabled: root.wall !== 1; x: parent.width - width; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
     Grip {
         id: bottomGrip
         sy: 1
@@ -122,6 +124,6 @@ Item {
         }
     }
     // The corners leave the terminal's own area alone.
-    Grip { sx: -1; sy: 1; y: parent.height - 28; width: 28; height: 28 }
-    Grip { sx: 1; sy: 1; x: parent.width - 28; y: parent.height - 28; width: 28; height: 28 }
+    Grip { sx: root.wall === -1 ? 0 : -1; sy: 1; y: parent.height - 28; width: 28; height: 28 }
+    Grip { sx: root.wall === 1 ? 0 : 1; sy: 1; x: parent.width - 28; y: parent.height - 28; width: 28; height: 28 }
 }

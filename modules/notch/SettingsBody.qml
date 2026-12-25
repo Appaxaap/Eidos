@@ -54,63 +54,6 @@ Item {
     signal dismissed()
     readonly property bool focused: stage.Window.active
     property int page: 0
-    component OptionRow: Rectangle {
-        id: optionRow
-        property string icon: ""
-        property string label: ""
-        property string hint: ""
-        property bool checked: false
-        signal toggled()
-        width: parent.width
-        // Long words wrap before the switch, and the row grows to fit them.
-        height: Math.max(64, optionText.implicitHeight + 20)
-        radius: 16
-        color: rowMouse.containsMouse ? theme.colors.notchRaised : "transparent"
-        MouseArea {
-            id: rowMouse
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: optionRow.toggled()
-        }
-        Rectangle {
-            x: 12
-            anchors.verticalCenter: parent.verticalCenter
-            width: 42; height: 42; radius: 14
-            color: theme.colors.notchRaised
-            Glyph { anchors.centerIn: parent; code: optionRow.icon; size: 21; color: theme.colors.accent }
-        }
-        Column {
-            id: optionText
-            anchors.left: parent.left; anchors.leftMargin: 68
-            anchors.right: optionToggle.left; anchors.rightMargin: 14
-            anchors.verticalCenter: parent.verticalCenter
-            StyledText {
-                width: parent.width
-                wrapMode: Text.Wrap
-                text: optionRow.label
-                color: theme.colors.primaryText
-                font.pixelSize: theme.typography.body
-            }
-            StyledText {
-                width: parent.width
-                wrapMode: Text.Wrap
-                visible: optionRow.hint.length > 0
-                text: optionRow.hint
-                color: theme.colors.secondaryText
-                font.pixelSize: theme.typography.caption
-            }
-        }
-        Toggle {
-            id: optionToggle
-            anchors.right: parent.right
-            anchors.rightMargin: 16
-            anchors.verticalCenter: parent.verticalCenter
-            checked: optionRow.checked
-            onToggled: optionRow.toggled()
-        }
-    }
-
 
     Theme { id: theme; host: window }
 
@@ -254,8 +197,10 @@ Item {
         { title: "Console", icon: "terminal", about: "A terminal that opens out of the notch. Clicking elsewhere hides it and what runs in it carries on; its × ends it. Needs the qmltermwidget package.", options: [
             { key: "consoleEnabled", icon: "terminal", label: "Use the console", hint: "Off hides it everywhere" },
             { key: "consoleMiddleClick", icon: "mouse", label: "Middle click to open", hint: "On an empty part of the bar or notch. Windows + Enter works too", needs: ["consoleEnabled"] },
+            { key: "consoleFrom", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["consoleEnabled"] },
             { key: "consoleKeepOpen", icon: "keep", label: "Keep open when I click elsewhere", hint: "The same as the pin on the console", needs: ["consoleEnabled"] },
-            { key: "consoleIcon", icon: "visibility", label: "Icon beside the clock", hint: "Only while a console is running. A green dot means it is busy", style: "bar", needs: ["consoleEnabled"] },
+            { key: "consoleIcon", icon: "visibility", label: "Show an icon", hint: "Only while a console is running. A green dot means it is busy", needs: ["consoleEnabled"] },
+            { key: "consoleIconSide", icon: "swap_horiz", label: "Icon position", hint: "Middle is beside the clock", choices: [["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["consoleEnabled", "consoleIcon"] },
             { key: "consoleNotify", icon: "notifications", label: "Tell me when a long command finishes", hint: "Over 30 seconds, while the console is hidden", needs: ["consoleEnabled"] },
             { key: "consoleCopySelect", icon: "copy", label: "Copy when I select text", hint: "Off uses Ctrl + Shift + C", needs: ["consoleEnabled"] },
             { key: "consolePasteMiddle", icon: "content_paste", label: "Middle click pastes", hint: "Inside the console, the text selected last", needs: ["consoleEnabled"] },
@@ -1039,6 +984,9 @@ Item {
                     }
                 }
 
+                // Only the bar has more than one place to open from.
+                FromCard { visible: window.current.title === "Quick settings" && !window.searching && window.prefs.style === "bar"; prefs: window.prefs; key: "quickFrom" }
+
                 // Pixel style's own colours; greyed while Default is chosen.
                 Column {
                     visible: window.current.title === "Quick settings" && !window.searching
@@ -1625,39 +1573,7 @@ Item {
                         }
                     }
 
-                    // Where the menu opens.
-                    Rectangle {
-                        width: parent.width
-                        height: launcherPlaceCol.y + launcherPlaceCol.implicitHeight + theme.spacing.md
-                        radius: 20
-                        color: theme.colors.card
-                        Column {
-                            id: launcherPlaceCol
-                            x: theme.spacing.lg
-                            y: theme.spacing.md
-                            width: parent.width - x * 2
-                            spacing: theme.spacing.sm
-                            StyledText {
-                                text: "Placement"
-                                color: theme.colors.primaryText
-                                font.pixelSize: theme.typography.body
-                            }
-                            Repeater {
-                                model: [["mouse", "Follow the mouse", "Opens under the pointer, wherever you click the bar", "mouse"],
-                                        ["center", "Centre", "Always opens in the middle of the screen", "arrow_upward"],
-                                        ["left", "Left", "Always opens on the left side of the screen", "arrow_back"],
-                                        ["right", "Right", "Always opens on the right side of the screen", "arrow_forward"]]
-                                OptionRow {
-                                    required property var modelData
-                                    icon: modelData[3]
-                                    label: modelData[1]
-                                    hint: modelData[2]
-                                    checked: (window.prefs.values.launcherPlacement || "mouse") === modelData[0]
-                                    onToggled: window.prefs.values.launcherPlacement = modelData[0]
-                                }
-                            }
-                        }
-                    }
+                    FromCard { prefs: window.prefs; key: "launcherPlacement"; middle: "center" }
 
                     // The greeting on the favourites page.
                     Rectangle {
@@ -1827,6 +1743,12 @@ Item {
                                 color: "transparent"
                                 function flip() {
                                     const key = modelData.key
+                                    // Clicking the row steps to the next place.
+                                    if (modelData.choices) {
+                                        const all = modelData.choices.map(c => c[0])
+                                        window.prefs.values[key] = all[(all.indexOf(window.prefs.values[key]) + 1) % all.length]
+                                        return
+                                    }
                                     const on = !window.prefs.values[key]
                                     window.prefs.values[key] = on
                                     // The two corner options are alternatives, so one turns the other off.
@@ -1845,7 +1767,10 @@ Item {
                                     icon: option.modelData.icon || window.current.icon
                                     label: option.modelData.label
                                     hint: option.modelData.hint || ""
-                                    checked: window.prefs.values[option.modelData.key]
+                                    checked: !option.modelData.choices && window.prefs.values[option.modelData.key]
+                                    choices: option.modelData.choices || []
+                                    value: option.modelData.choices ? window.prefs.values[option.modelData.key] : ""
+                                    onPicked: value => window.prefs.values[option.modelData.key] = value
                                     onToggled: option.flip()
                                 }
                             }

@@ -1023,25 +1023,34 @@ Item {
                 switchable: false
                 onBack: { if (sp.section >= 0) sp.section = -1; else root.detail = "" }
             }
-            Flickable {
+            // The sections in pages side by side, like the tiles of quick settings:
+            // swipe, turn the wheel or click a dot. As many rows as fit.
+            readonly property int count: body.pages.length
+            readonly property int perPage: 3 * Math.max(1, Math.floor((height - spTiles.y - spDots.height) / (root.tileHeight + root.gap)))
+            ListView {
                 id: spTiles
-                flickDeceleration: 650
-                maximumFlickVelocity: 12000
-                FastWheel { flickable: spTiles }
                 visible: sp.section < 0
                 y: spHead.height + theme.spacing.md
                 width: parent.width
-                height: parent.height - y
-                clip: true
+                height: sp.perPage / 3 * (root.tileHeight + root.gap) - root.gap
+                orientation: ListView.Horizontal
+                snapMode: ListView.SnapOneItem
+                highlightRangeMode: ListView.StrictlyEnforceRange
+                highlightMoveDuration: theme.animation.slow
                 boundsBehavior: Flickable.StopAtBounds
-                contentHeight: spGrid.height
-                Grid {
-                    id: spGrid
-                    width: parent.width
+                flickDeceleration: 650
+                maximumFlickVelocity: 12000
+                clip: true
+                model: Math.ceil(sp.count / sp.perPage)
+                delegate: Grid {
+                    id: sectionPage
+                    required property int index
+                    width: spTiles.width
+                    height: spTiles.height
                     columns: 3
                     spacing: root.gap
                     Repeater {
-                        model: body.pages
+                        model: body.pages.slice(sectionPage.index * sp.perPage, sectionPage.index * sp.perPage + sp.perPage)
                         Rectangle {
                             id: st
                             required property var modelData
@@ -1060,10 +1069,24 @@ Item {
                                 StyledText { width: parent.width; elide: Text.ElideRight; text: st.modelData.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.status; font.weight: Font.DemiBold }
                                 StyledText { width: parent.width; visible: text !== ""; elide: Text.ElideRight; text: st.sub; color: theme.colors.secondaryText; font.pixelSize: theme.typography.label }
                             }
-                            MouseArea { id: stMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.open(st.index) }
+                            MouseArea { id: stMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: sp.open(sectionPage.index * sp.perPage + st.index) }
                         }
                     }
                 }
+            }
+            MouseArea {
+                visible: spTiles.visible
+                anchors.fill: spTiles
+                acceptedButtons: Qt.NoButton
+                onWheel: wheel => root.wheelPage(wheel, spTiles.currentIndex, spTiles.count, p => spTiles.currentIndex = p)
+            }
+            Item {
+                id: spDots
+                visible: spTiles.visible
+                y: spTiles.y + spTiles.height + root.gap
+                width: parent.width
+                height: 30
+                PageDots { anchors.centerIn: parent; count: spTiles.count; current: spTiles.currentIndex; onPicked: i => spTiles.currentIndex = i }
             }
             SettingsBody {
                 id: body
