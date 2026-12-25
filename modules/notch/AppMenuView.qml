@@ -18,7 +18,7 @@ Column {
     readonly property var windows: apps.app === target.app ? apps.windows : []
     signal dismissed()
     spacing: 2
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     StyledText {
         x: theme.spacing.sm

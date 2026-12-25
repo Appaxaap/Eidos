@@ -12,9 +12,11 @@ Rectangle {
     id: root
     required property var stats
     property var shown: ({ cpu: true, ram: true, disk: true, net: true })
-    Theme { id: theme }
-    implicitWidth: row.implicitWidth + theme.spacing.md * 2
-    implicitHeight: 24
+    property real zoom: 1
+    Theme { id: theme; host: root; zoom: root.zoom }
+    readonly property int pad: theme.spacing.md   // around the text, for the highlight
+    implicitWidth: row.implicitWidth + pad * 2
+    implicitHeight: theme.z(24)
     radius: height / 2
     color: mouse.containsMouse ? theme.colors.notchHover : "transparent"
 
@@ -29,7 +31,7 @@ Rectangle {
         { key: "ram", label: "RAM", warn: memory >= 0.9, text: Math.round(memory * 100) + "%" },
         { key: "disk", label: "Disk", warn: stats.diskTotal > 0 && stats.diskFree / stats.diskTotal <= 0.1,
           text: (stats.diskFree / 1073741824).toFixed(stats.diskFree < 10737418240 ? 1 : 0) + " GB free" },
-        { key: "net", label: "Net", warn: false, text: "↓ " + speed(stats.download) + "  ↑ " + speed(stats.upload) }
+        { key: "net", label: "Net", warn: false, text: speed(stats.download), text2: speed(stats.upload) }
     ].filter(entry => shown[entry.key] !== false)
 
     MouseArea {
@@ -49,14 +51,19 @@ Rectangle {
                 id: meter
                 required property int index
                 readonly property var entry: root.meters[index]
-                spacing: 5
-                StyledText { text: meter.entry.label; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
-                StyledText {
-                    text: meter.entry.text
-                    color: meter.entry.warn ? "#ff6b6b" : theme.colors.primaryText
-                    font.pixelSize: theme.typography.caption
-                    font.weight: Font.DemiBold
-                }
+                spacing: theme.z(5)
+                // The same size as the clock, so the Font card changes them all alike.
+                // The arrows are drawn, not typed: many fonts have none.
+                readonly property bool two: entry.text2 !== undefined
+                StyledText { width: Math.ceil(implicitWidth); text: meter.entry.label; color: theme.colors.secondaryText; font.pixelSize: theme.typography.body; font.weight: Font.DemiBold }
+                // Closer to its own number than to what comes before.
+                Item { visible: meter.two; anchors.verticalCenter: parent.verticalCenter; width: theme.z(13); height: theme.z(14)
+                    Glyph { anchors.right: parent.right; anchors.rightMargin: -theme.z(2); anchors.verticalCenter: parent.verticalCenter; code: "arrow_upward"; size: theme.z(11); rotation: 180 } }
+                StyledText { width: Math.ceil(implicitWidth); text: meter.entry.text; color: meter.entry.warn ? "#ff6b6b" : theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.DemiBold }
+                // Closer to its own number than to what comes before.
+                Item { visible: meter.two; anchors.verticalCenter: parent.verticalCenter; width: theme.z(13); height: theme.z(14)
+                    Glyph { anchors.right: parent.right; anchors.rightMargin: -theme.z(2); anchors.verticalCenter: parent.verticalCenter; code: "arrow_upward"; size: theme.z(11) } }
+                StyledText { width: Math.ceil(implicitWidth); visible: meter.two; text: meter.entry.text2 ?? ""; color: meter.entry.warn ? "#ff6b6b" : theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.DemiBold }
             }
         }
     }

@@ -1,17 +1,18 @@
 #!/usr/bin/env bash
-# Chooses what Alt+Tab looks like:  switcher.sh cards|drop|kde [bar|notch|island]
+# Chooses what Alt+Tab looks like:  switcher.sh cards|drop|kde [bar|notch|island] [colour]
 # Only writes and tells KWin when something is really different.
 set -euo pipefail
 here="$(dirname "$(realpath "$0")")"
 tabbox="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/tabbox"
 changed=
+bg="${3:-#000000}"
 
 # KWin takes switchers from packages, and keeps a loaded one until logout, so
 # each version of a design gets its own name. The drop one comes twice: below
 # the bar, or from the very top for the notch and island styles.
 package() {  # id, name, source, top: sets $id
     local new dir old
-    new="$(sed "s|0 /\*TOP\*/|$4|" "$3")"
+    new="$(sed -e "s|0 /\*TOP\*/|$4|" -e "s|\"#000000\" /\*BG\*/|\"$bg\"|" "$3")"
     id="$1-$(printf '%s' "$new" | sha1sum | cut -c1-6)"
     dir="$tabbox/$id"
     # Only packages made by this script are cleared away.
@@ -29,7 +30,7 @@ package() {  # id, name, source, top: sets $id
 }
 shopt -s nullglob
 package eidos-cards "Eidos cards" "$here/switcher/cards.qml" 0; cards=$id
-package eidos-drop "Eidos drop" "$here/switcher/drop.qml" 32; drop=$id
+package eidos-drop "Eidos drop" "$here/switcher/drop.qml" 0; drop=$id
 package eidos-droptop "Eidos drop (top)" "$here/switcher/drop.qml" 0; droptop=$id
 # The first version's name for the last one.
 if [ -f "$tabbox/eidos-drop-top/contents/ui/main.qml" ]; then
@@ -39,7 +40,7 @@ fi
 
 case "${1:-cards}" in
     drop) [ "${2:-bar}" = bar ] && layout=$drop || layout=$droptop; delay=0 ;;
-    kde) layout=org.kde.breeze.desktop; delay= ;;
+    kde) layout=thumbnail_grid; delay= ;;
     *) layout=$cards; delay=0 ;;
 esac
 # KWin waits 90 ms before showing a switcher, so a quick tap shows nothing.
