@@ -12,7 +12,7 @@ Item {
     property int size: 16
     property color color: theme.colors.primaryText
 
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     width: Math.round(size * 1.25)
     height: width
 

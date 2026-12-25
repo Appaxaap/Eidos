@@ -8,8 +8,11 @@ import "../../ui/components"
 // The pill: current media (when there is a player), the clock and workspaces.
 Item {
     id: root
+    // Its text follows the Font card in Look.
+    readonly property bool eidosTopFont: true
     property var player: null
     property int pending: 0
+    property bool bell: true   // the bar can hide the bell on its own
     // The timer or the stopwatch, so its progress shows while it runs.
     // When both are going, the countdown wins: it is the one that ends.
     property var keeper: null
@@ -44,8 +47,11 @@ Item {
     readonly property Item mediaItem: mediaRow
     // Nothing to show in it right now.
     readonly property bool empty: row.implicitWidth === 0
+    // The bell with how many are waiting. Worked out here, not from the
+    // layout: a hidden row is not laid out, so `empty` would not notice.
+    readonly property bool showBell: part !== "media" && part !== "timer" && pending > 0 && prefs.values.notifications && bell
     implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     component MediaButton: IconButton {
         implicitWidth: 24
@@ -93,7 +99,10 @@ Item {
             width: micRow.width + 4
             height: 26
             radius: 13
-            color: "#3a2810"
+            // Look > Microphone chip colour: a shade up from the bar by default.
+            readonly property string picked: String(root.prefs.values.micChipColor || "")
+            readonly property color base: picked === "" ? theme.colors.lift("#25252B") : picked === "wallpaper" ? Accent.darkTint : picked
+            color: Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - (root.prefs.values.micChipTransparency || 0)))
             HoverHandler { id: micHover }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
             Row {
@@ -103,9 +112,9 @@ Item {
                 height: 22
                 spacing: 6
                 leftPadding: 8
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : "#ff9f0a" }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : theme.colors.accent }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : theme.colors.accent; font.pixelSize: theme.typography.caption }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: 22; implicitHeight: 22
@@ -126,36 +135,6 @@ Item {
         }
 
         PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
-        // A screen recording: click it to stop.
-        Rectangle {
-            visible: (root.part === "" || root.part === "mic") && root.microphone.recorder.recording
-            anchors.verticalCenter: parent.verticalCenter
-            width: recRow.width + 18
-            height: 26
-            radius: 13
-            color: Qt.alpha("#e5484d", recHover.hovered ? 0.34 : 0.22)
-            HoverHandler { id: recHover }
-            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.recorder.stop() }
-            Row {
-                id: recRow
-                anchors.centerIn: parent
-                spacing: 6
-                Rectangle {
-                    id: recDot
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 7; height: 7; radius: 3.5
-                    color: "#e5484d"
-                    SequentialAnimation on opacity {
-                        running: root.microphone.recorder.recording && !Motion.reduced
-                        loops: Animation.Infinite
-                        NumberAnimation { to: 0.35; duration: 700 }
-                        NumberAnimation { to: 1; duration: 700 }
-                    }
-                }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.recorder.clock }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: recHover.hovered ? "stop" : "recording"; color: "#e5484d"; font.pixelSize: theme.typography.caption }
-            }
-        }
         PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
 
         // A meeting about to start.
@@ -311,14 +290,33 @@ Item {
 
             HoverHandler { id: mediaHover }
 
-            ClippingRectangle {
+            Item {
+                id: art
+                // The bar is drawn scaled (Top bar size), but a ClippingRectangle
+                // is painted to a picture of its own size first, and stretching
+                // that looks bad. So it is laid out at the size it ends up on
+                // screen and brought back down here, which cancels the stretch.
+                readonly property real drawn: Math.max(0.8, Math.min(1.6, Number(root.prefs.values.topScale) || 1))
                 anchors.verticalCenter: parent.verticalCenter
                 width: 22; height: 22
-                radius: 6
-                color: theme.colors.notchRaised
                 HoverHandler { id: artHover }
-                Glyph { anchors.centerIn: parent; code: "music_note"; size: 13 }
-                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+                ClippingRectangle {
+                    width: parent.width * art.drawn; height: width
+                    scale: 1 / art.drawn
+                    transformOrigin: Item.TopLeft
+                    radius: 6 * art.drawn
+                    color: theme.colors.notchRaised
+                    Glyph { anchors.centerIn: parent; code: "music_note"; size: 13 * art.drawn }
+                    Image {
+                        anchors.fill: parent
+                        fillMode: Image.PreserveAspectCrop
+                        // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                        sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                        mipmap: true
+                        asynchronous: true
+                        source: root.player ? root.player.trackArtUrl : ""
+                    }
+                }
             }
             StyledText {
                 visible: root.prefs.values.mediaTitle
@@ -368,7 +366,7 @@ Item {
 
         // Something is waiting in the notification list.
         Row {
-            visible: root.part !== "media" && root.part !== "timer" && root.pending > 0 && root.prefs.values.notifications
+            visible: root.showBell
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }

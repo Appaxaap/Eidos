@@ -12,7 +12,7 @@ Rectangle {
     id: root
     required property var stats
     property var shown: ({ cpu: true, ram: true, disk: true, net: true })
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitWidth: row.implicitWidth + theme.spacing.md * 2
     implicitHeight: 24
     radius: height / 2

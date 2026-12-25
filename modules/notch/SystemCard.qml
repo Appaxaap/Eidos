@@ -15,7 +15,7 @@ Rectangle {
     property bool vertical: false
     property bool compact: false   // short rows, for a half-width block
     signal opened()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 58
     radius: compact ? theme.radius.lg : theme.radius.sm
     color: compact ? (mouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised)
