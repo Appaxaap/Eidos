@@ -152,6 +152,7 @@ Scope {
             property string micChipColor: ""          // the bar's "mic on" chip: "" = a shade lighter than the background, a hex colour, or "wallpaper"
             property real micChipTransparency: 0.0    // the mic chip only, on top of backgroundTransparency; 0 to 1
             property bool corners: true
+            property bool cornersTopOnly: false   // round the top corners only, none at the bottom
             property bool modernSettings: false   // settings open out of the notch, not in a window
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors

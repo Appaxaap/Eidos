@@ -256,8 +256,8 @@ Scope {
         }
     }
     LazyLoader {
-        active: prefs.values.corners
-        ScreenCorners {}
+        active: root.prefs.values.corners || root.prefs.values.cornersTopOnly
+        ScreenCorners { topOnly: root.prefs.values.cornersTopOnly }
     }
     // Checks every second, so the clock is right straight after sleep, but only
     // hands a new time to the views when the minute changes: they show no seconds.
