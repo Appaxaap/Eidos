@@ -8,6 +8,8 @@ import "../../ui/components"
 // The pill: current media (when there is a player), the clock and workspaces.
 Item {
     id: root
+    // Its text follows the Font card in Look.
+    readonly property bool eidosTopFont: true
     property var player: null
     property int pending: 0
     // The timer or the stopwatch, so its progress shows while it runs.

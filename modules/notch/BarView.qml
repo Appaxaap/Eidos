@@ -12,6 +12,8 @@ import "../../ui/components"
 // middle, status right. Otherwise the notch's own contents sit in the middle.
 Item {
     id: root
+    // Its text follows the Font card in Look.
+    readonly property bool eidosTopFont: true
     required property var prefs
     required property var workspaces
     required property var microphone

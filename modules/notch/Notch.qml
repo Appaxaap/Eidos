@@ -188,6 +188,16 @@ Scope {
     Binding { target: Accent; property: "fromWallpaper"; value: root.prefs.values.wallpaperAccent }
     Binding { target: Accent; property: "background"; value: root.prefs.values.background === "wallpaper" ? Accent.darkTint : root.prefs.values.background }
     Binding { target: Accent; property: "backgroundTransparency"; value: root.prefs.values.backgroundTransparency }
+    // The Font card in Look.
+    Binding { target: Fonts; property: "topCustom"; value: !!root.prefs.values.topFontCustom }
+    Binding { target: Fonts; property: "topFamily"; value: String(root.prefs.values.topFontFamily || "") }
+    Binding { target: Fonts; property: "topWeight"; value: Number(root.prefs.values.topFontWeight ?? -1) }
+    Binding { target: Fonts; property: "topItalic"; value: !!root.prefs.values.topFontItalic }
+    Binding { target: Fonts; property: "topUnderline"; value: !!root.prefs.values.topFontUnderline }
+    Binding { target: Fonts; property: "topStrike"; value: !!root.prefs.values.topFontStrike }
+    Binding { target: Fonts; property: "topCaps"; value: String(root.prefs.values.topFontCaps || "") }
+    Binding { target: Fonts; property: "topSize"; value: Number(root.prefs.values.topFontSize) || 1 }
+    Binding { target: Fonts; property: "topSpacing"; value: Number(root.prefs.values.topFontSpacing) || 0 }
     Binding { target: Accent; property: "cardCustom"; value: String(root.prefs.values.cardColor || "").length > 0 }
     Binding { target: Accent; property: "cardColor"; value: root.prefs.values.cardColor === "wallpaper" ? Accent.darkTint : (root.prefs.values.cardColor || "transparent") }
     Binding { target: Accent; property: "cardTransparency"; value: root.prefs.values.cardTransparency || 0 }

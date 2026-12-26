@@ -135,6 +135,16 @@ Scope {
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property real topScale: 1.0
+            // The Font card: the text on the notch, island and bar.
+            property bool topFontCustom: false
+            property string topFontFamily: ""
+            property int topFontWeight: -1            // -1: each keeps its own
+            property bool topFontItalic: false
+            property bool topFontUnderline: false
+            property bool topFontStrike: false
+            property string topFontCaps: ""           // "", "upper", "small"
+            property real topFontSize: 1.0            // 0.7 to 1.5
+            property real topFontSpacing: 0.0         // -1 to 3 px               // size of the notch, island or bar and all in it; 0.8 to 1.6
             property real backgroundTransparency: 0.0 // 0 = opaque, 1 = no background
             property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
             property string cardColor: ""             // cards: "" = a shade lighter than the background, a hex colour, or "wallpaper"
