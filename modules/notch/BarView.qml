@@ -57,16 +57,20 @@ Item {
     // click anywhere empty. click: from the icon, not a middle click.
     property bool consoles: false
     property bool consoleBusy: false
-    // Spread out: which of the three places has the icon. Otherwise the pill places it.
-    readonly property string consoleSide: consoles && spread ? prefs.values.consoleIconSide : ""
     signal consoleRequested(bool click, real x)
     // The music player's icon, the same.
     property bool musics: false
-    readonly property string musicSide: musics && spread ? prefs.values.musicIconSide : ""
     signal musicRequested(real x)
     signal sourceRequested(real x)
     signal musicHeld(real x)
     signal keyClicked(string page, real x)  // with Ctrl, Shift or Alt
+    // Edit mode: everything on it can be dragged to another place.
+    property bool editing: false
+    property bool consolesNow: consoles     // really there, not only for edit mode
+    property bool musicsNow: musics
+    property Item ghost: null
+    signal editTapped(real x)
+    signal handled()
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
     Theme { id: theme; host: root; zoom: root.zoom }
 
@@ -98,6 +102,12 @@ Item {
         onTimerClicked: root.pageRequested("timer", middle.mapToItem(root, middle.width / 2, 0).x)
         onJobsClicked: root.open("jobs", middle)
         consoles: root.consoles
+        consolesNow: root.consolesNow
+        musicsNow: root.musicsNow
+        editing: root.editing && !root.spread
+        ghost: root.ghost
+        onEditTapped: root.editTapped(middle.x + middle.width / 2)
+        onHandled: root.handled()
         consoleBusy: root.consoleBusy
         musics: root.musics
         onMusicClicked: root.musicRequested(middle.x + middle.width / 2)
@@ -107,128 +117,161 @@ Item {
         HoverHandler { id: middleHover }
     }
 
-    // After the workspaces when spread out, otherwise just left of the middle.
-    BarMeters {
-        id: readings
-        onOpened: page => root.open(page, readings)
-        zoom: root.zoom
-        visible: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !empty
-        anchors.verticalCenter: parent.verticalCenter
-        x: root.spread ? leftSide.x + leftSide.width - (dots.visible || root.consoleSide === "left" || root.musicSide === "left" ? 0 : root.appPad) + root.gap - pad : middle.x - width - theme.spacing.md
-        stats: root.stats
-        prefs: root.prefs
-        // Never into the middle.
-        room: root.spread ? middleRow.x - root.gap - x : middle.x
+    // Spread out: a left, middle and right zone. Everything has its usual place
+    // in one of them until it is dragged somewhere else in edit mode.
+    Arranger {
+        id: arranger
+        readonly property string consoleAt: root.prefs.values.consoleIconSide
+        readonly property string musicAt: root.prefs.values.musicIconSide
+        readonly property var icons: at => (consoleAt === at ? ["console"] : []).concat(musicAt === at ? ["music"] : [])
+        usual: [["app", "dots", ...icons("left"), "meters"], ["media", "clock", "timer", ...icons("middle"), "mic"],
+            ["traffic", ...icons("right"), "bell", "wifi", "bluetooth", "sound", "battery"]]
+        saved: root.prefs.values.barLayout
+        sides: ({ console: consoleAt, music: musicAt })
+        slots: [appSlot, dotsSlot, consoleSlot, musicSlot, readingsSlot, mediaSlot, clockSlot, timerSlot, micSlot, trafficSlot, bellSlot, wifiSlot, bluetoothSlot, soundSlot, batterySlot]
+        // The middle is grouped like the notch's own contents; see IdleView.
+        gapOf: (a, b, zone) => zone === 1 ? (a.group === b.group || (a.group === "end" && b.group === "icon") ? music.inner : music.outer)
+            : zone === 0 && ["dots", "console", "music"].includes(a.key) && ["dots", "console", "music"].includes(b.key) ? root.gap - root.appPad : root.gap
+        lines: music.lines
+        lined: 1
+        editing: root.editing
+    }
+    Timer { interval: 1500; running: true; onTriggered: arranger.settled = true }
+    // As far from the screen's edge at either end, measured from what is drawn.
+    readonly property int edge: theme.spacing.md + appPad
+    readonly property var leftPlan: arranger.lay(arranger.now[0], 0, "")
+    readonly property var midPlan: arranger.lay(arranger.now[1], 1, "")
+    readonly property var rightPlan: arranger.lay(arranger.now[2], 2, "")
+    // The whole of the middle stays centred. When something comes or goes the
+    // rest makes room smoothly.
+    readonly property int midX: Math.round((width - midPlan.end) / 2)
+    function midway(key) { return midPlan.at[key] !== undefined }
+    function spotOf(key) {
+        if (leftPlan.at[key] !== undefined) return edge + leftPlan.at[key]
+        if (midPlan.at[key] !== undefined) return midX + midPlan.at[key]
+        return rightPlan.at[key] !== undefined ? width - edge - rightPlan.end + rightPlan.at[key] : 0
+    }
+    readonly property bool lastLeft: {
+        const here = arranger.now[0].filter(k => leftPlan.at[k] !== undefined)
+        return here[here.length - 1] === "meters"
     }
 
-    // The network speed sits on the right, before the status icons when spread out, otherwise just right of the middle.
-    BarMeters {
-        id: traffic
-        onOpened: page => root.open(page, traffic)
-        zoom: root.zoom
-        visible: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !empty
-        anchors.verticalCenter: parent.verticalCenter
-        x: root.spread ? rightSide.x - root.gap + pad - width : middle.x + middle.width + theme.spacing.md
-        stats: root.stats
-        prefs: root.prefs
-        network: true
-    }
-
-    Row {
-        id: leftSide
-        visible: root.spread
-        x: theme.spacing.md
-        height: parent.height
-        spacing: root.gap - root.appPad
-        IconButton {
-            id: appButton
-            anchors.verticalCenter: parent.verticalCenter
-            implicitWidth: theme.z(28); implicitHeight: theme.z(28)
-            HoverHandler { id: appHover }
-            // A dot for each window, once there is more than one.
-            Row {
-                visible: root.appIcon !== "" && root.appWindows > 1
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: -theme.z(2)
-                spacing: theme.z(2)
-                Repeater {
-                    model: Math.min(root.appWindows, 4)
-                    Rectangle { width: theme.z(4); height: width; radius: width / 2; color: theme.colors.accent }
+    Item {
+        id: stage
+        anchors.fill: parent
+        Repeater {
+            model: root.spread ? root.midPlan.splits.length : 0
+            BarSplit { required property int index; zoom: root.zoom; x: root.midX + (root.midPlan.splits[index] ?? 0) }
+        }
+        BarSlot {
+            id: appSlot
+            places: arranger; key: "app"; shown: root.spread; spot: root.spotOf(key); zoom: root.zoom
+            before: root.appPad; after: root.appPad; glides: root.midway(key)
+            IconButton {
+                id: appButton
+                anchors.verticalCenter: parent.verticalCenter
+                implicitWidth: theme.z(28); implicitHeight: theme.z(28)
+                HoverHandler { id: appHover }
+                // A dot for each window, once there is more than one.
+                Row {
+                    visible: root.appIcon !== "" && root.appWindows > 1
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom
+                    anchors.bottomMargin: -theme.z(2)
+                    spacing: theme.z(2)
+                    Repeater {
+                        model: Math.min(root.appWindows, 4)
+                        Rectangle { width: theme.z(4); height: width; radius: width / 2; color: theme.colors.accent }
+                    }
+                }
+                // The app in front, or the grid when there is none.
+                code: root.appIcon ? "" : "apps"
+                iconSize: theme.z(14)
+                color: "transparent"
+                onClicked: root.open("launcher", this)
+                // Right click: new window and the like, for the app shown here.
+                MouseArea {
+                    anchors.fill: parent
+                    enabled: root.appIcon !== ""
+                    acceptedButtons: Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.open("app", parent)
+                }
+                Image {
+                    visible: root.appIcon !== ""
+                    anchors.centerIn: parent
+                    width: theme.z(20); height: width
+                    // Exactly the size it is drawn, so it stays sharp.
+                    sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                    source: root.appIcon
                 }
             }
-            // The app in front, or the grid when there is none.
-            code: root.appIcon ? "" : "apps"
-            iconSize: theme.z(14)
-            color: "transparent"
-            onClicked: root.open("launcher", this)
-            // Right click: new window and the like, for the app shown here.
-            MouseArea {
-                anchors.fill: parent
-                enabled: root.appIcon !== ""
-                acceptedButtons: Qt.RightButton
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.open("app", parent)
-            }
-            Image {
-                visible: root.appIcon !== ""
-                anchors.centerIn: parent
-                width: theme.z(20); height: width
-                // Exactly the size it is drawn, so it stays sharp.
-                sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
-                source: root.appIcon
+        }
+        BarSlot {
+            id: dotsSlot
+            places: arranger; key: "dots"; shown: root.spread && root.prefs.values.workspaces && root.workspaces.desktops.length > 1; spot: root.spotOf(key); zoom: root.zoom
+            group: "end"; glides: root.midway(key)
+            WorkspaceDots {
+                id: dots
+                zoom: root.zoom
+                anchors.verticalCenter: parent.verticalCenter
+                workspaces: root.workspaces
             }
         }
-        WorkspaceDots {
-            id: dots
-            zoom: root.zoom
-            visible: root.prefs.values.workspaces && root.workspaces.desktops.length > 1
-            anchors.verticalCenter: parent.verticalCenter
-            workspaces: root.workspaces
+        BarSlot {
+            id: consoleSlot
+            places: arranger; key: "console"; shown: root.spread && root.consoles; spot: root.spotOf(key); zoom: root.zoom
+            group: "icon"; absent: !root.consolesNow; glides: root.midway(key)
+            ConsoleButton { zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
         }
-        ConsoleButton { visible: root.consoleSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
-        ConsoleButton { code: "album"; visible: root.musicSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
-    }
-
-    Row {
-        id: middleRow
-        visible: root.spread
-        // Grouped like the notch's own contents; see IdleView.
-        readonly property bool hasMedia: music.showMedia
-        readonly property bool hasClock: root.prefs.values.clock || timerChip.timerShown
-        readonly property bool hasIcons: root.consoleSide === "middle" || root.musicSide === "middle"
-        height: parent.height
-        spacing: music.outer
-        // The whole of it stays centred. When something comes or goes the rest
-        // makes room smoothly: both movements run together.
-        x: Math.round((parent.width - width) / 2)
-        property bool settled: false
-        Timer { interval: 1500; running: true; onTriggered: middleRow.settled = true }
-        Behavior on x { enabled: middleRow.settled && !Motion.reduced; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
-        move: Transition { enabled: middleRow.settled && !Motion.reduced; NumberAnimation { properties: "x"; duration: 240; easing.type: Easing.OutCubic } }
-
-        IdleView {
-            zoom: root.zoom
-            id: music
-            part: "media"
-            onMusicHeld: root.musicHeld(root.mediaX())
-            onSourceClicked: root.sourceRequested(root.mediaX())
-            visible: showMedia
-            width: implicitWidth
-            height: parent.height
-            prefs: root.prefs
-            workspaces: root.workspaces
-            microphone: root.microphone
-            player: root.player
+        BarSlot {
+            id: musicSlot
+            places: arranger; key: "music"; shown: root.spread && root.musics; spot: root.spotOf(key); zoom: root.zoom
+            group: "icon"; absent: !root.musicsNow; glides: root.midway(key)
+            ConsoleButton { code: "album"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
         }
-        BarSplit { zoom: root.zoom; visible: music.lines && middleRow.hasMedia && middleRow.hasClock }
-        Row {
-            visible: middleRow.hasClock
-            height: parent.height
-            spacing: music.inner
+        // After the workspaces when spread out, otherwise just left of the middle.
+        BarSlot {
+            id: readingsSlot
+            places: arranger; key: "meters"; shown: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !readings.empty; zoom: root.zoom
+            group: "meters"; before: readings.pad; after: readings.pad; glides: root.midway(key)
+            spot: root.spread ? root.spotOf(key) : middle.x - width - theme.spacing.md
+            BarMeters {
+                id: readings
+                onOpened: page => root.open(page, readings)
+                zoom: root.zoom
+                anchors.verticalCenter: parent.verticalCenter
+                stats: root.stats
+                prefs: root.prefs
+                // Never into the middle, where it stands last on the left.
+                room: root.spread ? (root.lastLeft ? root.midX - root.gap - readingsSlot.spot : Infinity) : middle.x
+            }
+        }
+        BarSlot {
+            id: mediaSlot
+            places: arranger; key: "media"; shown: root.spread && music.showMedia; spot: root.spotOf(key); zoom: root.zoom
+            absent: root.player === null; glides: root.midway(key)
+            IdleView {
+                zoom: root.zoom
+                id: music
+                part: "media"
+                onMusicHeld: root.musicHeld(root.mediaX())
+                onSourceClicked: root.sourceRequested(root.mediaX())
+                width: implicitWidth
+                height: parent.height
+                prefs: root.prefs
+                workspaces: root.workspaces
+                microphone: root.microphone
+                player: root.player
+                staging: root.editing
+            }
+        }
+        BarSlot {
+            id: clockSlot
+            places: arranger; key: "clock"; shown: root.spread && root.prefs.values.clock; spot: root.spotOf(key); zoom: root.zoom
+            glides: root.midway(key)
             StyledText {
                 id: clock
-                visible: root.prefs.values.clock
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(root.now, "ddd d MMM    " + root.prefs.timeFormat)
                 color: theme.colors.primaryText
@@ -237,97 +280,121 @@ Item {
                 HoverHandler { id: clockHover; margin: 8 }
                 MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
             }
-            // The running timer, beside the clock.
+        }
+        // The running timer, beside the clock.
+        BarSlot {
+            id: timerSlot
+            places: arranger; key: "timer"; shown: root.spread && timerChip.timerShown; spot: root.spotOf(key); zoom: root.zoom
+            group: "clock"; absent: !timerChip.timerActive && !timerChip.watchActive; glides: root.midway(key)
             IdleView {
                 zoom: root.zoom
                 id: timerChip
                 part: "timer"
-                visible: timerShown
                 width: implicitWidth
                 height: parent.height
                 prefs: root.prefs
                 workspaces: root.workspaces
                 microphone: root.microphone
                 keeper: root.keeper
+                staging: root.editing
                 onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
             }
         }
-        BarSplit { zoom: root.zoom; visible: music.lines && (middleRow.hasMedia || middleRow.hasClock) && middleRow.hasIcons }
-        Row {
-            visible: middleRow.hasIcons
-            height: parent.height
-            spacing: music.inner
-            ConsoleButton { visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
-            ConsoleButton { code: "album"; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
-        }
-        BarSplit { zoom: root.zoom; visible: music.lines && (middleRow.hasMedia || middleRow.hasClock || middleRow.hasIcons) && micPart.hasNotes }
         // An app is using the microphone, in the middle where it is seen.
-        IdleView {
-            id: micPart
-            zoom: root.zoom
-            part: "mic"
-            visible: hasNotes
-            width: implicitWidth
-            height: parent.height
-            prefs: root.prefs
-            workspaces: root.workspaces
-            microphone: root.microphone
-            onJobsClicked: root.open("jobs", micPart)
-        }
-    }
-
-    Row {
-        id: rightSide
-        visible: root.spread
-        // As far from the screen's edge as the app icon on the left.
-        anchors.right: parent.right; anchors.rightMargin: theme.spacing.md + root.appPad
-        height: parent.height
-        spacing: root.gap
-
-        ConsoleButton { visible: root.consoleSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
-        ConsoleButton { code: "album"; visible: root.musicSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
-
-        // Waiting notifications.
-        BarBell { visible: root.pending > 0 && root.prefs.values.notifications && root.prefs.values.barNotifications; anchors.verticalCenter: parent.verticalCenter; zoom: root.zoom; count: root.pending; quiet: root.prefs.values.focus }
-
-        BarIcon {
-            visible: root.prefs.values.barWifi
-            code: root.wired ? "lan" : Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
-            anchors.verticalCenter: parent.verticalCenter
-            zoom: root.zoom
-            onClicked: root.open("wifi", this)
-        }
-        BarIcon {
-            visible: root.prefs.values.barBluetooth
-            code: root.adapter && root.adapter.enabled ? "bluetooth" : "bluetooth_disabled"
-            anchors.verticalCenter: parent.verticalCenter
-            zoom: root.zoom
-            onClicked: root.open("bluetooth", this)
-        }
-        BarIcon {
-            visible: root.prefs.values.barSound
-            code: root.audio.icon
-            anchors.verticalCenter: parent.verticalCenter
-            zoom: root.zoom
-            onClicked: root.open("sound", this)
-        }
-        Rectangle {
-            id: charge
-            visible: root.prefs.values.barBattery && !!(root.battery && root.battery.isLaptopBattery)
-            anchors.verticalCenter: parent.verticalCenter
-            width: Math.ceil(chargeText.implicitWidth)
-            height: theme.z(28)
-            radius: height / 2
-            color: "transparent"
-            StyledText {
-                id: chargeText
-                anchors.centerIn: parent
-                text: charge.visible ? Math.round(root.battery.percentage * 100) + "%" : ""
-                color: theme.colors.primaryText
-                font.pixelSize: theme.typography.body
-                font.weight: Font.DemiBold
+        BarSlot {
+            id: micSlot
+            places: arranger; key: "mic"; shown: root.spread && micPart.hasNotes; spot: root.spotOf(key); zoom: root.zoom
+            absent: !micPart.notesNow; glides: root.midway(key)
+            IdleView {
+                zoom: root.zoom
+                id: micPart
+                part: "mic"
+                width: implicitWidth
+                height: parent.height
+                prefs: root.prefs
+                workspaces: root.workspaces
+                microphone: root.microphone
+                onJobsClicked: root.open("jobs", micPart)
+                staging: root.editing
             }
-            MouseArea { id: chargeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open("battery", charge) }
+        }
+        // The network speed: on the right, before the status icons when spread out, otherwise just right of the middle.
+        BarSlot {
+            id: trafficSlot
+            places: arranger; key: "traffic"; shown: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !traffic.empty; zoom: root.zoom
+            group: "meters"; before: traffic.pad; after: traffic.pad; glides: root.midway(key)
+            spot: root.spread ? root.spotOf(key) : middle.x + middle.width + theme.spacing.md
+            BarMeters {
+                id: traffic
+                onOpened: page => root.open(page, traffic)
+                zoom: root.zoom
+                anchors.verticalCenter: parent.verticalCenter
+                stats: root.stats
+                prefs: root.prefs
+                network: true
+            }
+        }
+        // Waiting notifications.
+        BarSlot {
+            id: bellSlot
+            places: arranger; key: "bell"; shown: root.spread && (root.pending > 0 || root.editing) && root.prefs.values.notifications && root.prefs.values.barNotifications; spot: root.spotOf(key); zoom: root.zoom
+            group: "end"; absent: root.pending === 0; glides: root.midway(key)
+            BarBell { anchors.verticalCenter: parent.verticalCenter; zoom: root.zoom; count: root.pending || 1; quiet: root.prefs.values.focus }
+        }
+        BarSlot {
+            id: wifiSlot
+            places: arranger; key: "wifi"; shown: root.spread && root.prefs.values.barWifi; spot: root.spotOf(key); zoom: root.zoom
+            group: "status"; glides: root.midway(key)
+            BarIcon {
+                code: root.wired ? "lan" : Networking.wifiEnabled && root.wifi && root.wifi.connected ? "wifi" : "wifi_off"
+                anchors.verticalCenter: parent.verticalCenter
+                zoom: root.zoom
+                onClicked: root.open("wifi", this)
+            }
+        }
+        BarSlot {
+            id: bluetoothSlot
+            places: arranger; key: "bluetooth"; shown: root.spread && root.prefs.values.barBluetooth; spot: root.spotOf(key); zoom: root.zoom
+            group: "status"; glides: root.midway(key)
+            BarIcon {
+                code: root.adapter && root.adapter.enabled ? "bluetooth" : "bluetooth_disabled"
+                anchors.verticalCenter: parent.verticalCenter
+                zoom: root.zoom
+                onClicked: root.open("bluetooth", this)
+            }
+        }
+        BarSlot {
+            id: soundSlot
+            places: arranger; key: "sound"; shown: root.spread && root.prefs.values.barSound; spot: root.spotOf(key); zoom: root.zoom
+            group: "status"; glides: root.midway(key)
+            BarIcon {
+                code: root.audio.icon
+                anchors.verticalCenter: parent.verticalCenter
+                zoom: root.zoom
+                onClicked: root.open("sound", this)
+            }
+        }
+        BarSlot {
+            id: batterySlot
+            places: arranger; key: "battery"; shown: root.spread && root.prefs.values.barBattery && !!(root.battery && root.battery.isLaptopBattery); spot: root.spotOf(key); zoom: root.zoom
+            group: "status"; glides: root.midway(key)
+            Rectangle {
+                id: charge
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.ceil(chargeText.implicitWidth)
+                height: theme.z(28)
+                radius: height / 2
+                color: "transparent"
+                StyledText {
+                    id: chargeText
+                    anchors.centerIn: parent
+                    text: root.battery ? Math.round(root.battery.percentage * 100) + "%" : ""
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.body
+                    font.weight: Font.DemiBold
+                }
+                MouseArea { id: chargeMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.open("battery", charge) }
+            }
         }
     }
 
@@ -356,4 +423,23 @@ Item {
 
     // Last, so on top: clicks with a key held, icons included.
     KeyClicks { anchors.fill: parent; prefs: root.prefs; onAsked: (page, x) => root.keyClicked(page, x) }
+    Loader {
+        anchors.fill: parent
+        z: 100
+        active: root.ghost !== null
+        sourceComponent: ArrangeLayer {
+            places: arranger
+            ghost: root.ghost
+            editing: root.editing && root.spread
+            stage: stage
+            zones: (lists, without) => lists.map((keys, zone) => {
+                const l = arranger.lay(keys, zone, without)
+                const x = zone === 0 ? root.edge : zone === 1 ? Math.round((root.width - l.end) / 2) : root.width - root.edge - l.end
+                return { x: x, end: x + l.end, at: l.at }
+            })
+            onTapped: x => root.editTapped(x)
+            onHandled: root.handled()
+            onSaved: layout => root.prefs.values.barLayout = layout
+        }
+    }
 }

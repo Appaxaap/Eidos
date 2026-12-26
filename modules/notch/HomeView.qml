@@ -25,6 +25,8 @@ Item {
     property bool consoleRuns: false
     property bool musicRuns: false
     property bool equalizerOn: false
+    property bool editing: false
+    signal editToggled()
     signal pageRequested(string page)
     implicitHeight: hero + (tray.visible ? theme.spacing.md + tray.height : 0)
     readonly property int hero: 128
@@ -105,6 +107,9 @@ Item {
             WorkspaceDots { id: dots; visible: root.prefs.values.workspaces && root.workspaces.desktops.length > 1; anchors.verticalCenter: parent.verticalCenter; workspaces: root.workspaces }
         }
     }
+
+    // Edit mode, just left of the card beside it.
+    EditSwitch { anchors.right: clockSide.right; y: (root.hero - height) / 2; on: root.editing; onToggled: root.editToggled() }
 
     // ---- beside it: what is playing, or the week's weather ----
     readonly property bool forecasts: weather !== null && prefs.values.weather && weather.ready && weather.days.length > 1

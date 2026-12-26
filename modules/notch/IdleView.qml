@@ -30,14 +30,21 @@ Item {
     // And the music player's, the same.
     property bool musics: false
     signal musicClicked()
-    readonly property string musicSide: musics && part === "" ? prefs.values.musicIconSide : ""
-    readonly property string consoleSide: consoles && part === "" ? prefs.values.consoleIconSide : ""
+    // Edit mode: everything can be dragged to another place, also what is not
+    // there at the moment. The bar does the dragging for its own pieces.
+    property bool editing: false
+    property bool staging: editing
+    property Item ghost: null
+    property bool consolesNow: consoles     // really there, not only for edit mode
+    property bool musicsNow: musics
+    signal editTapped()
+    signal handled()
     readonly property bool timerShown: showTimer || timerBox.width > 0
     readonly property bool ringing: keeper !== null && keeper.ringing
     readonly property bool timerActive: keeper !== null && keeper.timerStarted && (!keeper.timerDone || ringing)
     readonly property bool watchActive: keeper !== null && keeper.watchElapsed > 0
     readonly property bool chipIsWatch: !timerActive && watchActive
-    readonly property bool showTimer: (part === "" || part === "timer") && (timerActive || watchActive)
+    readonly property bool showTimer: (part === "" || part === "timer") && (timerActive || watchActive || staging)
     property date now: new Date()
     required property var workspaces
     required property var prefs
@@ -48,11 +55,11 @@ Item {
     readonly property bool showPrivacy: (part === "" || part === "mic") && prefs.values.privacyDots
     readonly property var job: (part === "" || part === "mic") && prefs.values.liveActivities ? microphone.activity.current : null
     readonly property var meeting: part === "" || part === "mic" ? microphone.meetings.current : null
-    readonly property bool showMedia: part !== "timer" && part !== "mic" && prefs.values.media && player !== null
+    readonly property bool showMedia: part !== "timer" && part !== "mic" && prefs.values.media && (player !== null || staging)
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || meetingHover.hovered || timerHover.hovered || consoleLeft.hovered || consoleMiddle.hovered || consoleRight.hovered || musicLeft.hovered || musicMiddle.hovered || musicRight.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || meetingHover.hovered || timerHover.hovered || consoleButton.hovered || musicButton.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -61,21 +68,16 @@ Item {
     readonly property var jobItem: jobPill
     readonly property Item mediaItem: mediaRow
     // The bell with how many are waiting.
-    readonly property bool showBell: part === "" && pending > 0 && prefs.values.notifications && bell
-    readonly property bool showMic: (part === "" || part === "mic") && microphone.indicate
+    readonly property bool showBell: part === "" && (pending > 0 || staging) && prefs.values.notifications && bell
+    readonly property bool showMic: (part === "" || part === "mic") && (microphone.indicate || staging)
     // What goes on: the microphone, the camera, the screen, a meeting, background work.
-    readonly property bool hasNotes: showMic || meeting !== null || job !== null || (showPrivacy && (microphone.privacy.camera !== "" || microphone.privacy.screen !== ""))
-    // The groups. Everything inside one is `inner` apart and the groups are
-    // `outer` apart (or from the line between them), measured from what is drawn.
+    readonly property bool notesNow: microphone.indicate || meeting !== null || job !== null || (showPrivacy && (microphone.privacy.camera !== "" || microphone.privacy.screen !== ""))
+    readonly property bool hasNotes: showMic || notesNow
     readonly property int inner: theme.z(12)
     readonly property bool lines: prefs.values.groupLines
     readonly property int outer: theme.z(lines ? 14 : 24)
-    readonly property bool hasLeft: consoleSide === "left" || musicSide === "left"
-    readonly property bool hasClock: showClock || timerShown
-    readonly property bool hasMiddle: consoleSide === "middle" || musicSide === "middle"
-    readonly property bool hasEnd: showBell || showWorkspaces || consoleSide === "right" || musicSide === "right"
     // A piece on the bar has no edge of its own.
-    implicitWidth: row.implicitWidth + (part === "" ? theme.spacing.lg * 2 : 0)
+    implicitWidth: plan.end + (part === "" ? theme.spacing.lg * 2 : 0)
     Theme { id: theme; host: root; zoom: root.zoom }
 
     component MediaButton: IconButton {
@@ -111,110 +113,137 @@ Item {
         }
     }
 
-    Row {
+    Arranger {
+        id: arranger
+        readonly property string consoleAt: root.prefs.values.consoleIconSide
+        readonly property string musicAt: root.prefs.values.musicIconSide
+        readonly property var icons: at => (consoleAt === at ? ["console"] : []).concat(musicAt === at ? ["music"] : [])
+        usual: [[...icons("left"), "media", "clock", "timer", ...icons("middle"), "bell", "dots", ...icons("right"), "mic"]]
+        saved: root.part === "" ? root.prefs.values.pillLayout : ""
+        sides: ({ console: consoleAt, music: musicAt })
+        slots: [consoleSlot, musicSlot, mediaSlot, clockSlot, timerSlot, bellSlot, dotsSlot, micSlot]
+        // Everything inside a group is `inner` apart and the groups are `outer`
+        // apart (or from the line between them), measured from what is drawn.
+        gapOf: (a, b) => a.group === b.group || (a.group === "end" && b.group === "icon") ? root.inner : root.outer
+        lines: root.lines
+        editing: root.editing
+    }
+    readonly property var plan: arranger.lay(arranger.now[0], 0, "")
+
+    Item {
         id: row
         anchors.centerIn: parent
+        width: root.plan.end
         height: parent.height
-        spacing: root.outer
-
-        Row {
-            visible: root.hasLeft
-            height: parent.height
-            spacing: root.inner
-            ConsoleButton { id: consoleLeft; visible: root.consoleSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
-            ConsoleButton { code: "album"; id: musicLeft; visible: root.musicSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
+        Repeater {
+            model: root.plan.splits.length
+            BarSplit { required property int index; zoom: root.zoom; x: root.plan.splits[index] ?? 0 }
         }
-        BarSplit { zoom: root.zoom; visible: root.lines && root.hasLeft && root.showMedia }
-        Row {
-            id: mediaRow
-            visible: root.showMedia
-            height: parent.height
-            spacing: root.inner
+        BarSlot {
+            id: consoleSlot
+            places: arranger; key: "console"; shown: root.consoles && root.part === ""; spot: root.plan.at.console ?? 0; zoom: root.zoom
+            group: "icon"; absent: !root.consolesNow
+            ConsoleButton { id: consoleButton; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
+        }
+        BarSlot {
+            id: musicSlot
+            places: arranger; key: "music"; shown: root.musics && root.part === ""; spot: root.plan.at.music ?? 0; zoom: root.zoom
+            group: "icon"; absent: !root.musicsNow
+            ConsoleButton { id: musicButton; code: "album"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
+        }
+        BarSlot {
+            id: mediaSlot
+            places: arranger; key: "media"; shown: root.showMedia; spot: root.plan.at.media ?? 0; zoom: root.zoom
+            absent: root.player === null
+            Row {
+                id: mediaRow
+                height: parent.height
+                spacing: root.inner
 
-            HoverHandler { id: mediaHover }
+                HoverHandler { id: mediaHover }
 
-            Item {
-                id: art
-                anchors.verticalCenter: parent.verticalCenter
-                width: theme.z(22); height: width
-                HoverHandler { id: artHover }
-                scale: artMouse.pressed && !Motion.reduced ? 0.82 : 1
-                Behavior on scale { NumberAnimation { duration: artMouse.pressed ? artMouse.pressAndHoldInterval : theme.animation.hover; easing.type: Easing.OutQuad } }
-                MouseArea {
-                    id: artMouse
-                    anchors.fill: parent
-                    anchors.margins: -4
-                    pressAndHoldInterval: 400
-                    cursorShape: Qt.PointingHandCursor
-                    onPressAndHold: root.musicHeld()
-                    onClicked: root.sourceClicked()
-                }
-                ClippingRectangle {
-                    anchors.fill: parent
-                    radius: theme.z(6)
-                    color: theme.colors.notchRaised
-                    Glyph { anchors.centerIn: parent; code: "music_note"; size: theme.z(13) }
-                    Image {
+                Item {
+                    id: art
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: theme.z(22); height: width
+                    HoverHandler { id: artHover }
+                    scale: artMouse.pressed && !Motion.reduced ? 0.82 : 1
+                    Behavior on scale { NumberAnimation { duration: artMouse.pressed ? artMouse.pressAndHoldInterval : theme.animation.hover; easing.type: Easing.OutQuad } }
+                    MouseArea {
+                        id: artMouse
                         anchors.fill: parent
-                        fillMode: Image.PreserveAspectCrop
-                        // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
-                        sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
-                        mipmap: true
-                        asynchronous: true
-                        source: root.player ? root.player.trackArtUrl : ""
+                        anchors.margins: -4
+                        pressAndHoldInterval: 400
+                        cursorShape: Qt.PointingHandCursor
+                        onPressAndHold: root.musicHeld()
+                        onClicked: root.sourceClicked()
+                    }
+                    ClippingRectangle {
+                        anchors.fill: parent
+                        radius: theme.z(6)
+                        color: theme.colors.notchRaised
+                        Glyph { anchors.centerIn: parent; code: "music_note"; size: theme.z(13) }
+                        Image {
+                            anchors.fill: parent
+                            fillMode: Image.PreserveAspectCrop
+                            // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                            sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                            mipmap: true
+                            asynchronous: true
+                            source: root.player ? root.player.trackArtUrl : ""
+                        }
+                    }
+                }
+                StyledText {
+                    visible: root.prefs.values.mediaTitle
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.min(implicitWidth, theme.z(150))
+                    elide: Text.ElideRight
+                    textFormat: Text.PlainText
+                    text: root.player ? root.player.trackTitle || root.player.identity : "What is playing"
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.caption
+                    HoverHandler { id: titleHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.sourceClicked()
+                    }
+                }
+                // The drawings fill less than their buttons: the space around them is
+                // taken off, so that the gaps are the same as everywhere else.
+                Item {
+                    visible: root.prefs.values.mediaButtons
+                    height: parent.height
+                    width: buttons.width - buttons.spare * 2
+                    Row {
+                        id: buttons
+                        readonly property int spare: theme.z(7)
+                        x: -spare
+                        height: parent.height
+                        spacing: root.inner - spare * 2
+                        MediaButton { code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
+                        MediaButton { code: root.player && root.player.isPlaying ? "pause" : "play_arrow"; onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying() }
+                        MediaButton { code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
                     }
                 }
             }
-            StyledText {
-                visible: root.prefs.values.mediaTitle
-                anchors.verticalCenter: parent.verticalCenter
-                width: Math.min(implicitWidth, theme.z(150))
-                elide: Text.ElideRight
-                textFormat: Text.PlainText
-                text: root.player ? root.player.trackTitle || root.player.identity : ""
-                color: theme.colors.primaryText
-                font.pixelSize: theme.typography.caption
-                HoverHandler { id: titleHover }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sourceClicked()
-                }
-            }
-            // The drawings fill less than their buttons: the space around them is
-            // taken off, so that the gaps are the same as everywhere else.
-            Item {
-                visible: root.prefs.values.mediaButtons
-                height: parent.height
-                width: buttons.width - buttons.spare * 2
-                Row {
-                    id: buttons
-                    readonly property int spare: theme.z(7)
-                    x: -spare
-                    height: parent.height
-                    spacing: root.inner - spare * 2
-                    MediaButton { code: "skip_previous"; opacity: root.player && root.player.canGoPrevious ? 1 : 0.3; onClicked: if (root.player && root.player.canGoPrevious) root.player.previous() }
-                    MediaButton { code: root.player && root.player.isPlaying ? "pause" : "play_arrow"; onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying() }
-                    MediaButton { code: "skip_next"; opacity: root.player && root.player.canGoNext ? 1 : 0.3; onClicked: if (root.player && root.player.canGoNext) root.player.next() }
-                }
-            }
         }
-        BarSplit { zoom: root.zoom; visible: root.lines && (root.hasLeft || root.showMedia) && root.hasClock }
-        Row {
-            visible: root.hasClock
-            height: parent.height
-            spacing: root.inner
+        BarSlot {
+            id: clockSlot
+            places: arranger; key: "clock"; shown: root.showClock; spot: root.plan.at.clock ?? 0; zoom: root.zoom
             StyledText {
-                visible: root.showClock
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatTime(root.now, root.prefs.timeFormat)
                 color: theme.colors.primaryText
                 font.pixelSize: theme.typography.body
                 font.weight: Font.DemiBold
             }
-            // A timer is counting down: a ring around its icon and the time left.
-            // A stopwatch: the time so far, and a ring that fills once a minute.
-            // It grows in and out instead of popping.
+        }
+        BarSlot {
+            id: timerSlot
+            places: arranger; key: "timer"; shown: root.timerShown; spot: root.plan.at.timer ?? 0; zoom: root.zoom
+            group: "clock"; absent: !root.timerActive && !root.watchActive
             Item {
                 id: timerBox
                 visible: root.showTimer || width > 0
@@ -278,172 +307,181 @@ Item {
                 }
             }
         }
-        BarSplit { zoom: root.zoom; visible: root.lines && (root.hasLeft || root.showMedia || root.hasClock) && root.hasMiddle }
-        Row {
-            visible: root.hasMiddle
-            height: parent.height
-            spacing: root.inner
-            ConsoleButton { id: consoleMiddle; visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
-            ConsoleButton { code: "album"; id: musicMiddle; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
+        // Something is waiting in the notification list.
+        BarSlot {
+            id: bellSlot
+            places: arranger; key: "bell"; shown: root.showBell; spot: root.plan.at.bell ?? 0; zoom: root.zoom
+            group: "end"; absent: root.pending === 0
+            BarBell { anchors.verticalCenter: parent.verticalCenter; zoom: root.zoom; count: root.pending || 1; quiet: root.prefs.values.focus }
         }
-        BarSplit { zoom: root.zoom; visible: root.lines && (root.hasLeft || root.showMedia || root.hasClock || root.hasMiddle) && root.hasEnd }
-        Row {
-            visible: root.hasEnd
-            height: parent.height
-            spacing: root.inner
-            // Something is waiting in the notification list.
-            BarBell { visible: root.showBell; anchors.verticalCenter: parent.verticalCenter; zoom: root.zoom; count: root.pending; quiet: root.prefs.values.focus }
-
+        BarSlot {
+            id: dotsSlot
+            places: arranger; key: "dots"; shown: root.showWorkspaces; spot: root.plan.at.dots ?? 0; zoom: root.zoom
+            group: "end"
             Item {
                 id: dots
-                visible: root.showWorkspaces
                 width: workspaceDots.width
                 height: parent.height
                 HoverHandler { id: workspaceHover }
                 WorkspaceDots { id: workspaceDots; anchors.verticalCenter: parent.verticalCenter; workspaces: root.workspaces; zoom: root.zoom }
             }
-
-            ConsoleButton { id: consoleRight; visible: root.consoleSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
-            ConsoleButton { code: "album"; id: musicRight; visible: root.musicSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
         }
-        BarSplit { zoom: root.zoom; visible: root.lines && (root.hasLeft || root.showMedia || root.hasClock || root.hasMiddle || root.hasEnd) && root.hasNotes }
-        Row {
-            visible: root.hasNotes
-            height: parent.height
-            spacing: root.inner
-            // An app is using the microphone: click the name to go to it.
-            Rectangle {
-                id: chip
-                visible: root.showMic
-                anchors.verticalCenter: parent.verticalCenter
-                // See-through, it is no pill any more and needs no room around its edge.
-                readonly property bool bare: color.a < 0.04
-                width: micRow.width + (bare ? -theme.z(6) : theme.z(4))
-                height: theme.z(26)
-                radius: height / 2
-                // Look > Microphone chip colour: a shade up from the bar by default.
-                readonly property string picked: String(root.prefs.values.micChipColor || "")
-                readonly property color base: picked === "" ? theme.colors.lift("#25252B") : picked === "wallpaper" ? Accent.darkTint : picked
-                color: Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - (root.prefs.values.micChipTransparency || 0)))
-                HoverHandler { id: micHover }
-                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
-                Row {
-                    id: micRow
+        // What goes on. The microphone: click the name to go to the app.
+        BarSlot {
+            id: micSlot
+            places: arranger; key: "mic"; shown: root.hasNotes; spot: root.plan.at.mic ?? 0; zoom: root.zoom
+            absent: !root.notesNow
+            Row {
+                height: parent.height
+                spacing: root.inner
+                Rectangle {
+                    id: chip
+                    visible: root.showMic
                     anchors.verticalCenter: parent.verticalCenter
-                    x: chip.bare ? 0 : theme.z(2)
-                    height: theme.z(22)
-                    leftPadding: chip.bare ? 0 : theme.z(8)
+                    // See-through, it is no pill any more and needs no room around its edge.
+                    readonly property bool bare: color.a < 0.04
+                    width: micRow.width + (bare ? -theme.z(6) : theme.z(4))
+                    height: theme.z(26)
+                    radius: height / 2
+                    // Look > Microphone chip colour: a shade up from the bar by default.
+                    readonly property string picked: String(root.prefs.values.micChipColor || "")
+                    readonly property color base: picked === "" ? theme.colors.lift("#25252B") : picked === "wallpaper" ? Accent.darkTint : picked
+                    color: Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - (root.prefs.values.micChipTransparency || 0)))
+                    HoverHandler { id: micHover }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
                     Row {
-                        height: parent.height
-                        spacing: theme.z(6)
-                        rightPadding: theme.z(5)
-                        Rectangle { anchors.verticalCenter: parent.verticalCenter; width: theme.z(7); height: width; radius: width / 2; color: root.microphone.muted ? "#e5484d" : theme.colors.accent }
-                        StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(110)); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                        StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : theme.colors.accent; font.pixelSize: theme.typography.caption }
-                    }
-                    IconButton {
+                        id: micRow
                         anchors.verticalCenter: parent.verticalCenter
-                        implicitWidth: theme.z(22); implicitHeight: theme.z(22)
-                        iconSize: theme.z(13)
-                        code: root.microphone.muted ? "mic_off" : "mic"
-                        color: root.microphone.muted ? "#e5484d" : "transparent"
-                        onClicked: root.microphone.toggleMute()
-                    }
-                    IconButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        implicitWidth: theme.z(22); implicitHeight: theme.z(22)
-                        iconSize: theme.z(12)
-                        code: "close"
-                        color: "transparent"
-                        onClicked: root.microphone.hide()
+                        x: chip.bare ? 0 : theme.z(2)
+                        height: theme.z(22)
+                        leftPadding: chip.bare ? 0 : theme.z(8)
+                        Row {
+                            height: parent.height
+                            spacing: theme.z(6)
+                            rightPadding: theme.z(5)
+                            Rectangle { anchors.verticalCenter: parent.verticalCenter; width: theme.z(7); height: width; radius: width / 2; color: root.microphone.muted ? "#e5484d" : theme.colors.accent }
+                            StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(110)); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title || "An app"; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                            StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : theme.colors.accent; font.pixelSize: theme.typography.caption }
+                        }
+                        IconButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: theme.z(22); implicitHeight: theme.z(22)
+                            iconSize: theme.z(13)
+                            code: root.microphone.muted ? "mic_off" : "mic"
+                            color: root.microphone.muted ? "#e5484d" : "transparent"
+                            onClicked: root.microphone.toggleMute()
+                        }
+                        IconButton {
+                            anchors.verticalCenter: parent.verticalCenter
+                            implicitWidth: theme.z(22); implicitHeight: theme.z(22)
+                            iconSize: theme.z(12)
+                            code: "close"
+                            color: "transparent"
+                            onClicked: root.microphone.hide()
+                        }
                     }
                 }
-            }
 
-            PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
-            PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
+                PrivacyPill { id: cameraPill; app: root.microphone.privacy.camera; what: "camera"; tint: "#30d158" }
+                PrivacyPill { id: screenPill; app: root.microphone.privacy.screen; what: "sees screen"; tint: "#bf5af2" }
 
-            // A meeting about to start.
-            Rectangle {
-                visible: root.meeting !== null
-                anchors.verticalCenter: parent.verticalCenter
-                width: meetingRow.width + theme.z(14)
-                height: theme.z(26)
-                radius: height / 2
-                color: Qt.alpha("#ff9f0a", 0.22)
-                HoverHandler { id: meetingHover }
-                Row {
-                    id: meetingRow
-                    x: theme.z(9)
+                // A meeting about to start.
+                Rectangle {
+                    visible: root.meeting !== null
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: theme.z(6)
-                    StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(130)); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.meeting ? root.meeting.title : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                    StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.meetings.when; color: "#ff9f0a"; font.pixelSize: theme.typography.caption }
-                    Rectangle {
-                        visible: root.meeting !== null && root.meeting.link !== ""
+                    width: meetingRow.width + theme.z(14)
+                    height: theme.z(26)
+                    radius: height / 2
+                    color: Qt.alpha("#ff9f0a", 0.22)
+                    HoverHandler { id: meetingHover }
+                    Row {
+                        id: meetingRow
+                        x: theme.z(9)
                         anchors.verticalCenter: parent.verticalCenter
-                        width: joinText.implicitWidth + theme.z(16)
-                        height: theme.z(20)
-                        radius: height / 2
-                        color: "#30d158"
-                        StyledText { id: joinText; anchors.centerIn: parent; text: "Join"; color: "#06210d"; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
-                        MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.meetings.join() }
+                        spacing: theme.z(6)
+                        StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(130)); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.meeting ? root.meeting.title : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                        StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.meetings.when; color: "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                        Rectangle {
+                            visible: root.meeting !== null && root.meeting.link !== ""
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: joinText.implicitWidth + theme.z(16)
+                            height: theme.z(20)
+                            radius: height / 2
+                            color: "#30d158"
+                            StyledText { id: joinText; anchors.centerIn: parent; text: "Join"; color: "#06210d"; font.pixelSize: theme.typography.caption; font.weight: Font.Bold }
+                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.meetings.join() }
+                        }
+                        IconButton { anchors.verticalCenter: parent.verticalCenter; width: theme.z(20); height: theme.z(20); code: "close"; iconSize: theme.z(12); onClicked: root.microphone.meetings.dismiss() }
                     }
-                    IconButton { anchors.verticalCenter: parent.verticalCenter; width: theme.z(20); height: theme.z(20); code: "close"; iconSize: theme.z(12); onClicked: root.microphone.meetings.dismiss() }
                 }
-            }
 
-            // Background work. A click shows it; a right click puts it away.
-            Rectangle {
-                id: jobPill
-                readonly property color tint: !root.job || root.job.state === "running" ? "#0a84ff" : root.job.state === "done" ? "#30d158" : "#ff453a"
-                visible: root.job !== null
-                anchors.verticalCenter: parent.verticalCenter
-                width: jobRow.width + theme.z(18)
-                height: theme.z(26)
-                radius: height / 2
-                color: Qt.alpha(tint, jobHover.hovered ? 0.34 : 0.22)
-                HoverHandler { id: jobHover }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    onClicked: event => event.button === Qt.RightButton ? root.microphone.activity.hide(root.job.key) : root.jobsClicked()
-                }
-                Row {
-                    id: jobRow
-                    anchors.centerIn: parent
-                    spacing: theme.z(6)
-                    Rectangle {
-                        id: jobDot
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: theme.z(7); height: width; radius: width / 2
-                        color: jobPill.tint
-                        SequentialAnimation on opacity {
-                            running: root.job !== null && root.job.state === "running" && !Motion.reduced
-                            loops: Animation.Infinite
-                            onRunningChanged: if (!running) jobDot.opacity = 1
-                            NumberAnimation { to: 0.25; duration: 700 }
-                            NumberAnimation { to: 1; duration: 700 }
-                        }
+                // Background work. A click shows it; a right click puts it away.
+                Rectangle {
+                    id: jobPill
+                    readonly property color tint: !root.job || root.job.state === "running" ? "#0a84ff" : root.job.state === "done" ? "#30d158" : "#ff453a"
+                    visible: root.job !== null
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: jobRow.width + theme.z(18)
+                    height: theme.z(26)
+                    radius: height / 2
+                    color: Qt.alpha(tint, jobHover.hovered ? 0.34 : 0.22)
+                    HoverHandler { id: jobHover }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        onClicked: event => event.button === Qt.RightButton ? root.microphone.activity.hide(root.job.key) : root.jobsClicked()
                     }
-                    StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(120)); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: root.job ? root.job.name : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                    StyledText {
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: jobPill.tint
-                        font.pixelSize: theme.typography.caption
-                        text: {
-                            const job = root.job
-                            if (!job) return ""
-                            if (job.state !== "running") return job.state === "done" ? "Done" : "Failed"
-                            if (job.detail !== "") return job.detail
-                            const s = Math.max(0, Math.floor((root.microphone.activity.now - job.since) / 1000))
-                            return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                    Row {
+                        id: jobRow
+                        anchors.centerIn: parent
+                        spacing: theme.z(6)
+                        Rectangle {
+                            id: jobDot
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: theme.z(7); height: width; radius: width / 2
+                            color: jobPill.tint
+                            SequentialAnimation on opacity {
+                                running: root.job !== null && root.job.state === "running" && !Motion.reduced
+                                loops: Animation.Infinite
+                                onRunningChanged: if (!running) jobDot.opacity = 1
+                                NumberAnimation { to: 0.25; duration: 700 }
+                                NumberAnimation { to: 1; duration: 700 }
+                            }
                         }
+                        StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, theme.z(120)); elide: Text.ElideMiddle; textFormat: Text.PlainText; text: root.job ? root.job.name : ""; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
+                        StyledText {
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: jobPill.tint
+                            font.pixelSize: theme.typography.caption
+                            text: {
+                                const job = root.job
+                                if (!job) return ""
+                                if (job.state !== "running") return job.state === "done" ? "Done" : "Failed"
+                                if (job.detail !== "") return job.detail
+                                const s = Math.max(0, Math.floor((root.microphone.activity.now - job.since) / 1000))
+                                return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0")
+                            }
+                        }
+                        StyledText { anchors.verticalCenter: parent.verticalCenter; visible: root.microphone.activity.shown.length > 1; text: "+" + (root.microphone.activity.shown.length - 1); color: theme.colors.primaryText; font.pixelSize: theme.typography.caption }
                     }
-                    StyledText { anchors.verticalCenter: parent.verticalCenter; visible: root.microphone.activity.shown.length > 1; text: "+" + (root.microphone.activity.shown.length - 1); color: theme.colors.primaryText; font.pixelSize: theme.typography.caption }
                 }
             }
+        }
+    }
+    Loader {
+        anchors.fill: parent
+        z: 100
+        active: root.part === "" && root.ghost !== null
+        sourceComponent: ArrangeLayer {
+            places: arranger
+            ghost: root.ghost
+            editing: root.editing
+            stage: row
+            zones: (lists, without) => { const l = arranger.lay(lists[0], 0, without), x = (row.width - l.end) / 2; return [{ x: x, end: x + l.end, at: l.at }] }
+            onTapped: root.editTapped()
+            onHandled: root.handled()
+            onSaved: layout => root.prefs.values.pillLayout = layout
         }
     }
 }

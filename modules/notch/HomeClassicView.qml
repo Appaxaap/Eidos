@@ -24,6 +24,8 @@ Item {
         const sameDay = start.toDateString() === now.toDateString()
         return (sameDay ? "" : Qt.formatDate(start, "ddd") + " ") + Qt.formatTime(start, prefs.timeFormat)
     }
+    property bool editing: false
+    signal editToggled()
     signal pageRequested(string page)
     implicitHeight: 108
     Theme { id: theme; host: root }
@@ -99,6 +101,7 @@ Item {
         }
         MouseArea { id: timerMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.pageRequested("timer") }
     }
+    EditSwitch { x: parent.width - (root.prefs.values.media ? 300 : 0) - width - 4; anchors.verticalCenter: media.verticalCenter; on: root.editing; onToggled: root.editToggled() }
     Item {
         id: media
         visible: root.showPlayer

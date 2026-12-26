@@ -848,6 +848,8 @@ Item {
                     }
                 }
 
+                ArrangeCard { visible: window.page === 0 && !window.searching; prefs: window.prefs }
+
                 // The colour behind the bar and the panels.
                 ColourChoiceCard {
                     visible: window.page === 0 && !window.searching

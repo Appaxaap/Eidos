@@ -43,7 +43,11 @@ Scope {
     // Autohide: the notch and island slip away when idle and return when the
     // pointer touches the top edge. The full bar always stays.
     property bool peeking: false
-    readonly property bool autoHidden: prefs.values.autohide && !barred && !away && mode === "idle" && !peeking
+    // Edit mode: what is on the bar, notch or island can be dragged around.
+    // On and off with the switch on the hover card.
+    readonly property bool editing: prefs.editing
+    property real handled: 0                // when something was last pressed or put down in it
+    readonly property bool autoHidden: prefs.values.autohide && !editing && !barred && !away && mode === "idle" && !peeking
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     // Notes are typed in all the time; pinned, the keyboard is shared.
     readonly property bool jotting: view === "notes" && !staysOpen
@@ -704,12 +708,15 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: Number(root.prefs.values.homeDelay) || 120; onTriggered: if (!coverSpot.resting && root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    // In edit mode the card is where that is switched off: a click, or a longer
+    // rest, so that it does not come in the way of dragging.
+    function editTapped() { enterTimer.stop(); anchorX = -1; show("home") }
+    Timer { id: enterTimer; interval: root.editing ? 1300 : Number(root.prefs.values.homeDelay) || 120; onTriggered: if (!(root.editing && (carried.busy || Date.now() - root.handled < 1200)) && !coverSpot.resting && root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
-            if (coverSpot.resting || !root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
+            if (root.editing || coverSpot.resting || !root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             if (root.prefs.values.musicHover === "none") return
             if (root.prefs.values.musicHover === "home") {
@@ -725,7 +732,7 @@ Scope {
         id: jobTimer
         interval: 250
         onTriggered: {
-            if (!root.prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
+            if (root.editing || !root.prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
             root.anchorX = root.barred ? bar.jobX() : -1
             root.show("jobs")
             root.hoverJobs = true
@@ -735,7 +742,7 @@ Scope {
         id: appTimer
         interval: 250
         onTriggered: {
-            if (!root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
+            if (root.editing || !root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
             root.anchorX = bar.appX()
             root.show("app")
         }
@@ -887,6 +894,7 @@ Scope {
         function settings(): void { root.toggle("settings") }
         function settingsNotch(): void { root.toggle("prefspanel") }
         function timerStop(): void { timekeeper.silence() }
+        function edit(): void { root.prefs.editing = !root.prefs.editing }
         function close(): void { root.show("idle") }
         // Cycle notch, dynamic island and bar, e.g. from a shortcut.
         function style(): void {
@@ -1030,6 +1038,19 @@ Scope {
         }
     }
 
+    // What edit mode is carrying, over everything and out of the pointer's way.
+    PanelWindow {
+        screen: root.shownScreen
+        visible: root.editing && root.shownScreen !== null
+        anchors { top: true; bottom: true; left: true; right: true }
+        exclusionMode: ExclusionMode.Ignore
+        color: "transparent"
+        mask: Region {}
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.namespace: "eidos-carried"
+        ArrangeGhost { id: carried; zoom: root.topScale; offsetY: root.barred ? 0 : root.topInset }
+    }
+
     // The full bar, always on the main monitor.
     PanelWindow {
         screen: root.screen
@@ -1076,9 +1097,15 @@ Scope {
             onMusicHeld: x => root.toggleMusic(x)
             onSourceRequested: x => root.openSource(x)
             onKeyClicked: (page, x) => root.keyClick(page, x)
-            consoles: root.consoleShown
+            consoles: root.consoleShown || (root.editing && prefs.values.consoleEnabled && prefs.values.consoleIcon)
+            consolesNow: root.consoleShown
+            editing: root.editing
+            ghost: carried
+            onEditTapped: root.editTapped()
+            onHandled: root.handled = Date.now()
             consoleBusy: terminal.busy > 0
-            musics: root.musicShown
+            musics: root.musicShown || (root.editing && prefs.values.musicIcon)
+            musicsNow: root.musicShown
             onMusicRequested: x => root.toggleMusic(x)
             onConsoleRequested: (click, x) => { if (click || prefs.values.consoleMiddleClick) root.toggleConsole(x) }
             onOverClockChanged: {
@@ -1287,7 +1314,7 @@ Scope {
 
             HoverHandler {
                 id: islandHover
-                onPointChanged: if (hovered) { coverSpot.follow(); root.nearest = Qt.point((outside.width - window.width) / 2 + point.scenePosition.x, root.topInset + point.scenePosition.y) }
+                onPointChanged: if (hovered) { if (root.editing && !root.barred && root.mode === "idle") enterTimer.restart(); coverSpot.follow(); root.nearest = Qt.point((outside.width - window.width) / 2 + point.scenePosition.x, root.topInset + point.scenePosition.y) }
                 onHoveredChanged: {
                     if (hovered) unpeekTimer.stop(); else { unpeekTimer.restart(); coverSpot.leave() }
                     if (hovered) { leaveTimer.stop(); enterTimer.restart() }
@@ -1361,10 +1388,16 @@ Scope {
                     keeper: timekeeper
                     onTimerClicked: root.show("timer")
                     onJobsClicked: root.show("jobs")
-                    consoles: root.consoleShown
+                    consoles: root.consoleShown || (root.editing && root.prefs.values.consoleEnabled && root.prefs.values.consoleIcon)
+                    consolesNow: root.consoleShown
+                    editing: root.editing && !root.barred
+                    ghost: carried
+                    onEditTapped: root.editTapped()
+                    onHandled: root.handled = Date.now()
                     consoleBusy: root.terminalService.busy > 0
                     onConsoleClicked: root.toggleConsole()
-                    musics: root.musicShown
+                    musics: root.musicShown || (root.editing && prefs.values.musicIcon)
+                    musicsNow: root.musicShown
                     onMusicClicked: root.toggleMusic()
                     onMusicHeld: root.toggleMusic()
                     onSourceClicked: root.openSource()
@@ -1419,6 +1452,8 @@ Scope {
                         musicRuns: root.musicRunning
                         equalizerOn: root.prefsService.values.equalizer
                         meetings: root.microphoneService.meetings
+                        editing: root.editing
+                        onEditToggled: root.prefs.editing = !root.prefs.editing
                         onPageRequested: page => root.fromHome(page)
                     }
                 }
@@ -1434,6 +1469,8 @@ Scope {
                         meetings: root.microphoneService.meetings
                         onWideChanged: root.homeWide = wide
                         Component.onCompleted: root.homeWide = wide
+                        editing: root.editing
+                        onEditToggled: root.prefs.editing = !root.prefs.editing
                         onPageRequested: page => root.show(page)
                     }
                 }
@@ -1834,7 +1871,7 @@ Scope {
                 KeyClicks {
                     anchors.fill: parent
                     z: 5
-                    enabled: !root.barred && ["idle", "home", "media", "osd"].includes(root.mode)
+                    enabled: !root.barred && !root.editing && ["idle", "home", "media", "osd"].includes(root.mode)
                     prefs: root.prefsService
                     onAsked: page => root.keyClick(page, -1)
                 }

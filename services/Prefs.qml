@@ -10,6 +10,8 @@ Scope {
     id: root
     readonly property alias values: adapter
     Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
+    // Edit mode is on: things on the bar, notch or island can be dragged around.
+    property bool editing: false
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
     readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
@@ -478,6 +480,8 @@ Scope {
             id: adapter
             property bool notch: true             // used until a style is picked
             property string style: ""             // "notch", "island" or "bar"
+            property string barLayout: ""         // edit mode: "left|middle|right", see modules/notch/Arranger.qml; "" the usual places
+            property string pillLayout: ""        // the same for the notch and island, which have one zone
             property bool groupLines: false       // a faint line between the groups on the bar, notch and island
             property bool barSpread: true         // bar: off = everything in the middle
             property bool media: true
