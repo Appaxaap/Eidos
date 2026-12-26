@@ -14,6 +14,9 @@ Scope {
     property bool installed: true
     property var tabs: []
     property int current: 0
+    // The pointer is over the text. A console from before it could tell never does.
+    property bool over: false
+    property bool tellsOver: false
     readonly property int busy: tabs.filter(t => t.busy).length
     // What was asked to close while busy: a tab's id, -1 for all. Asked twice, it goes.
     property int armed: 0
@@ -88,6 +91,7 @@ Scope {
                 if (root.opening) { const place = root.opening; root.opening = null; root.send(Object.assign({ type: "open", wait: 120 }, place)) }
             } else {
                 root.tabs = []
+                root.over = root.tellsOver = false
                 root.armed = 0
                 root.since = ({})
                 if (!root.opening) root.gone()
@@ -96,6 +100,7 @@ Scope {
         parser: SplitParser {
             onRead: line => {
                 const m = JSON.parse(line)
+                if (m.over !== undefined) { root.tellsOver = true; root.over = m.over }
                 if (m.type === "blur") root.blurred()
                 else if (m.type === "tabs") { root.watch(m.tabs); root.tabs = m.tabs; root.current = m.current }
             }

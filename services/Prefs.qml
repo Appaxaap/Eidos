@@ -462,6 +462,9 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property string notificationStay: "5"        // seconds a pop-up stays; "never" goes only when closed
+            property string notificationShape: "auto"    // that card: "notch" hangs from the top, "island" floats, "auto" as the top bar style
+            property string notificationBeside: "auto"   // while a panel is open: "auto", "left", "right" or "off"
             property bool barNotifications: true  // bar: the bell and how many are waiting
             property bool barWifi: true           // bar: status icons on the right, each on its own
             property bool barBluetooth: true

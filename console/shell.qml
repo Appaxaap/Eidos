@@ -46,8 +46,11 @@ ShellRoot {
             const t = pageAt(i)
             if (t) list.push({ id: t.tid, title: t.session.title || "Shell", busy: t.session.hasActiveProcess })
         }
-        say({ type: "tabs", tabs: list, current: current })
+        say({ type: "tabs", tabs: list, current: current, over: over })
     }
+    // Eidos cannot see the pointer while it is over the text.
+    readonly property bool over: shown && textHover.hovered
+    onOverChanged: say({ type: "over", over: over })
 
     ListModel { id: tabs }
     function addTab() { tabs.append({ tid: nextId }); current = nextId++; Qt.callLater(focusTab) }
@@ -165,6 +168,7 @@ ShellRoot {
             id: frame
             clip: true
             opacity: 0
+            HoverHandler { id: textHover }
             Item {
                 id: pageBox
                 width: 900; height: 500

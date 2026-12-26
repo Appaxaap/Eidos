@@ -47,9 +47,9 @@ Scope {
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
-        || (view === "equalizer" && !!equalizerPage.item && equalizerPage.item.typing)
+        || (view === "equalizer" && !!equalizerPage.item && (equalizerPage.item as EqualizerView).typing)
         || (view === "launcher" && !!root.launcherItem && root.launcherItem.typing)
-        || (view === "music" && !!musicPage.item && musicPage.item.typing)
+        || (view === "music" && !!musicPage.item && (musicPage.item as MusicView).typing)
     // A pairing question is waiting: do not close by itself.
     // The launcher's context menu may reach past the island, so it needs its own
     // input area, no clipping, and the panel held open while it is up.
@@ -65,9 +65,12 @@ Scope {
         : root.launcherItem.bgMenuOpen ? root.launcherItem.bgMenuWindowRect : root.launcherItem.appMenuWindowRect
     readonly property bool holding: launcherMenuOpen || (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
-        || (view === "music" && !!musicPage.item && (musicPage.item.pinned || musicPage.item.holding))
+        || (view === "music" && !!musicPage.item && (musicPage.item as MusicView).gripping)
     readonly property string mode: view !== "idle" ? view
-        : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
+        : osd !== "" ? "osd" : notifications.toast && !aside ? "toast" : "idle"
+    // The notification came while a panel was open: it has a card of its own
+    // beside it, and stays there should the panel close (AsideToast.qml).
+    property bool aside: false
     // Small panels showing one thing only, opened from the bar or a shortcut.
     readonly property var solos: ["wifi", "bluetooth", "battery", "sound"]
     readonly property bool solo: solos.includes(mode)
@@ -177,6 +180,10 @@ Scope {
             next = "idle"
         }
         leaveTimer.stop()
+        // One panel opened from another keeps knowing that the mouse was there.
+        if (next === "idle") { if (!hopping) visited = false }
+        else visited = visited || pointerIn
+        slipped = next !== "idle" && visited && !pointerIn
         keyboard = false
         hoverJobs = false
         // The panel may have held the keyboard: give it back to the window behind.
@@ -189,7 +196,7 @@ Scope {
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
-        if (next !== "idle") notifications.hideToast()
+        if (next !== "idle" && !aside) notifications.hideToast()
         if (next === "launcher") Qt.callLater(() => root.launcherItem?.reset())
         if (next === "clipboard") Qt.callLater(() => (clipboardPage.item as ClipboardView)?.reset())
         if (next === "emoji") Qt.callLater(() => (emojiPage.item as EmojiView)?.reset())
@@ -589,13 +596,14 @@ Scope {
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
         id: toastTimer
-        interval: 5000
-        running: !!notifications.toast && notifications.toast.urgency !== Desktop.NotificationUrgency.Critical && !islandHover.hovered && !notifications.replying
+        interval: 1000 * (Number(root.prefs.values.notificationStay) || 5)
+        running: !!notifications.toast && root.prefs.values.notificationStay !== "never" && notifications.toast.urgency !== Desktop.NotificationUrgency.Critical && !(root.aside ? asideToast.hovered : islandHover.hovered) && !notifications.replying
         onTriggered: notifications.hideToast()
     }
     Connections {
         target: notifications
         function onToastChanged() {
+            root.aside = !!notifications.toast && (root.view !== "idle" || root.aside) && root.prefs.values.notificationBeside !== "off"
             if (root.view === "idle" && notifications.toast) root.anchorX = -1
             if (toastTimer.running) toastTimer.restart()
         }
@@ -614,12 +622,12 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: 120; onTriggered: if (root.prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: 120; onTriggered: if (root.prefs.values.hoverOpen && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
-            if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
+            if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
@@ -644,19 +652,46 @@ Scope {
             root.show("app")
         }
     }
-    // The home card closes quickly; opened pages wait longer. Never while typing.
+    // On the notch and island every panel closes the moment the pointer leaves it.
+    // On the bar none does: there a click elsewhere closes, or another panel.
+    readonly property bool pointerIn: islandHover.hovered || onSource || (view === "console" && terminal.over)
+    // A panel opened with a shortcut waits for the pointer to come first.
+    property bool visited: false
+    // Something is half done: a password, a name, a drag, a question.
+    readonly property bool entering: typing && view !== "launcher" && !(view === "controls" && root.pixelPage?.detail === "calculator")
+    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || shooting
+    // The panel got smaller, or gave way to a smaller one, and left a mouse that
+    // did not move beside it. That is no leaving: coming closer keeps it open,
+    // moving away closes it at once.
+    property bool slipped: false
+    property point nearest: Qt.point(0, 0)      // where the mouse was closest to it, on the screen
+    property real shrankAt: 0
+    onPointerInChanged: {
+        if (pointerIn) { visited = true; slipped = false; leaveTimer.stop(); return }
+        if (view !== "idle" && !hovering && Date.now() - shrankAt < 400) slipped = true
+        leaveTimer.restart()
+    }
+    function awayBy(at) {
+        const x = (outside.width - window.width) / 2 + island.x, y = root.topInset + island.y
+        return Math.hypot(Math.max(x - at.x, 0, at.x - x - island.width), Math.max(y - at.y, 0, at.y - y - island.height))
+    }
+    function mouseBeside(x, y) {
+        if (!slipped) return
+        const at = Qt.point(x, y), gone = awayBy(at) - awayBy(nearest)
+        if (gone < 0) nearest = at
+        else if (gone > 10) { slipped = false; leaveTimer.restart() }
+    }
     Timer {
         id: leaveTimer
-        interval: root.hovering || root.view === "launcher" ? 350 : 3000
-        // The launcher and the Pixel quick settings stay open on the bar, where
-        // they are bar panels closed by a click elsewhere; on the notch and
-        // island they close like any other panel when left alone.
+        // Just long enough to cross from the console's frame to its text.
+        interval: root.view === "console" ? 250 : 140
         onTriggered: {
-            // Hold the panel open while a screenshot is being taken.
-            if (root.shooting) { restart(); return }
-            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage" || root.view === "equalizer" || root.view === "music"
-                || (root.view === "controls" && root.pixelControls))
-            if (!root.onSource && !barPanel && root.view !== "console" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
+            if (root.barred || root.pointerIn || !root.visited || root.view === "idle") return
+            if (root.view === "console" && !terminal.tellsOver) return
+            if (root.staysOpen || root.slipped) return
+            // Looked at again until it is done.
+            if (root.halfway || root.hopping) restart()
+            else root.show("idle")
         }
     }
 
@@ -818,6 +853,20 @@ Scope {
         WlrLayershell.layer: WlrLayer.Bottom
     }
 
+    AsideToast {
+        id: asideToast
+        home: root.shownScreen
+        open: root.view !== "idle"
+        service: notifications
+        on: root.aside && !!notifications.toast
+        side: root.prefsService.values.notificationBeside
+        hangs: root.prefsService.values.notificationShape === "notch" || (root.prefsService.values.notificationShape !== "island" && root.notched)
+        edge: root.away ? root.topInset : root.barred ? root.idleHeight : 0
+        panel: island
+        inset: root.topInset
+        roof: root.away ? root.topInset : root.barred ? root.idleHeight : root.topGap
+    }
+
     // While a panel is open, a click anywhere else closes it. This covers the
     // screen invisibly, with holes where the panel and the bar are, so it does
     // not matter which of the two windows is on top.
@@ -828,8 +877,8 @@ Scope {
         // showing it rebuilt a full-screen window on every panel switch, and
         // KWin animated each one away over the panels.
         visible: root.shownScreen !== null
-        // The home card follows the pointer by itself unless a shortcut opened it.
-        readonly property bool catching: root.view !== "idle" && !root.staysOpen && (!root.hovering || root.keyboard)
+        // On the notch and island the home card follows the pointer by itself unless a shortcut opened it.
+        readonly property bool catching: root.view !== "idle" && !root.staysOpen && (!root.hovering || root.keyboard || root.barred)
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -882,6 +931,12 @@ Scope {
             enabled: outside.catching
             acceptedButtons: Qt.AllButtons
             onPressed: root.show("idle")
+            hoverEnabled: !root.barred
+            onEntered: root.mouseBeside(mouseX, mouseY)
+            onPositionChanged: event => root.mouseBeside(event.x, event.y)
+            // Off to the dock or another screen.
+            onExited: if (root.slipped && !root.pointerIn) exitCheck.restart()
+            Timer { id: exitCheck; interval: 60; onTriggered: if (root.slipped && !root.pointerIn && !outsideArea.containsMouse) { root.slipped = false; leaveTimer.restart() } }
         }
     }
 
@@ -1081,6 +1136,10 @@ Scope {
 
         FocusScope {
             id: island
+            property real wasWide: 0
+            property real wasTall: 0
+            onWidthChanged: { if (width < wasWide) root.shrankAt = Date.now(); wasWide = width }
+            onHeightChanged: { if (height < wasTall) root.shrankAt = Date.now(); wasTall = height }
             anchors.top: parent.top
             // Autohide slides it up out of view; the bar and other screens only fade.
             anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? root.idleHeight : root.topGap)
@@ -1137,6 +1196,7 @@ Scope {
 
             HoverHandler {
                 id: islandHover
+                onPointChanged: if (hovered) root.nearest = Qt.point((outside.width - window.width) / 2 + point.scenePosition.x, root.topInset + point.scenePosition.y)
                 onHoveredChanged: {
                     if (hovered) unpeekTimer.stop(); else unpeekTimer.restart()
                     if (hovered) { leaveTimer.stop(); enterTimer.restart() }

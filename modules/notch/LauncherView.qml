@@ -27,6 +27,7 @@ Column {
     readonly property bool showingAll: page === "all" || search.text.length > 0
     // A query is being typed: the panel must not close by itself.
     readonly property bool typing: search.text.length > 0
+    readonly property string typed: search.text
     readonly property int columns: showingAll ? allColumns : (inFolder ? folderColumns : favColumns)
     readonly property int rows: showingAll ? allRows : (inFolder ? folderRows : favRows)
     readonly property int favTileSize: prefs.values.launcherIconSize || 64

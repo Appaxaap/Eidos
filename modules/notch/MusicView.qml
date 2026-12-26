@@ -20,6 +20,7 @@ Item {
     property bool open: true
     readonly property bool pinned: prefs.values.musicKeepOpen
     readonly property bool typing: prompt !== ""
+    readonly property bool gripping: list.busy             // a song or a column is being dragged
     readonly property bool holding: menu.open || picker.visible || details.visible || list.busy
     readonly property bool showsEq: prefs.values.musicEqualizer
     readonly property bool showsList: prefs.values.musicPlaylist

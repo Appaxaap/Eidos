@@ -40,6 +40,7 @@ Item {
         case "Screen recording": return (v.recordSize === "screen" ? "Full size" : v.recordSize === "2160" ? "4K" : v.recordSize + "p") + ", " + v.recordFps + " fps"
         case "Equalizer": return v.equalizer ? "On" : "Off"
         case "Music player": return v.musicEqualizer && v.musicPlaylist ? "Everything shown" : v.musicPlaylist ? "With playlist" : v.musicEqualizer ? "With equalizer" : "Small"
+        case "Notifications": return v.notificationStay === "never" ? "Stay until closed" : "Close after " + v.notificationStay + " s"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
         case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
@@ -237,7 +238,7 @@ Item {
             { key: "consoleEnabled", icon: "terminal", label: "Use the console", hint: "Off hides it everywhere" },
             { key: "consoleMiddleClick", icon: "mouse", label: "Middle click to open", hint: "On an empty part of the bar or notch. Windows + Enter works too", needs: ["consoleEnabled"] },
             { key: "consoleFrom", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["consoleEnabled"] },
-            { key: "consoleKeepOpen", icon: "keep", label: "Keep open when I click elsewhere", hint: "The same as the pin on the console", needs: ["consoleEnabled"] },
+            { key: "consoleKeepOpen", icon: "keep", label: "Keep it open", hint: "Even when I click elsewhere or the mouse leaves. The same as the pin on the console", needs: ["consoleEnabled"] },
             { key: "consoleIcon", icon: "visibility", label: "Show an icon", hint: "Only while a console is running. A green dot means it is busy", needs: ["consoleEnabled"] },
             { key: "consoleIconSide", icon: "swap_horiz", label: "Icon position", hint: "Middle is beside the clock", choices: [["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["consoleEnabled", "consoleIcon"] },
             { key: "consoleNotify", icon: "notifications", label: "Tell me when a long command finishes", hint: "Over 30 seconds, while the console is hidden", needs: ["consoleEnabled"] },
@@ -268,11 +269,15 @@ Item {
             { key: "musicPlaylist", icon: "queue_music", label: "Show the playlist", hint: "The same as the button on the player" },
             { key: "musicSpectrum", icon: "monitoring", label: "Spectrum analyzer", hint: "Squares that rise and fall with the music. Needs cava. Reduce motion turns it off too" },
             { key: "musicGlow", icon: "palette", label: "Colour from the cover", hint: "Its colours glow behind the song that plays" },
-            { key: "musicKeepOpen", icon: "keep", label: "Keep open when I click elsewhere", hint: "The same as the pin on the player. Handy for dropping files on it" },
+            { key: "musicKeepOpen", icon: "keep", label: "Keep it open", hint: "Even when I click elsewhere or the mouse leaves. The same as the pin on the player. Handy for dropping files on it" },
             { key: "musicIcon", icon: "visibility", label: "Show an icon", hint: "Only while the player is running" },
             { key: "musicIconSide", icon: "swap_horiz", label: "Icon position", hint: "Middle is beside the clock", choices: [["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["musicIcon"] },
             { key: "musicFrom", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] } ] },
-        { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
+        { title: "Notifications", icon: "notifications", about: "How new notifications pop up. Urgent ones always stay until you close them.", options: [
+            { key: "notificationStay", icon: "timer", label: "Close after", hint: "In seconds. Resting the mouse on one keeps it open", choices: [["5", "5"], ["10", "10"], ["20", "20"], ["60", "60"], ["never", "Never"]] },
+            { key: "notificationBeside", icon: "swap_horiz", label: "While a panel is open", hint: "Pops up beside it. Auto picks the side with more room", choices: [["auto", "Auto"], ["left", "Left"], ["right", "Right"], ["off", "Off"]] },
+            { key: "notificationShape", icon: "rectangle", label: "Shape beside a panel", hint: "Notch hangs from the top, Island floats. Auto matches your top bar style", choices: [["auto", "Auto"], ["notch", "Notch"], ["island", "Island"]] } ] },
+        { title: "Sounds", icon: "volume_up", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
