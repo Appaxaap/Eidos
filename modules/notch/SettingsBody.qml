@@ -39,6 +39,7 @@ Item {
         case "Screenshots": return v.screenshotTool === "kde" ? "Spectacle" : "Eidos"
         case "Screen recording": return (v.recordSize === "screen" ? "Full size" : v.recordSize === "2160" ? "4K" : v.recordSize + "p") + ", " + v.recordFps + " fps"
         case "Equalizer": return v.equalizer ? "On" : "Off"
+        case "Hover card": return v.homeModern ? "New design" : "Classic design"
         case "Music player": return v.musicEqualizer && v.musicPlaylist ? "Everything shown" : v.musicPlaylist ? "With playlist" : v.musicEqualizer ? "With equalizer" : "Small"
         case "Notifications": return v.notificationStay === "never" ? "Stay until closed" : "Close after " + v.notificationStay + " s"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
@@ -233,6 +234,15 @@ Item {
             { key: "tasksFrom", unlessIn: "tasksIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] },
             { key: "tasksServices", icon: "info", label: "Mention background processes", hint: "How many there are and the memory they use" } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
+        { title: "Hover card", icon: "schedule", about: "What opens when the mouse rests on the clock. On a blank spot a left click opens quick settings, a right click the app menu.", options: [
+            { key: "homeModern", icon: "star", label: "New design", hint: "Off brings back the small, plain card" },
+            { key: "homeSide", icon: "dashboard", label: "Beside the clock", hint: "Mix shows the week's weather while nothing plays. Weather has to be on, on its own page", choices: [["music", "Music"], ["auto", "Mix"], ["weather", "Weather"], ["none", "Nothing"]], needs: ["homeModern"] },
+            { key: "homeRecord", icon: "album", label: "Turning record", hint: "It slides out of the cover while music plays", needs: ["homeModern"] },
+            { key: "homeGlow", icon: "palette", label: "Colour from the cover", hint: "Its colours glow behind the song", needs: ["homeModern"] },
+            { key: "homeNames", icon: "text_fields", label: "Names under the buttons", needs: ["homeModern"] },
+            { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "Off opens it with a click. Also for the music and app cards" },
+            { key: "musicHover", icon: "music_note", label: "When the mouse rests on the song", hint: "The small music card, this card, or nothing", choices: [["music", "Music card"], ["home", "This card"], ["none", "Nothing"]], needs: ["hoverOpen"] },
+            { key: "homeDelay", icon: "timer", label: "Opens after", hint: "How long the mouse has to rest on the clock", choices: [["120", "At once"], ["400", "Short wait"], ["800", "Long wait"]], needs: ["hoverOpen"] } ] },
         { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [] },
         { title: "Console", icon: "terminal", about: "A terminal that opens out of the notch. Clicking elsewhere hides it and what runs in it carries on; its × ends it. Needs the qmltermwidget package.", options: [
             { key: "consoleEnabled", icon: "terminal", label: "Use the console", hint: "Off hides it everywhere" },
@@ -1444,6 +1454,7 @@ Item {
                     }
                 }
 
+                HomeButtonsCard { visible: window.current.title === "Hover card" && !window.searching && window.prefs.values.homeModern; prefs: window.prefs }
                 ColumnsCard { visible: window.current.title === "Music player" && !window.searching; prefs: window.prefs }
                 ClickCard { id: clickCard; visible: window.current.title === "Keyboard shortcuts" && !window.searching; prefs: window.prefs }
 

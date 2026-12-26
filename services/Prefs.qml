@@ -518,6 +518,15 @@ Scope {
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
+            // --- the hover card ---
+            property bool homeModern: true           // off: the small one, HomeClassicView.qml
+            property string homeSide: "music"        // on its right: "music", "auto" (weather while nothing plays), "weather" or "none"
+            property bool homeRecord: true           // the record slides out and turns
+            property bool homeGlow: true             // the cover's colours behind it
+            property bool homeNames: true            // under the buttons
+            property string homeButtons: ""          // by modules/notch/HomeButtons.qml; "" the usual ones, "none" none
+            property string musicHover: "music"      // resting on the song at the top opens the "music" card, the "home" card or "none"
+            property string homeDelay: "120"         // ms the pointer rests on the clock before it opens
             property bool reserveSpace: true
             property bool autohide: false         // off by default: the notch and island stay put unless asked
             property string altTab: "cards"       // "cards", "drop" or "kde"

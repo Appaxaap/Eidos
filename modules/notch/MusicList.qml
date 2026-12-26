@@ -137,11 +137,11 @@ Rectangle {
                     x: place.x + 10; width: Math.max(0, place.w - 20)
                     Behavior on x { enabled: headings.moving && !Motion.reduced; NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     y: Math.round((root.rowHeight - height) / 2)
-                    visible: place.id !== "num" || !playingIcon.visible
+                    visible: place.id !== "num" || !playingIcon?.visible
                     horizontalAlignment: cols.def(place.id).right ? Text.AlignRight : Text.AlignLeft
                     elide: Text.ElideRight
                     textFormat: Text.PlainText
-                    text: cols.words(place.id, row.track, row.index, root.player.clock)
+                    text: row ? cols.words(place.id, row.track, row.index, root.player.clock) : ""
                     color: main || (row.here && place.id === "length") ? row.ink : theme.colors.secondaryText
                     font.pixelSize: main ? theme.typography.status : theme.typography.caption
                     font.weight: !main ? Font.Normal : row.here ? Font.Bold : Font.Medium

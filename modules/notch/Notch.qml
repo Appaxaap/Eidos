@@ -30,7 +30,7 @@ Scope {
     // The pill, in the bar or on the island.
     readonly property bool overJob: barred ? bar.overJob : idleView.overJob
     // The pointer is on what opened the card.
-    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && bar.overClock) || (view === "app" && bar.overApp) || (view === "jobs" && overJob)
+    readonly property bool onSource: (view === "media" && bar.overMedia) || (view === "home" && (bar.overClock || (root.prefs.values.musicHover === "home" && bar.overMedia))) || (view === "app" && bar.overApp) || (view === "jobs" && overJob)
     onPlayerChanged: if (!player && view === "media") show("idle")
     readonly property var pages: ["launcher", "home", "controls", "calendar", "power"]
     property date now: new Date()
@@ -117,7 +117,11 @@ Scope {
     // PC usage and Running apps can live in quick settings instead of a panel of
     // their own. Gives the page to open, or "" when it was dealt with here.
     // again: asking for the one that is open closes it.
+    // Asked for by the hover card: it opens as a panel of its own and where the
+    // card is, whatever the settings say about that page.
+    property string inPlace: ""
     function redirected(page, again) {
+        if (page === inPlace) return page
         const place = ({ usage: prefs.values.usageIn, tasks: prefs.values.tasksIn, equalizer: prefs.values.equalizerIn })[page]
         if (place !== "quick" || !pixelControls) return page
         if (view === "controls" && !hopping && pixelPage) {
@@ -192,7 +196,8 @@ Scope {
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         // Some panels have a place of their own on the bar, however they are opened.
         const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom, music: prefs.values.musicFrom })[next]
-        if (from && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
+        if (from && next !== inPlace && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
+        if (next !== "idle") inPlace = ""
         view = next
         osd = ""
         // Opening a page means the popup has been noticed.
@@ -404,6 +409,19 @@ Scope {
         else if (barred) fromBar(page, x)
         else toggle(page)
     }
+    // A button on the hover card. A picture waits for the card to be gone.
+    function fromHome(page) {
+        if (page === "screenshot" || page === "record") { show("idle"); homeShot.what = page; homeShot.restart(); return }
+        if (page === "lock") { show("idle"); Quickshell.execDetached(["loginctl", "lock-session"]); return }
+        page = ({ terminal: "console", settings: "prefspanel" })[page] ?? page
+        inPlace = page
+        if (page !== "console" && page !== "music") show(page)
+        else if (barred) fromBar(page, -1)
+        else toggle(page)
+    }
+    Timer { id: homeShot; property string what: ""; interval: theme.animation.morph + 80; onTriggered: what === "record" ? root.shotAs("record") : root.takeScreenshot() }
+    readonly property bool consoleRunning: terminal.running
+    readonly property bool musicRunning: musicPlayer.running
     property bool musicDragging: false
     property bool musicBig: false            // the playlist down to the bottom of the screen
     property real musicDragW: 0
@@ -559,7 +577,7 @@ Scope {
         prefs: root.prefsService
         active: root.prefs.values.monitor && root.prefs.anyMeter && (root.mode === "controls" && root.prefs.values.monitorControls
                                          || root.mode === "launcher" && root.prefs.values.monitorLauncher
-            || root.barred && root.prefs.values.monitorBar) || detail
+            || root.barred && root.prefs.values.monitorBar) || root.mode === "home" || detail
         // The usage panel is open, on its own or in quick settings.
         detail: root.mode === "usage" || (root.mode === "controls" && root.pixelControls && !!root.pixelPage && root.pixelPage.detail === "usage")
     }
@@ -589,9 +607,9 @@ Scope {
         const room = root.shownScreen ? root.shownScreen.width - 48 : wanted
         return Math.min(wanted, room)
     }
-    // Narrower when the right side has nothing to show.
-    property bool homeWide: true   // set by the Home card itself
-    readonly property int homeWidth: homeWide ? 612 : 340
+    // The classic card is narrower when its right side has nothing to show.
+    property bool homeWide: true   // set by that card itself
+    readonly property int homeWidth: Math.min(prefs.values.homeModern ? 720 : homeWide ? 612 : 340, (shownScreen ? shownScreen.width : 1920) - 32)
     readonly property int calendarWidth: prefs.agenda ? 769 : 336
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
@@ -622,13 +640,18 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: 120; onTriggered: if (root.prefs.values.hoverOpen && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: Number(root.prefs.values.homeDelay) || 120; onTriggered: if (root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
             if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
+            if (root.prefs.values.musicHover === "none") return
+            if (root.prefs.values.musicHover === "home") {
+                if (root.view !== "home") { root.anchorX = -1; root.show("home") }
+                return
+            }
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
         }
@@ -1310,7 +1333,29 @@ Scope {
                     open: root.mode === "home"
                     // A panel on its way out vanishes once another opens: never two at once.
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
-                    sourceComponent: HomeView {
+                    sourceComponent: root.prefsService.values.homeModern ? modernHome : classicHome
+                }
+                Component {
+                    id: modernHome
+                    HomeView {
+                        player: root.player
+                        now: root.now
+                        workspaces: root.workspacesService
+                        prefs: root.prefsService
+                        weather: weatherData
+                        keeper: timekeeper
+                        open: root.mode === "home"
+                        stats: root.statsService
+                        consoleRuns: root.consoleRunning
+                        musicRuns: root.musicRunning
+                        equalizerOn: root.prefsService.values.equalizer
+                        meetings: root.microphoneService.meetings
+                        onPageRequested: page => root.fromHome(page)
+                    }
+                }
+                Component {
+                    id: classicHome
+                    HomeClassicView {
                         player: root.player
                         now: root.now
                         workspaces: root.workspacesService
