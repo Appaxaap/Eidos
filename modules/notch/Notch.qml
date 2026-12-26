@@ -793,7 +793,7 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
-                calendar: root.calendarWidth, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+                calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
@@ -972,13 +972,15 @@ Scope {
                 }
                 LazyPage {
                     id: prefsPage
-                    width: 500 - theme.spacing.lg * 2
+                    width: 660 - theme.spacing.lg * 2
                     open: root.mode === "prefspanel"
                     // A panel on its way out vanishes once another opens: never two at once.
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: SettingsNotchView {
                         prefs: root.prefsService
                         notifications: root.notificationService
+                        weather: weatherData
+                        meetings: root.microphoneService.meetings
                         panelOpen: root.mode === "prefspanel"
                         onDismissed: root.show("idle")
                     }
