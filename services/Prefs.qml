@@ -590,6 +590,7 @@ Scope {
             property bool recordCursor: true
             // --- the notch console ---
             property bool consoleEnabled: true
+            property bool activeAppNames: false      // in Pixel quick settings' list of active apps; off shows only icons
             property string clockClick: "home"       // what a click on the bar's time and date opens: "home", an id of HomeButtons.qml, or "none"
             property bool consoleMiddleClick: true   // a middle click on the bar or notch opens and hides it
             property bool consoleKeepOpen: false     // pinned: stays when another window is clicked

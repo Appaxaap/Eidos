@@ -228,7 +228,8 @@ Item {
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "Off opens it with a click. Also for the music and app cards" },
             { key: "musicHover", icon: "music_note", label: "When the mouse rests on the song", hint: "The small music card, this card, or nothing", choices: [["music", "Music card"], ["home", "This card"], ["none", "Nothing"]], needs: ["hoverOpen"] },
             { key: "homeDelay", icon: "timer", label: "Opens after", hint: "How long the mouse has to rest on the clock", choices: [["120", "At once"], ["400", "Short wait"], ["800", "Long wait"]], needs: ["hoverOpen"] } ] },
-        { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [] },
+        { title: "Quick settings", icon: "balanced", about: "The panel with Wi-Fi and volume, opened from the top or with Windows + N. In Pixel style, the pencil under the tiles adds, removes and arranges them.", options: [
+            { key: "activeAppNames", icon: "text_fields", label: "Names of the active apps", hint: "Off shows only their icons, bigger. Point at one for its name, right click for its menu", pixel: true } ] },
         { title: "Console", icon: "terminal", about: "A terminal that opens out of the notch. Clicking elsewhere hides it and what runs in it carries on; its × ends it. Needs the qmltermwidget package.", options: [
             { key: "consoleEnabled", icon: "terminal", label: "Use the console", hint: "Off hides it everywhere" },
             { key: "consoleMiddleClick", icon: "mouse", label: "Middle click to open", hint: "On an empty part of the bar or notch. Windows + Enter works too", needs: ["consoleEnabled"] },
@@ -1836,7 +1837,7 @@ Item {
                 }
 
                 Rectangle {
-                    visible: window.shownOptions.length > 0
+                    visible: window.shownOptions.some(o => !o.pixel || window.prefs.values.quickStyle === "pixel")
                     width: parent.width
                     height: rows.height + theme.spacing.xs * 2
                     radius: 20

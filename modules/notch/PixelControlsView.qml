@@ -80,6 +80,10 @@ Item {
         detail = place.detail
         if (returning && settingsView?.goBack) settingsView.goBack()      // still there from before
     }
+    // The apps in the background, where the week's weather is.
+    property bool appsShown: false
+    onAppsShownChanged: if (!appsShown) tray.close()
+    onEditingChanged: if (editing) appsShown = false
     onDetailChanged: if (detail) { loaded = detail; tray.close(); editing = false }
     property bool editing: false
     property bool dragging: false
@@ -87,7 +91,7 @@ Item {
     readonly property var detailPage: details.item
     readonly property bool typing: !!detailPage && !!detailPage.typing
     readonly property bool holding: dragging || (!!detailPage && !!detailPage.holding)
-    onEnabledChanged: if (!enabled) { tray.close(); detail = ""; editing = false }
+    onEnabledChanged: if (!enabled) { appsShown = false; detail = ""; editing = false }
 
     implicitHeight: Math.max(main.implicitHeight, details.item ? (details.item as Item).implicitHeight : 0)
     Theme { id: theme; host: root }
@@ -898,7 +902,9 @@ Item {
         // The week ahead.
         Rectangle {
             id: forecast
-            visible: !root.editing && !tray.menuOpen
+            visible: !root.editing && !root.appsShown
+            opacity: visible ? 1 : 0
+            Behavior on opacity { enabled: forecast.visible && !Motion.reduced; NumberAnimation { duration: theme.animation.normal } }
             readonly property bool ready: root.weather !== null && root.prefs.values.weather && root.weather.ready
             width: parent.width
             // Always the full size, loaded or not, so nothing jumps when it comes.
@@ -989,26 +995,67 @@ Item {
             }
         }
 
-        // The tray where the phone says how many apps are active, then the buttons.
+        TrayCard {
+            id: tray
+            readonly property bool here: root.appsShown && !root.editing
+            visible: here
+            listed: true
+            named: root.prefs.values.activeAppNames
+            least: forecast.height
+            width: parent.width
+            height: implicitHeight
+            radius: 24
+            color: root.card
+            opacity: here ? 1 : 0
+            Behavior on opacity { enabled: tray.here && !Motion.reduced; NumberAnimation { duration: theme.animation.normal } }
+            onBack: root.appsShown = false
+            onUsed: root.dismissed()
+            // The last one quit.
+            onItemsChanged: if (items.length === 0) root.appsShown = false
+        }
+
+        // How many apps are active, as the phone says it, then the buttons.
         Item {
             id: trayRow
             visible: !root.editing
             width: parent.width
-            height: Math.max(40, tray.visible ? tray.implicitHeight : 0)
-            TrayCard {
-                id: tray
-                anchors.left: parent.left
-                anchors.bottom: parent.bottom
-                // Its menu takes the whole row; the buttons wait.
-                width: menuOpen ? parent.width : parent.width - buttons.width - theme.spacing.sm
-                radius: Math.min(20, height / 2)
-                color: root.card
-                onUsed: root.dismissed()
-                onDoubleClicked: root.detail = "tasks"
+            height: 40
+            Rectangle {
+                id: activePill
+                readonly property int count: tray.items.length
+                width: parent.width - buttons.width - theme.spacing.sm
+                height: 40; radius: 20
+                color: activeMouse.containsMouse ? root.cardHover : root.card
+                Behavior on color { ColorAnimation { duration: theme.animation.fast } }
+                // An i in a ring, only its outline.
+                Rectangle {
+                    id: activeInfo
+                    x: 14; anchors.verticalCenter: parent.verticalCenter
+                    width: 18; height: 18; radius: 9
+                    color: "transparent"
+                    border.width: 1.6; border.color: theme.colors.primaryText
+                    Rectangle { x: 8; y: 4.5; width: 2; height: 2; radius: 1; color: theme.colors.primaryText }
+                    Rectangle { x: 8; y: 8; width: 2; height: 5.5; radius: 1; color: theme.colors.primaryText }
+                }
+                StyledText {
+                    anchors.left: activeInfo.right; anchors.leftMargin: 11
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: activePill.count === 0 ? "No active apps" : activePill.count === 1 ? "1 app is active" : activePill.count + " apps are active"
+                    color: theme.colors.primaryText
+                    font.pixelSize: theme.typography.body
+                }
+                Glyph {
+                    visible: activePill.count > 0
+                    anchors.right: parent.right; anchors.rightMargin: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    code: "chevron_right"; size: 16; color: theme.colors.primaryText
+                    rotation: root.appsShown ? -90 : 0
+                    Behavior on rotation { enabled: !Motion.reduced; NumberAnimation { duration: theme.animation.normal; easing.type: Easing.OutCubic } }
+                }
+                MouseArea { id: activeMouse; anchors.fill: parent; enabled: activePill.count > 0; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.appsShown = !root.appsShown }
             }
             Row {
                 id: buttons
-                visible: !tray.menuOpen
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 spacing: theme.spacing.sm
@@ -1019,7 +1066,9 @@ Item {
                         required property var modelData
                         implicitWidth: 40; implicitHeight: 40
                         iconSize: 16
-                        color: hovered ? root.cardHover : root.card
+                        // The power button stands out, as on the phone.
+                        active: modelData[1] === "power"
+                        color: active ? theme.colors.accent : hovered ? root.cardHover : root.card
                         code: modelData[0]
                         // With Modern settings on, settings open right here, as tiles.
                         // Pixel settings: right here, as tiles. Otherwise Modern or the window, as chosen.
