@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import "../../ui"
 import "../../ui/components"
@@ -13,8 +12,10 @@ Column {
     id: root
     required property var prefs
     signal dismissed()
+    property bool backable: false   // on in quick settings, to return to the tiles
+    signal back()
     spacing: theme.spacing.sm
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function label(name) {
         const base = name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ")
@@ -49,17 +50,22 @@ Column {
     readonly property string folder: prefs.values.wallpaperFolder !== "" ? prefs.values.wallpaperFolder : home + "/Pictures/Wallpapers"
     readonly property string current: Accent.wallpaper.toString().replace("file://", "")
 
-    Process {
-        id: chooser
-        command: ["kdialog", "--title", "Choose your wallpaper folder", "--getexistingdirectory", root.folder]
-        stdout: StdioCollector { onStreamFinished: { const path = text.trim(); if (path !== "") root.prefs.values.wallpaperFolder = path } }
-    }
-
     Item {
         width: parent.width
         height: 32
+        IconButton {
+            id: backButton
+            visible: root.backable
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            implicitWidth: 32; implicitHeight: 32
+            iconSize: 14
+            code: "chevron_left"
+            onClicked: root.back()
+        }
         StyledText {
-            anchors.left: parent.left; anchors.leftMargin: theme.spacing.xs
+            anchors.left: root.backable ? backButton.right : parent.left
+            anchors.leftMargin: root.backable ? theme.spacing.sm : theme.spacing.xs
             anchors.verticalCenter: parent.verticalCenter
             text: "Wallpaper"
             color: theme.colors.primaryText
@@ -88,7 +94,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { chooser.running = true }
+                onClicked: root.prefs.pickWallpaperFolder(root.folder)
             }
         }
     }
