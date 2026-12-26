@@ -305,7 +305,7 @@ Item {
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
         { title: "Keyboard shortcuts", icon: "keyboard", about: "Click a key combination to change it. Choose what a click with Ctrl, Shift or Alt opens, and add your own with a command.", options: [] },
-        { title: "Backup", icon: "history", about: "Keep a copy of everything, and put it back.", options: [] },
+        { title: "Backup", icon: "history", about: "Keep a copy of your settings, and put it back.", options: [] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
     // install.sh writes the release it was installed from; running straight from

@@ -6,9 +6,9 @@ import Quickshell.Io
 import "../../ui"
 import "../../ui/components"
 
-// Settings > Backup: back up everything that makes Eidos yours (Eidos itself,
-// settings, saved notifications, tile pictures, custom colours, clipboard
-// history) into Eidos's backups folder, named by date; and put one back.
+// Settings > Backup: back up what you chose (settings, pictures, colours, the
+// music player's list, playlists) into Eidos's backups folder, named by date;
+// and put one back. Eidos itself is never in it.
 // The work is done by scripts/backup.sh.
 Column {
     id: root
@@ -112,11 +112,11 @@ Column {
             x: theme.spacing.lg; y: theme.spacing.lg
             width: parent.width - x * 2
             spacing: theme.spacing.sm
-            StyledText { text: "Back up everything"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
+            StyledText { text: "Back up your settings"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
             StyledText {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "Eidos itself, all your settings, saved notifications, custom tile pictures, custom colours and clipboard history, in one file named with today's date."
+                text: "All your settings: the dock, launcher and tile icons, folders, shortcuts, the lock screen design, colours, the music player's list and your playlists, in one file named with today's date."
                 color: theme.colors.secondaryText
                 font.pixelSize: theme.typography.caption
             }
@@ -173,7 +173,7 @@ Column {
                 StyledText { id: listTitle; text: "Your backups"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
                 StyledText {
                     anchors.right: parent.right; anchors.verticalCenter: listTitle.verticalCenter
-                    text: "Restore makes a backup of now first, so it can be undone"
+                    text: "Only settings change, never Eidos itself. Now is backed up first"
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.label
                 }
