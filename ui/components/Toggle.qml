@@ -5,7 +5,7 @@ Rectangle {
     id: root
     property bool checked: false
     signal toggled()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitWidth: 40
     implicitHeight: 22
     radius: height / 2

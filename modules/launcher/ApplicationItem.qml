@@ -12,6 +12,7 @@ Item {
     signal pinToggled()
     signal activated()
     signal hovered()
+    signal menuRequested()
     readonly property string iconSource: {
         const name = String(application.icon || "")
         return name.startsWith("/") ? "file://" + name : Quickshell.iconPath(name, "application-x-executable")
@@ -36,7 +37,17 @@ Item {
         StyledText { text: root.application.name; color: theme.colors.primaryText; font.pixelSize: theme.typography.body; font.weight: Font.Medium; elide: Text.ElideRight; width: parent.width }
         StyledText { text: root.application.comment || root.application.genericName; color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption; elide: Text.ElideRight; width: parent.width; visible: text.length > 0 }
     }
-    MouseArea { id: tap; anchors.fill: parent; hoverEnabled: true; onEntered: root.hovered(); onClicked: root.activated() }
+    MouseArea {
+        id: tap
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onEntered: root.hovered()
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.RightButton) root.menuRequested()
+            else root.activated()
+        }
+    }
     IconButton {
         visible: !root.application.isSetting && (root.selected || root.pinned)
         anchors.right: parent.right; anchors.rightMargin: theme.spacing.md; anchors.verticalCenter: parent.verticalCenter

@@ -10,7 +10,7 @@ Rectangle {
     signal moved(real value)
     signal iconClicked()
     signal opened()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 68
     radius: theme.radius.lg
     color: theme.colors.card
