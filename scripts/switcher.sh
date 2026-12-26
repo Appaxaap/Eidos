@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Chooses what Alt+Tab looks like:  switcher.sh cards|drop|kde [bar|notch|island]
+# Chooses what Alt+Tab looks like:  switcher.sh cards|drop|kde [bar|notch|island] [colour]
 # Only writes and tells KWin when something is really different.
 set -euo pipefail
 here="$(dirname "$(realpath "$0")")"
 tabbox="${XDG_DATA_HOME:-$HOME/.local/share}/kwin/tabbox"
 changed=
+bg="${3:-#000000}"
+[[ $bg =~ ^#[0-9A-Fa-f]{6}$ ]] || bg="#000000"   # it goes into QML
 
 # KWin takes switchers from packages, and keeps a loaded one until logout, so
 # each version of a design gets its own name. The drop one comes twice: below
 # the bar, or from the very top for the notch and island styles.
 package() {  # id, name, source, top: sets $id
     local new dir old
-    new="$(sed "s|0 /\*TOP\*/|$4|" "$3")"
+    new="$(sed -e "s|0 /\*TOP\*/|$4|" -e "s|\"#000000\" /\*BG\*/|\"$bg\"|" "$3")"
     id="$1-$(printf '%s' "$new" | sha1sum | cut -c1-6)"
     dir="$tabbox/$id"
     # Only packages made by this script are cleared away.

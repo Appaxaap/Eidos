@@ -18,4 +18,5 @@ NotificationIcon 1.0 NotificationIcon.qml
 StyledText 1.0 StyledText.qml
 PromptCard 1.0 PromptCard.qml
 TallSlider 1.0 TallSlider.qml
+ColourChoiceCard 1.0 ColourChoiceCard.qml
 FastWheel 1.0 FastWheel.qml

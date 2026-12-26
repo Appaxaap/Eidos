@@ -93,7 +93,10 @@ Item {
             width: micRow.width + 4
             height: 26
             radius: 13
-            color: "#3a2810"
+            // Look > Microphone chip colour: a shade up from the bar by default.
+            readonly property string picked: String(root.prefs.values.micChipColor || "")
+            readonly property color base: picked === "" ? theme.colors.lift("#25252B") : picked === "wallpaper" ? Accent.darkTint : picked
+            color: Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - (root.prefs.values.micChipTransparency || 0)))
             HoverHandler { id: micHover }
             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.microphone.open() }
             Row {
@@ -103,9 +106,9 @@ Item {
                 height: 22
                 spacing: 6
                 leftPadding: 8
-                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : "#ff9f0a" }
+                Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 3.5; color: root.microphone.muted ? "#e5484d" : theme.colors.accent }
                 StyledText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, 110); elide: Text.ElideRight; textFormat: Text.PlainText; text: root.microphone.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.caption; font.weight: Font.DemiBold }
-                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : "#ff9f0a"; font.pixelSize: theme.typography.caption }
+                StyledText { anchors.verticalCenter: parent.verticalCenter; text: root.microphone.muted ? "muted" : "mic on"; color: root.microphone.muted ? "#e5484d" : theme.colors.accent; font.pixelSize: theme.typography.caption }
                 IconButton {
                     anchors.verticalCenter: parent.verticalCenter
                     implicitWidth: 22; implicitHeight: 22

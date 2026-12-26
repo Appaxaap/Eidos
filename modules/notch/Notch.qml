@@ -181,6 +181,9 @@ Scope {
     Binding { target: Accent; property: "fromWallpaper"; value: root.prefs.values.wallpaperAccent }
     Binding { target: Accent; property: "background"; value: root.prefs.values.background === "wallpaper" ? Accent.darkTint : root.prefs.values.background }
     Binding { target: Accent; property: "backgroundTransparency"; value: root.prefs.values.backgroundTransparency }
+    Binding { target: Accent; property: "cardCustom"; value: String(root.prefs.values.cardColor || "").length > 0 }
+    Binding { target: Accent; property: "cardColor"; value: root.prefs.values.cardColor === "wallpaper" ? Accent.darkTint : (root.prefs.values.cardColor || "transparent") }
+    Binding { target: Accent; property: "cardTransparency"; value: root.prefs.values.cardTransparency || 0 }
     required property var prefs
     Audio { id: audio; onFeedback: root.flash("volume") }
     // Keep awake: while this runs, the screen does not dim, lock or sleep on its

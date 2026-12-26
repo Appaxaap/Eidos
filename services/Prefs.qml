@@ -20,6 +20,10 @@ Scope {
     readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
     // While the bar shows the meters, the panels leave them out.
     readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
+    // The colour the bar is drawn in, handed to the KWin scripts that draw
+    // Alt+Tab and the overview, which cannot read our colours themselves.
+    readonly property string kwinBackground: root.values.background === "wallpaper" ? String(Accent.darkTint) : root.values.background
+
     // EIDOS_TEST=1: a copy of Eidos run to try something out (offscreen). It
     // must never hand its settings to KWin or the lock screen, or it would
     // replace the real ones with its defaults.
@@ -29,12 +33,12 @@ Scope {
     // "kde" is only applied when picked, to leave System Settings in charge.
     function applySwitcher() {
         if (testing) return
-        Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), adapter.altTab, style])
+        Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), root.values.altTab, style, root.kwinBackground])
     }
     // The top left corner overview is a KWin script too, set up the same way.
     function applyOverview() {
         if (testing) return
-        Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), adapter.overview, style])
+        Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), root.values.overview, style, root.kwinBackground])
     }
     // KDE draws the lock screen from its own copy of ours; a script changes it.
     function applyLockScreen() {
@@ -53,6 +57,7 @@ Scope {
         if (root.values.overview !== "kde") applyOverview()
     }
     onStyleChanged: followStyle()
+    onKwinBackgroundChanged: followStyle()
     Component.onCompleted: followStyle()
 
     // The design can also be picked from the command line (install-lockscreen.sh),
@@ -131,6 +136,10 @@ Scope {
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
             property real backgroundTransparency: 0.0 // 0 = opaque, 1 = no background
             property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
+            property string cardColor: ""             // cards: "" = a shade lighter than the background, a hex colour, or "wallpaper"
+            property real cardTransparency: 0.0       // cards only, on top of backgroundTransparency; 0 to 1
+            property string micChipColor: ""          // the bar's "mic on" chip: "" = a shade lighter than the background, a hex colour, or "wallpaper"
+            property real micChipTransparency: 0.0    // the mic chip only, on top of backgroundTransparency; 0 to 1
             property bool corners: true
             property bool modernSettings: false   // settings open out of the notch, not in a window
             property bool reduceMotion: false     // panels move the plain, older way

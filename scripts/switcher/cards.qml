@@ -19,13 +19,19 @@ KWin.TabBoxSwitcher {
 
             mainItem: Rectangle {
                 id: panel
+                readonly property color bg: "#000000" /*BG*/
+                readonly property bool light: bg.r * 0.299 + bg.g * 0.587 + bg.b * 0.114 > 0.5
+                function lift(shade: color): color {
+                    const way = light ? -1 : 1
+                    return Qt.rgba(bg.r + way * shade.r, bg.g + way * shade.g, bg.b + way * shade.b, bg.a)
+                }
                 readonly property int cardWidth: 236
                 // As many cards as fit; the rest scroll into view.
                 readonly property int shown: Math.max(1, Math.min(list.count, Math.floor((tabBox.screenGeometry.width * 0.94 - 24) / cardWidth)))
                 width: shown * cardWidth + 24
                 height: 238
                 radius: 28
-                color: "#000000"
+                color: bg
                 NumberAnimation on opacity { from: 0; to: 1; duration: 110 }
                 NumberAnimation on scale { from: 0.96; to: 1; duration: 140; easing.type: Easing.OutCubic }
 
@@ -47,7 +53,7 @@ KWin.TabBoxSwitcher {
                             anchors.fill: parent
                             anchors.margins: 4
                             radius: 18
-                            color: "#1c1c22"
+                            color: panel.lift("#1c1c22")
                             border.width: 2
                             border.color: Kirigami.Theme.highlightColor
                         }
@@ -57,6 +63,8 @@ KWin.TabBoxSwitcher {
 
                     delegate: Item {
                         id: card
+                        // The panel's colours, read once for everything in this card.
+                        readonly property var look: panel
                         width: panel.cardWidth
                         height: list.height
                         // "Page title — App" becomes the app and then the page.
@@ -67,7 +75,7 @@ KWin.TabBoxSwitcher {
                             anchors.fill: parent
                             anchors.margins: 4
                             radius: 18
-                            color: !card.current && mouse.containsMouse ? "#121216" : "transparent"
+                            color: !card.current && mouse.containsMouse ? card.look.lift("#121216") : "transparent"
                         }
                         Item {
                             x: 14
@@ -95,7 +103,7 @@ KWin.TabBoxSwitcher {
                                 text: card.parts[card.parts.length - 1]
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                color: "#ffffff"
+                                color: card.look.light ? "#17171b" : "#ffffff"
                                 font.family: "Google Sans Flex"
                                 font.pixelSize: 14
                                 font.weight: Font.Medium
@@ -105,7 +113,7 @@ KWin.TabBoxSwitcher {
                                 text: card.parts.length > 1 ? card.parts.slice(0, -1).join(" - ") : model.minimized ? "Minimised" : ""
                                 textFormat: Text.PlainText
                                 elide: Text.ElideRight
-                                color: "#8b8b93"
+                                color: card.look.lift("#8b8b93")
                                 font.family: "Google Sans Flex"
                                 font.pixelSize: 12
                             }
@@ -128,9 +136,9 @@ KWin.TabBoxSwitcher {
                             width: 26
                             height: 26
                             radius: 13
-                            color: closeMouse.containsMouse ? "#e5484d" : "#d9000000"
+                            color: closeMouse.containsMouse ? "#e5484d" : Qt.rgba(card.look.bg.r, card.look.bg.g, card.look.bg.b, 0.85)
                             border.width: 1
-                            border.color: "#33ffffff"
+                            border.color: card.look.light ? "#33000000" : "#33ffffff"
                             Repeater {
                                 model: 2
                                 Rectangle {
@@ -139,7 +147,7 @@ KWin.TabBoxSwitcher {
                                     width: 13
                                     height: 1.6
                                     radius: 1
-                                    color: "#ffffff"
+                                    color: panel.light ? "#17171b" : "#ffffff"
                                     rotation: index === 0 ? 45 : -45
                                 }
                             }
