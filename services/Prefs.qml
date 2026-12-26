@@ -559,6 +559,11 @@ Scope {
             property bool homeRecord: true           // the record slides out and turns
             property bool homeGlow: true             // the cover's colours behind it
             property bool homeNames: true            // under the buttons
+            property string homeRows: "auto"         // of buttons: "1", "2", or "auto", two when more than 12
+            property real homeIcons: 1.0             // how big the buttons are
+            property real homeGap: -1                // space between them; -1 spreads them over the card
+            property bool homeDots: true             // under them, when they take more than one page
+            property string homeSize: ""             // edit mode: its width and the upper part's height, "900x160"; "" the usual size
             property string homeButtons: ""          // by modules/notch/HomeButtons.qml; "" the usual ones, "none" none
             property string musicHover: "music"      // resting on the song at the top opens the "music" card, the "home" card or "none"
             property string homeDelay: "120"         // ms the pointer rests on the clock before it opens

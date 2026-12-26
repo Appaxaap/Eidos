@@ -21,7 +21,7 @@ Rectangle {
             width: parent.width
             icon: "edit"
             label: "Edit mode"
-            hint: "Drag what is on the " + root.place + " to another spot on it. The switch beside the song on the hover card does the same"
+            hint: "Drag what is on the " + root.place + " to another spot, or its lower edge to change its height. The dot under AM or PM on the hover card does the same"
             checked: root.prefs.editing
             onToggled: root.prefs.editing = !root.prefs.editing
         }

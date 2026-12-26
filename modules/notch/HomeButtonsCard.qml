@@ -100,7 +100,10 @@ Rectangle {
                 }
             }
         }
-        StyledText { width: parent.width; wrapMode: Text.Wrap; text: "Drag to move one, click to take it off." + (root.order.length > 12 ? " More than 12 make two rows." : ""); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        StyledText { width: parent.width; wrapMode: Text.Wrap; text: "Drag to move one, click to take it off." + (root.order.length > 12 ? " What does not fit side by side goes on another page: swipe or turn the wheel. More than 12 make two rows, unless you choose otherwise below." : ""); color: theme.colors.secondaryText; font.pixelSize: theme.typography.caption }
+        SizeSlider { width: parent.width; prefs: root.prefs; key: "homeIcons"; label: "Size of the icons"; from: 0.7; to: 3 }
+        SizeSlider { width: parent.width; prefs: root.prefs; key: "homeGap"; label: "Space between them (double click spreads them out evenly)"; from: 0; to: 80; step: 1; neutral: -1; unit: "px"; under: "Spread out" }
+        TextLink { visible: root.prefs.values.homeSize !== "" && root.prefs.values.homeSize !== "744x126"; text: "Give the card its usual size again"; onClicked: root.prefs.values.homeSize = "" }
         Flow {
             width: parent.width
             spacing: 6

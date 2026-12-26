@@ -241,7 +241,12 @@ Scope {
     // A click on the bar opens under the pointer, and a second click closes.
     // The Size slider in Look: the pill and the bar are laid out at their chosen
     // size (their zoom), so text and icons grow with them and stay sharp.
-    readonly property real topScale: Math.max(0.8, Math.min(1.6, Number(prefs.values.topScale) || 1))
+    // While its height is dragged windows stay as they are: they make room at the end.
+    property real scaleDragged: 0
+    readonly property real savedScale: Math.max(0.8, Math.min(1.6, Number(prefs.values.topScale) || 1))
+    readonly property real topScale: scaleDragged || savedScale
+    onSavedScaleChanged: scaleDragged = 0
+    readonly property int savedHeight: Math.round(theme.notch.idleHeight * savedScale)
     readonly property int idleHeight: Math.round(theme.notch.idleHeight * topScale)
     readonly property int idleWidth: Math.round(theme.notch.idleWidth * topScale)
     readonly property real idleContentWidth: idleView.implicitWidth
@@ -437,6 +442,21 @@ Scope {
         else toggle(page)
     }
     Timer { id: homeShot; property string what: ""; interval: theme.animation.morph + 80; onTriggered: what === "record" ? root.shotAs("record") : root.takeScreenshot() }
+    // The card's size, by its edges in edit mode: its width, and the height of the part above the buttons.
+    property bool homeDragging: false
+    property real homeDragW: 0
+    property real homeDragH: 0
+    readonly property int homeMost: Math.min(1400, (shownScreen ? shownScreen.width : 1920) - 32)
+    // Its usual size is also its smallest.
+    readonly property int homeLeastW: 744
+    readonly property int homeLeastH: 126
+    readonly property var homeSaved: { const s = String(prefs.values.homeSize).split("x").map(Number); return { w: s[0] || homeLeastW, h: s[1] || homeLeastH } }
+    property bool homeWide: true            // set by the classic card itself
+    readonly property int homeWidth: !prefs.values.homeModern ? Math.min(homeWide ? 612 : 340, homeMost) : homeDragging ? homeDragW : consoleFit(homeSaved.w, Math.min(homeLeastW, homeMost), homeMost)
+    // No taller than what is in it can fill at that width.
+    function homeTallest(w) { return Math.max(homeLeastH, Math.round(w * 0.27)) }
+    readonly property int homeHero: homeDragging ? homeDragH : consoleFit(homeSaved.h, homeLeastH, homeTallest(homeWidth))
+    Timer { id: homeDragSaved; interval: 200; onTriggered: root.homeDragging = false }
     readonly property bool consoleRunning: terminal.running
     readonly property bool musicRunning: musicPlayer.running
     property bool musicDragging: false
@@ -676,8 +696,6 @@ Scope {
         return Math.min(wanted, room)
     }
     // The classic card is narrower when its right side has nothing to show.
-    property bool homeWide: true   // set by that card itself
-    readonly property int homeWidth: Math.min(prefs.values.homeModern ? 720 : homeWide ? 612 : 340, (shownScreen ? shownScreen.width : 1920) - 32)
     readonly property int calendarWidth: prefs.agenda ? 769 : 336
     // The popup leaves by itself, but not while pointed at; urgent ones stay.
     Timer {
@@ -754,7 +772,7 @@ Scope {
     property bool visited: false
     // Something is half done: a password, a name, a drag, a question.
     readonly property bool entering: typing && view !== "launcher" && !(view === "controls" && root.pixelPage?.detail === "calculator")
-    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || notesDragging || (view === "notes" && !!notesPage.item && (notesPage.item as NotesView).busy) || shooting || (view === "timer" && timekeeper.ringing)
+    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || notesDragging || homeDragging || (view === "home" && editing && (homePage.item as HomeView)?.busy === true) || (view === "notes" && !!notesPage.item && (notesPage.item as NotesView).busy) || shooting || (view === "timer" && timekeeper.ringing)
     // The panel got smaller, or gave way to a smaller one, and left a mouse that
     // did not move beside it. That is no leaving: coming closer keeps it open,
     // moving away closes it at once.
@@ -944,8 +962,8 @@ Scope {
         screen: root.screen
         visible: root.screen !== null && ((root.prefs.values.reserveSpace && !root.prefs.values.autohide) || root.barred)   // a bar must not cover windows
         anchors { top: true; left: true; right: true }
-        implicitHeight: root.idleHeight + root.topGap
-        exclusiveZone: root.idleHeight + root.topGap
+        implicitHeight: root.savedHeight + root.topGap
+        exclusiveZone: root.savedHeight + root.topGap
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Bottom
@@ -1045,9 +1063,27 @@ Scope {
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
-        mask: Region {}
+        mask: Region { item: heightGrip.visible ? heightGrip : null }
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.namespace: "eidos-carried"
+        HeightGrip {
+            id: heightGrip
+            // The bar's whole lower edge, also under an open card. Not while something is carried.
+            visible: held || ((root.barred || root.mode === "idle") && !root.away && !carried.busy)
+            wide: root.barred
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: root.barred ? parent.width : 96
+            y: (root.barred ? 0 : root.topGap) + root.idleHeight - 5
+            value: root.savedScale
+            shown: root.topScale
+            unit: theme.notch.idleHeight
+            onDragged: value => root.scaleDragged = value
+            onEnded: {
+                const next = root.scaleDragged
+                if (!next || next === root.savedScale) root.scaleDragged = 0
+                else root.prefsService.values.topScale = next
+            }
+        }
         ArrangeGhost { id: carried; zoom: root.topScale; offsetY: root.barred ? 0 : root.topInset }
     }
 
@@ -1303,11 +1339,11 @@ Scope {
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
             Behavior on width {
-                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !root.homeDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Behavior on height {
-                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !root.homeDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Keys.onEscapePressed: root.show("idle")
@@ -1350,7 +1386,7 @@ Scope {
                 // Scroll: workspaces on the pill, pages on the home card.
                 MouseArea {
                     anchors.fill: parent
-                    enabled: root.mode === "idle" || root.view === "home"
+                    enabled: root.mode === "idle" || (root.view === "home" && !root.editing)
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     onClicked: event => event.button === Qt.MiddleButton ? (root.prefs.values.consoleMiddleClick ? root.toggleConsole() : undefined)
                         : root.show(event.button === Qt.RightButton ? "launcher"
@@ -1437,6 +1473,24 @@ Scope {
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
                     sourceComponent: root.prefsService.values.homeModern ? modernHome : classicHome
                 }
+                ResizeEdges {
+                    anchors.fill: parent
+                    z: 3
+                    visible: root.mode === "home" && root.editing && root.prefsService.values.homeModern && homePage.settle > 0.95
+                    strip: 34; edge: root.consoleEdge
+                    onDragStarted: {
+                        homeDragSaved.stop()
+                        root.dragFromW = root.homeDragW = root.homeWidth
+                        root.dragFromH = root.homeDragH = root.homeHero
+                        root.homeDragging = true
+                    }
+                    onDragged: (dw, dh) => {
+                        root.homeDragW = root.consoleFit(root.dragFromW + dw, Math.min(root.homeLeastW, root.homeMost), root.homeMost)
+                        root.homeDragH = root.consoleFit(root.dragFromH + dh, root.homeLeastH, root.homeTallest(root.homeDragW))
+                    }
+                    onDragEnded: { root.prefsService.values.homeSize = root.homeDragW + "x" + root.homeDragH; homeDragSaved.restart() }
+                    onBigAsked: root.prefsService.values.homeSize = ""
+                }
                 Component {
                     id: modernHome
                     HomeView {
@@ -1452,6 +1506,7 @@ Scope {
                         musicRuns: root.musicRunning
                         equalizerOn: root.prefsService.values.equalizer
                         meetings: root.microphoneService.meetings
+                        hero: root.homeHero
                         editing: root.editing
                         onEditToggled: root.prefs.editing = !root.prefs.editing
                         onPageRequested: page => root.fromHome(page)

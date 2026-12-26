@@ -13,7 +13,8 @@ Item {
     property string art: ""
     property bool playing: false
     property bool moving: true              // in sight: worth turning
-    readonly property int peek: 38          // how far it comes out
+    property real round: 10
+    property int peek: 38          // how far it comes out
     readonly property bool sleeved: art !== "" && cover.status !== Image.Error
     implicitWidth: height + peek
     Theme { id: theme; host: root }
@@ -80,7 +81,7 @@ Item {
     ClippingRectangle {
         visible: root.sleeved
         width: root.height; height: root.height
-        radius: 10
+        radius: root.round
         color: "#17171b"
         Image {
             id: cover
@@ -91,6 +92,6 @@ Item {
             asynchronous: true
             source: root.art
         }
-        Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.width: 1; border.color: "#22ffffff" }
+        Rectangle { anchors.fill: parent; radius: root.round; color: "transparent"; border.width: 1; border.color: "#22ffffff" }
     }
 }

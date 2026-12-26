@@ -215,11 +215,13 @@ Item {
             { key: "tasksFrom", unlessIn: "tasksIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] },
             { key: "tasksServices", icon: "info", label: "Mention background processes", hint: "How many there are and the memory they use" } ] },
         { title: "Launcher", icon: "apps", about: "The app menu that opens from the top of your screen.", options: [] },
-        { title: "Hover card", icon: "schedule", about: "What opens when the mouse rests on the clock. On a blank spot a left click opens quick settings, a right click the app menu.", options: [
+        { title: "Hover card", icon: "schedule", about: "What opens when the mouse rests on the clock. On a blank spot a left click opens quick settings, a right click the app menu. The dot under AM or PM is edit mode: there you can also size the card by its edges, and move, hide and size its buttons.", options: [
             { key: "homeModern", icon: "star", label: "New design", hint: "Off brings back the small, plain card" },
             { key: "homeSide", icon: "dashboard", label: "Beside the clock", hint: "Mix shows the week's weather while nothing plays. Weather has to be on, on its own page", choices: [["music", "Music"], ["auto", "Mix"], ["weather", "Weather"], ["none", "Nothing"]], needs: ["homeModern"] },
             { key: "homeRecord", icon: "album", label: "Turning record", hint: "It slides out of the cover while music plays", needs: ["homeModern"] },
             { key: "homeGlow", icon: "palette", label: "Colour from the cover", hint: "Its colours glow behind the song", needs: ["homeModern"] },
+            { key: "homeRows", icon: "notes", label: "Rows of buttons", hint: "Automatic makes two with more than 12", choices: [["auto", "Automatic"], ["1", "One"], ["2", "Two"]], needs: ["homeModern"] },
+            { key: "homeDots", icon: "more_horiz", label: "Page dots", hint: "Under the buttons, when they take more than one page", needs: ["homeModern"] },
             { key: "homeNames", icon: "text_fields", label: "Names under the buttons", needs: ["homeModern"] },
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "Off opens it with a click. Also for the music and app cards" },
             { key: "musicHover", icon: "music_note", label: "When the mouse rests on the song", hint: "The small music card, this card, or nothing", choices: [["music", "Music card"], ["home", "This card"], ["none", "Nothing"]], needs: ["hoverOpen"] },

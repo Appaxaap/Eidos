@@ -14,6 +14,7 @@ Item {
     property real step: 0.05
     property real neutral: 1
     property string unit: "%"
+    property string under: ""      // what to say for a value below `from`
     readonly property real value: prefs.values[key] === undefined || prefs.values[key] === null ? neutral : Number(prefs.values[key])
     readonly property real amount: Math.max(0, Math.min(1, (value - from) / (to - from)))
     Theme { id: theme; host: root }
@@ -30,7 +31,7 @@ Item {
     StyledText {
         anchors.right: parent.right
         anchors.top: parent.top
-        text: root.unit === "%" ? Math.round(root.value * 100) + "%"
+        text: root.under !== "" && root.value < root.from ? root.under : root.unit === "%" ? Math.round(root.value * 100) + "%"
             : (root.value > 0 ? "+" : "") + root.value.toFixed(1) + " " + root.unit
         color: theme.colors.secondaryText
         font.pixelSize: theme.typography.caption
