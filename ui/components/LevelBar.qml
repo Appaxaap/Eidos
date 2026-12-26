@@ -12,7 +12,7 @@ Item {
     // Animate the level itself, so resizing the notch cannot stall the fill.
     property real shown: value
     Behavior on shown { NumberAnimation { duration: theme.animation.fast; easing.type: Easing.OutCubic } }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 28
 
     Glyph {

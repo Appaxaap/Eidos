@@ -10,7 +10,7 @@ Item {
     required property string name
     implicitWidth: 136
     implicitHeight: 190
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
 
     SlimBrightness {

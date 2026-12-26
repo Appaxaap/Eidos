@@ -1,0 +1,8 @@
+version
+# Settings > Backup writes here; backups hold personal settings and history.
+backups/
+# Editing leftovers and test files.
+*.bak*
+*.dbg-bak
+__pycache__/
+zz-*
