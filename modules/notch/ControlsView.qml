@@ -46,7 +46,7 @@ Item {
     property real reveal: detail ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: theme.animation.slow; easing.type: Easing.OutCubic } }
     Component.onCompleted: loaded = detail
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     readonly property bool usageShown: prefs.values.monitor && prefs.anyMeter && prefs.values.monitorControls && !prefs.monitorOnBar
 
     function settings(module) {
@@ -283,6 +283,7 @@ Item {
             width: parent.width
             service: root.notifications
             onReplyRequested: n => root.replyRequested(n)
+            onOpened: root.dismissed()
         }
 
         TrayCard {
@@ -373,6 +374,7 @@ Item {
             fill: true
             service: root.notifications
             onReplyRequested: n => root.replyRequested(n)
+            onOpened: root.dismissed()
         }
     }
 }
