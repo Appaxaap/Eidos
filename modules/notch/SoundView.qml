@@ -11,7 +11,8 @@ import "../../services"
 Column {
     id: root
     required property var audio
-    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio)
+    // (The equalizer is no place of its own: it sits before whichever is chosen.)
+    readonly property var sinks: Pipewire.nodes.values.filter(n => n.isSink && !n.isStream && n.audio && n.name !== "eidos_equalizer")
     // One row per place the sound can go. A sound card with a speaker port and a
     // headphone port gets a row for each port, so you can always switch between them.
     readonly property var outputs: {
@@ -38,17 +39,20 @@ Column {
         }
         return Object.values(byName)
     }
+    property bool backable: false   // on in quick settings, to return to the tiles
     signal back()
+    signal pageRequested(string page)
     spacing: theme.spacing.md
     // Without the tracker a stream's volume is never bound.
     PwObjectTracker { objects: root.allStreams }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     PageHeader {
         width: parent.width
         title: "Sound"
-        backable: false
+        backable: root.backable
         switchable: false
+        onBack: root.back()
     }
     LevelBar {
         width: parent.width - theme.spacing.sm * 2
@@ -120,11 +124,10 @@ Column {
             }
         }
     }
-    StyledText {
+    Row {
         x: theme.spacing.sm
-        text: "Sound settings"
-        color: more.containsMouse ? theme.colors.primaryText : theme.colors.secondaryText
-        font.pixelSize: theme.typography.caption
-        MouseArea { id: more; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { Launch.run(["kcmshell6", "kcm_pulseaudio"]); root.back() } }
+        spacing: theme.spacing.lg
+        TextLink { text: "Equalizer"; onClicked: root.pageRequested("equalizer") }
+        TextLink { text: "Sound settings"; onClicked: { Launch.run(["kcmshell6", "kcm_pulseaudio"]); root.back() } }
     }
 }

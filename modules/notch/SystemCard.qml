@@ -15,7 +15,7 @@ Rectangle {
     property bool vertical: false
     property bool compact: false   // short rows, for a half-width block
     signal opened()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 58
     radius: compact ? theme.radius.lg : theme.radius.sm
     color: compact ? (mouse.containsMouse ? theme.colors.notchHover : theme.colors.notchRaised)
@@ -31,8 +31,11 @@ Rectangle {
     }
     readonly property var meters: [
         { key: "cpu", label: "CPU", level: stats.cpu, warn: stats.temperature >= 90,
-          detail: stats.temperature ? stats.temperature + "°" : "",
-          text: Math.round(stats.cpu * 100) + "%" + (stats.temperature ? "  " + stats.temperature + "°" : "") },
+          detail: stats.temperature ? stats.degrees(stats.temperature) : "",
+          text: Math.round(stats.cpu * 100) + "%" + (stats.temperature ? "  " + stats.degrees(stats.temperature) : "") },
+        { key: "gpu", label: "GPU", level: Math.max(0, stats.gpu), warn: stats.gpuTemperature >= 85, missing: stats.gpu < 0,
+          detail: stats.gpuTemperature >= 0 ? stats.degrees(stats.gpuTemperature) : "",
+          text: Math.round(stats.gpu * 100) + "%" + (stats.gpuTemperature >= 0 ? "  " + stats.degrees(stats.gpuTemperature) : "") },
         { key: "ram", label: "RAM", level: stats.memoryTotal ? stats.memoryUsed / stats.memoryTotal : 0, warn: stats.memoryTotal > 0 && stats.memoryUsed / stats.memoryTotal >= 0.9,
           detail: size(stats.memoryUsed),
           text: (stats.memoryUsed / 1073741824).toFixed(1) + " / " + size(stats.memoryTotal) },
@@ -42,14 +45,14 @@ Rectangle {
         { key: "net", label: "Net", level: Math.min(1, Math.max(stats.download, stats.upload) / stats.peak), warn: false,
           detail: "↑" + speed(stats.upload), down: "↓" + speed(stats.download),
           text: "↓" + speed(stats.download) + " ↑" + speed(stats.upload) }
-    ].filter(entry => shown[entry.key] !== false)
+    ].filter(entry => shown[entry.key] !== false && !entry.missing)
 
     MouseArea {
         id: mouse
         anchors.fill: parent
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
-        onClicked: { Launch.run(["plasma-systemmonitor"]); root.opened() }
+        onClicked: { root.opened(); MenuBus.panelAsked("usage") }
     }
     Row {
         id: row

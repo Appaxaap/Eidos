@@ -1,11 +1,14 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
 // A countdown timer and a stopwatch. Both keep going while the panel is shut,
 // because they count from the clock, not from the screen.
 Scope {
     id: root
+    required property var prefs
     signal finished()
+    signal silenced()                      // the alarm ended, stopped or by itself
 
     property real now: Date.now()   // moves only while something runs
 
@@ -17,6 +20,29 @@ Scope {
     property bool timerDone: false
     readonly property real timerLeft: timerRunning ? Math.max(0, timerEnd - now) : timerDone ? 0 : timerPaused > 0 ? timerPaused : timerSet
     readonly property bool timerStarted: timerRunning || timerPaused > 0 || timerDone
+
+    // The alarm: repeats for as long as Settings says, or until it is stopped.
+    readonly property bool ringing: alarm.running
+    function silence() {
+        if (!ringing) return
+        alarm.running = false
+        if (note.running) note.signal(2)   // takes its notification away too
+        timerDone = false
+    }
+    // Paths are sounds of your own; the rest ship with Eidos.
+    function soundFile(name) { return String(name).startsWith("/") ? name : Quickshell.shellPath("sounds/" + name + ".wav") }
+    Process {
+        id: alarm
+        command: ["setpriv", "--pdeathsig", "TERM", Quickshell.shellPath("scripts/timer-sound.sh"), "ring", root.soundFile(root.prefs.values.timerSound),
+            root.prefs.values.timerRing, root.prefs.values.timerVolume]
+        onExited: root.silenced()
+    }
+    Process {
+        id: note
+        property string body: ""
+        command: ["notify-send", "-a", "Eidos", "-i", "alarm-symbolic", "-u", "critical", "-h", "boolean:suppress-sound:true", "-A", "stop=Stop", "Timer finished", body]
+        stdout: SplitParser { onRead: line => { if (line.trim() === "stop") root.silence() } }
+    }
 
     // Stopwatch
     property bool watchRunning: false
@@ -32,12 +58,13 @@ Scope {
             timerRunning = false
             return
         }
+        silence()
         now = Date.now()
         timerDone = false
         timerEnd = now + (timerPaused > 0 ? timerPaused : timerSet)
         timerRunning = true
     }
-    function timerReset() { timerRunning = false; timerPaused = 0; timerDone = false }
+    function timerReset() { silence(); timerRunning = false; timerPaused = 0; timerDone = false }
     function timerAdjust(ms) {
         if (timerStarted) return
         timerDone = false
@@ -75,8 +102,9 @@ Scope {
                 root.timerRunning = false
                 root.timerPaused = 0
                 root.timerDone = true
-                Quickshell.execDetached(["timeout", "5", "pw-play", Quickshell.shellPath("sounds/chime.wav")])
-                Quickshell.execDetached(["notify-send", "-a", "Eidos", "-i", "alarm-symbolic", "Timer finished", root.clock(root.timerSet, true) + " is up"])
+                alarm.running = true
+                note.body = root.clock(root.timerSet, true) + " is up"
+                note.running = true
                 root.finished()
             }
         }

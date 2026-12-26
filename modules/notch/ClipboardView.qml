@@ -10,7 +10,7 @@ Column {
     property date now: new Date()
     signal dismissed()
     spacing: theme.spacing.sm
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     readonly property var shown: {
         const words = search.text.toLowerCase().trim()
