@@ -22,6 +22,7 @@ Item {
     property var stats: null   // live speeds for the connected network
     property var keeper: null  // the timer and stopwatch, kept running when the panel closes
     property var weather: null
+    property var equalizer: null
     signal pageRequested(string page)
     signal dismissed()
     signal replyRequested(var notification)
@@ -191,8 +192,22 @@ Item {
         }
         prefs.values.quickTilesUsage = true
     }
+    // The equalizer too: the first tile of the second page.
+    function addEqualizerTile() {
+        if (prefs.values.quickTilesEqualizer) return
+        const raw = String(prefs.values.quickTiles || "")
+        if (raw !== "" && raw !== "-" && !raw.split(",").includes("equalizer")) {
+            const list = raw.split(",")
+            list.splice(9, 0, "equalizer")
+            prefs.values.quickTiles = list.join(",")
+        }
+        equalizerAdded.start()
+    }
+    // Apart from the list: two settings written together can lose one.
+    Timer { id: equalizerAdded; interval: 400; onTriggered: root.prefs.values.quickTilesEqualizer = true }
     function addWallpaperTile() {
         addUsageTiles()
+        addEqualizerTile()
         if (prefs.values.quickTilesWallpaper) return
         const raw = String(prefs.values.quickTiles || "")
         if (raw !== "" && raw !== "-" && !raw.split(",").includes("wallpaper")) prefs.values.quickTiles = raw + ",wallpaper"
@@ -270,6 +285,8 @@ Item {
             const busy = !!(k && k.busy)
             return { icon: "timer", title: "Timer", on: busy, arrow: true, sub: busy ? "Running" : "Timer and stopwatch" }
         }
+        case "equalizer": return { icon: "equalizer", title: "Equalizer", on: root.prefs.values.equalizer, arrow: true,
+            sub: !root.prefs.values.equalizer ? "Off" : root.equalizer && root.equalizer.preset || "Your own setting" }
         case "tasks": return { icon: "dashboard", title: "Running apps", sub: "See and close" }
         case "usage": return { icon: "monitoring", title: "PC usage", sub: root.stats && root.stats.memoryTotal > 0
             ? "CPU " + Math.round(root.stats.cpu * 100) + "%  RAM " + Math.round(root.stats.memoryUsed / root.stats.memoryTotal * 100) + "%" : "" }
@@ -300,7 +317,7 @@ Item {
         case "timer": if (root.keeper) root.detail = "timer"; else root.pageRequested("timer"); return
         case "wallpaper": root.detail = "wallpaper"; return
         case "screenshot": case "clipboard": case "emoji": root.pageRequested(id); return
-        case "usage": case "tasks": root.detail = id; return   // open in here too
+        case "usage": case "tasks": case "equalizer": root.detail = id; return   // open in here too
         case "calculator": root.detail = "calculator"; return   // opens in here, like the timer
         case "phone": Launch.run(["kdeconnect-app"]); root.dismissed(); return
         case "lock": root.dismissed(); Quickshell.execDetached(["loginctl", "lock-session"]); return
@@ -985,7 +1002,7 @@ Item {
         opacity: Math.max(0, root.reveal * 2 - 1)
         x: 32 * (1 - root.reveal)
         sourceComponent: root.loaded === "wifi" ? wifiList : root.loaded === "bluetooth" ? bluetoothList
-            : root.loaded === "sound" ? soundList : root.loaded === "settings" ? settingsPanel : root.loaded === "timer" ? timerPanel : root.loaded === "calculator" ? calculatorPanel : root.loaded === "usage" ? usagePanel : root.loaded === "tasks" ? tasksPanel : root.loaded === "wallpaper" ? wallpaperPanel : root.loaded === "mic" ? micList : root.loaded === "battery" ? batteryInfo : null
+            : root.loaded === "sound" ? soundList : root.loaded === "settings" ? settingsPanel : root.loaded === "timer" ? timerPanel : root.loaded === "calculator" ? calculatorPanel : root.loaded === "usage" ? usagePanel : root.loaded === "tasks" ? tasksPanel : root.loaded === "equalizer" ? equalizerPanel : root.loaded === "wallpaper" ? wallpaperPanel : root.loaded === "mic" ? micList : root.loaded === "battery" ? batteryInfo : null
     }
     readonly property int listHeight: main.implicitHeight - 32 - theme.spacing.md
     // The tiles page's own height (volume, tiles, dots, weather, tray), kept while editing.
@@ -1020,6 +1037,7 @@ Item {
     }
     Component { id: usagePanel; UsageView { stats: root.stats; prefs: root.prefs; backable: true; fill: main.implicitHeight; onBack: root.detail = ""; onPageRequested: page => root.detail = page; onDismissed: root.dismissed() } }
     Component { id: tasksPanel; TasksView { prefs: root.prefs; backable: true; fill: main.implicitHeight; onBack: root.detail = ""; onPageRequested: page => root.detail = page; onDismissed: root.dismissed() } }
+    Component { id: equalizerPanel; EqualizerView { prefs: root.prefs; equalizer: root.equalizer; backable: true; fill: main.implicitHeight; onBack: root.detail = ""; onDismissed: root.dismissed() } }
     Component {
         id: wallpaperPanel
         WallpaperView { prefs: root.prefs; backable: true; onBack: root.detail = ""; onDismissed: root.dismissed() }
@@ -1122,7 +1140,7 @@ Item {
             }
         }
     }
-    Component { id: soundList; SoundView { audio: root.audio; backable: true; onBack: root.detail = "" } }
+    Component { id: soundList; SoundView { audio: root.audio; backable: true; onBack: root.detail = ""; onPageRequested: page => root.detail = page } }
 
     // Notifications, on a panel of their own. Clicking one opens it.
     Rectangle {

@@ -24,7 +24,7 @@ drive_file_rename_outline text_fields expand_more airplanemode_active coffee cal
 accessibility_new storage bolt print account_circle palette animation star workspaces login shield wallet
 history feedback language spellcheck calendar_month contrast info group play_circle dashboard keyboard_command_key
 terminal thermostat speed fan graphics ram hard_drive label update warning
-grid_on highlighter rectangle undo redo folder_open high_quality aspect_ratio
+grid_on highlighter rectangle undo redo folder_open high_quality aspect_ratio equalizer
 """.split()
 
 # Eidos names that are drawn by a different Material icon (the horizontal battery, for one).

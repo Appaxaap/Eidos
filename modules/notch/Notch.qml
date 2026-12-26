@@ -47,6 +47,7 @@ Scope {
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
+        || (view === "equalizer" && !!equalizerPage.item && equalizerPage.item.typing)
         || (view === "launcher" && !!root.launcherItem && root.launcherItem.typing)
     // A pairing question is waiting: do not close by itself.
     // The launcher's context menu may reach past the island, so it needs its own
@@ -112,7 +113,7 @@ Scope {
     // their own. Gives the page to open, or "" when it was dealt with here.
     // again: asking for the one that is open closes it.
     function redirected(page, again) {
-        const place = ({ usage: prefs.values.usageIn, tasks: prefs.values.tasksIn })[page]
+        const place = ({ usage: prefs.values.usageIn, tasks: prefs.values.tasksIn, equalizer: prefs.values.equalizerIn })[page]
         if (place !== "quick" || !pixelControls) return page
         if (view === "controls" && !hopping && pixelPage) {
             if (again && pixelPage.detail === page) return "idle"
@@ -181,7 +182,7 @@ Scope {
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         // Some panels have a place of their own on the bar, however they are opened.
-        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom })[next]
+        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom })[next]
         if (from && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
         view = next
         osd = ""
@@ -372,7 +373,7 @@ Scope {
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
             prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
-            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage }
+            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage, equalizer: equalizerPage }
         for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
         return false
     }
@@ -486,6 +487,8 @@ Scope {
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
     Microphone { id: microphone; privacy.wanted: root.prefs.values.privacyDots; activity.wanted: root.prefs.values.liveActivities; meetings.link: root.prefs.values.calendarLink }
+    Equalizer { id: equalizer; prefs: root.prefsService }
+    readonly property var equalizerService: equalizer
     Clipboard { id: clipboard; memoryOnly: root.prefs.values.clipboardMemory; clearOnLock: root.prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
@@ -604,7 +607,7 @@ Scope {
         onTriggered: {
             // Hold the panel open while a screenshot is being taken.
             if (root.shooting) { restart(); return }
-            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage"
+            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage" || root.view === "equalizer"
                 || (root.view === "controls" && root.pixelControls))
             if (!root.onSource && !barPanel && root.view !== "console" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
@@ -682,6 +685,7 @@ Scope {
         function calculator(): void { root.toggle("calculator") }
         function usage(): void { root.toggle("usage") }
         function tasks(): void { root.toggle("tasks") }
+        function equalizer(): void { root.toggle("equalizer") }
         function terminal(): void { root.toggleConsole() }
     function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
@@ -1053,6 +1057,7 @@ Scope {
                 : root.mode === "calculator" ? calculatorPage.item
                 : root.mode === "usage" ? usagePage.item
                 : root.mode === "tasks" ? tasksPage.item
+                : root.mode === "equalizer" ? equalizerPage.item
                 : root.mode === "calendar" ? calendarPage.item
                 : root.mode === "power" ? powerPage.item
                 : root.mode === "prefspanel" ? prefsPage.item
@@ -1061,7 +1066,7 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, usage: 560, tasks: 560, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, usage: 560, tasks: 560, equalizer: 560, controls: root.controlsWidth,
                 console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
             height: root.mode === "console" ? root.consoleH + root.consoleKick : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
@@ -1224,6 +1229,7 @@ Scope {
                         microphone: root.microphoneService
                         stats: root.statsService
                         keeper: timekeeper
+                        equalizer: root.equalizerService
                         notifications: root.notificationService
                         prefs: root.prefsService
                         weather: weatherData
@@ -1394,6 +1400,19 @@ Scope {
                     }
                 }
                 LazyPage {
+                    id: equalizerPage
+                    width: 560 - theme.spacing.lg * 2
+                    open: root.mode === "equalizer"
+                    // A panel on its way out vanishes once another opens: never two at once.
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: EqualizerView {
+                        prefs: root.prefsService
+                        equalizer: root.equalizerService
+                        open: root.mode === "equalizer"
+                        onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
                     id: calculatorPage
                     width: 360 - theme.spacing.lg * 2
                     open: root.mode === "calculator"
@@ -1518,7 +1537,7 @@ Scope {
                 Component { id: wifiOnly; WifiView { backable: false; onBack: root.show("idle"); onDismissed: root.show("idle") } }
                 Component { id: bluetoothOnly; BluetoothView { backable: false; onDismissed: root.show("idle") } }
                 Component { id: batteryOnly; BatteryView { backable: false } }
-                Component { id: soundOnly; SoundView { audio: root.audioService; onBack: root.show("idle") } }
+                Component { id: soundOnly; SoundView { audio: root.audioService; onBack: root.show("idle"); onPageRequested: page => root.toggle(page) } }
             }
         }
     }

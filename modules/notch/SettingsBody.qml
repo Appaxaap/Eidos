@@ -38,6 +38,7 @@ Item {
         case "Lock screen": return prefs.lockScreen === "island" ? "Island" : "Classic"
         case "Screenshots": return v.screenshotTool === "kde" ? "Spectacle" : "Eidos"
         case "Screen recording": return (v.recordSize === "screen" ? "Full size" : v.recordSize === "2160" ? "4K" : v.recordSize + "p") + ", " + v.recordFps + " fps"
+        case "Equalizer": return v.equalizer ? "On" : "Off"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
         case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
@@ -255,6 +256,11 @@ Item {
             { key: "recordSound", icon: "volume_up", label: "Computer's sound", hint: "What you hear while recording", eidosOnly: true },
             { key: "recordMic", icon: "mic", label: "Microphone", hint: "Your voice too", eidosOnly: true },
             { key: "recordCursor", icon: "mouse", label: "Show the mouse pointer", eidosOnly: true } ] },
+        { title: "Equalizer", icon: "equalizer", about: "Shapes everything you hear: more bass, clearer voices, or your own mix. The presets and sliders are in the panel, opened from Sound or its Pixel tile. Surround sound is mixed down to two speakers while it is on.", options: [
+            { key: "equalizer", icon: "equalizer", label: "Use the equalizer", hint: "Off leaves the sound untouched" },
+            { key: "equalizerSparks", icon: "bolt", label: "Electricity", hint: "When you choose a preset. Reduce motion turns it off too" },
+            { key: "equalizerIn", icon: "dashboard", label: "Opens in", choices: [["panel", "Own panel"], ["quick", "Quick settings"]], pixel: true },
+            { key: "equalizerFrom", unlessIn: "equalizerIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [

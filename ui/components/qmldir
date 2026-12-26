@@ -33,3 +33,4 @@ FontCard 1.0 FontCard.qml
 FastWheel 1.0 FastWheel.qml
 FilePicker 1.0 FilePicker.qml
 FolderCard 1.0 FolderCard.qml
+TextLink 1.0 TextLink.qml

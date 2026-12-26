@@ -13,7 +13,7 @@ Scope {
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
     readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
-        "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
+        "equalizer", "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
     // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
     readonly property var customTiles: {
         let list = []
@@ -542,6 +542,13 @@ Scope {
             property bool consoleIcon: true          // an icon while one is running
             property string usageIn: "panel"         // PC usage opens as a "panel" of its own or in "quick" settings (Pixel style)
             property string tasksIn: "panel"         // Running apps, the same
+            // --- the equalizer ---
+            property bool equalizer: false
+            property string equalizerSet: ""         // { gains, preset, own: [{ name, gains }] }, kept by services/Equalizer.qml
+            property bool equalizerSparks: true      // electricity when a preset is chosen
+            property string equalizerIn: "panel"     // its own "panel" or in "quick" settings
+            property string equalizerFrom: "mouse"   // bar: the same as the others
+            property bool quickTilesEqualizer: false // its tile was added to a saved set
             property string usageFrom: "mouse"       // bar: the PC usage panel, the same
             property string tasksFrom: "mouse"       // bar: the Running apps panel, the same
             property string tasksSort: "memory"      // "name", "cpu" or "memory"

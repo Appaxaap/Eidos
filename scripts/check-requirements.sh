@@ -28,6 +28,7 @@ want tesseract "tesseract tesseract-data-eng" "copying text out of a screenshot"
 want magick imagemagick "better text reading from screenshots"
 command -v pacman >/dev/null && want checkupdates pacman-contrib "counting updates"
 want kdialog kdialog "choosing a wallpaper folder or your own background colour"
+want wireplumber wireplumber "the equalizer (0.5 or newer)"
 want gpu-screen-recorder gpu-screen-recorder "recording the screen"
 [ -e /usr/lib/qt6/qml/QMLTermWidget/qmldir ] || optional+=("qmltermwidget|the console that opens out of the notch")
 want xdg-open xdg-utils "opening folders in your file manager"

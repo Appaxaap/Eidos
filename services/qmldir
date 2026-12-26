@@ -4,6 +4,7 @@ Audio 1.0 Audio.qml
 Brightness 1.0 Brightness.qml
 singleton Caffeine 1.0 Caffeine.qml
 Clipboard 1.0 Clipboard.qml
+Equalizer 1.0 Equalizer.qml
 singleton Hotspot 1.0 Hotspot.qml
 singleton Launch 1.0 Launch.qml
 Meetings 1.0 Meetings.qml
