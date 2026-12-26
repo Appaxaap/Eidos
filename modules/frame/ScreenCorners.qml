@@ -10,6 +10,7 @@ import "../../ui"
 Scope {
     id: root
     property int radius: 23
+    property bool topOnly: false   // leave the bottom corners square
     Theme { id: theme }
 
     component Corner: PanelWindow {
@@ -53,8 +54,14 @@ Scope {
             required property var modelData
             Corner { screen: perScreen.modelData }
             Corner { screen: perScreen.modelData; atRight: true }
-            Corner { screen: perScreen.modelData; atBottom: true }
-            Corner { screen: perScreen.modelData; atRight: true; atBottom: true }
+            // The bottom corners are left out when only the top is rounded.
+            LazyLoader {
+                active: !root.topOnly
+                Scope {
+                    Corner { screen: perScreen.modelData; atBottom: true }
+                    Corner { screen: perScreen.modelData; atRight: true; atBottom: true }
+                }
+            }
         }
     }
 }
