@@ -10,7 +10,7 @@ Rectangle {
     property bool active: false
     signal toggled()
     signal opened()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 62
     radius: height / 2
     color: mouse.containsMouse ? theme.colors.notchRaised : theme.colors.card
