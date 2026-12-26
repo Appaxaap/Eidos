@@ -5,8 +5,9 @@ QtObject {
     component Colors: QtObject {
         readonly property color background: "#090B0C"
         readonly property color notch: Qt.rgba(Accent.background.r, Accent.background.g, Accent.background.b, 1 - Accent.backgroundTransparency)
-        readonly property color notchRaised: lift("#17171B")
-        readonly property color notchHover: lift("#25252B")
+        // The boxes on panels (quick settings, toasts, menus): the card colour.
+        readonly property color notchRaised: raised("#17171B", false)
+        readonly property color notchHover: raised("#25252B", true)
         readonly property color surface: fade("#66111416")
         readonly property color elevatedSurface: fade("#661A1D1F")
         readonly property color surfaceContainer: fade("#6616191B")
@@ -15,7 +16,9 @@ QtObject {
         readonly property color primaryContainerText: "#F1F3F4"
         readonly property color secondaryContainer: fade("#66202426")
         readonly property color secondaryContainerText: "#E2E5E7"
-        readonly property color card: lift("#0E0E11")
+        // Cards: the shade lighter than the background, or the colour picked
+        // for them; either way their own transparency adds to the background's.
+        readonly property color card: raised("#0E0E11", false)
         readonly property color border: lift("#1E1E23")
         readonly property color outlineVariant: lift("#3A3F42")
         readonly property color primaryText: light ? "#17171B" : "#ECECEF"
@@ -30,6 +33,17 @@ QtObject {
         function lift(shade: color): color {
             const way = light ? -1 : 1
             return Qt.rgba(notch.r + way * shade.r, notch.g + way * shade.g, notch.b + way * shade.b, 1 - Accent.backgroundTransparency)
+        }
+        // A card shade: as before, or the picked card colour (a step lighter or
+        // darker under the mouse). The card transparency adds to the background's.
+        function raised(shade: color, hover: bool): color {
+            let base = lift(shade)
+            if (Accent.cardCustom) {
+                const c = Accent.cardColor
+                const step = hover ? (c.r * 0.299 + c.g * 0.587 + c.b * 0.114 > 0.5 ? -0.07 : 0.07) : 0
+                base = Qt.rgba(Math.max(0, Math.min(1, c.r + step)), Math.max(0, Math.min(1, c.g + step)), Math.max(0, Math.min(1, c.b + step)), 1)
+            }
+            return Qt.rgba(base.r, base.g, base.b, (1 - Accent.backgroundTransparency) * (1 - Accent.cardTransparency))
         }
         function fade(value: color): color {
             return Qt.rgba(value.r, value.g, value.b, value.a * (1 - Accent.backgroundTransparency))

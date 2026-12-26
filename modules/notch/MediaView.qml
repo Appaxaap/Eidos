@@ -92,7 +92,15 @@ Item {
                 radius: theme.radius.sm
                 color: theme.colors.notchRaised
                 Glyph { anchors.centerIn: parent; code: "music_note"; size: 30 }
-                Image { anchors.fill: parent; fillMode: Image.PreserveAspectCrop; asynchronous: true; source: root.player ? root.player.trackArtUrl : "" }
+                Image {
+                    anchors.fill: parent
+                    fillMode: Image.PreserveAspectCrop
+                    // Shrunk smoothly while loading: big artwork drawn straight to this size looks jagged.
+                    sourceSize: Qt.size(width * Screen.devicePixelRatio, width * Screen.devicePixelRatio)
+                    mipmap: true
+                    asynchronous: true
+                    source: root.player ? root.player.trackArtUrl : ""
+                }
             }
             Column {
                 width: parent.width - art.width - parent.spacing

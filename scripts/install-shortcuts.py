@@ -26,6 +26,75 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("shortcuts", "Eidos shortcut help", "Meta+/", [META | 0x2F]),
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
 ] + [(f"app{n}", f"Eidos pinned app {n}", f"Meta+Alt+{n}", [META | ALT | (0x30 + n)]) for n in range(1, 9)]
+
+# The settings window passes the keys the user chose, so a change there is
+# what KDE ends up with.
+def arg(name):
+    return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else ""
+
+MODS = {"Meta": META, "Ctrl": 0x04000000, "Alt": ALT, "Shift": SHIFT, "Num": 0x20000000}
+KEYS = {"Print": PRINT, "Space": 0x20, "Tab": 0x01000001, "Escape": 0x01000000,
+        "Return": 0x01000004, "Backspace": 0x01000003, "Delete": 0x01000007,
+        "Home": 0x01000010, "End": 0x01000011, "PageUp": 0x01000016, "PageDown": 0x01000017,
+        "Left": 0x01000012, "Up": 0x01000013, "Right": 0x01000014, "Down": 0x01000015,
+        "Insert": 0x01000006, "Pause": 0x01000008, "Menu": 0x01000035,
+        "Asterisk": 0x2A, "Plus": 0x2B, "Minus": 0x2D, "Comma": 0x2C, "Period": 0x2E, "Slash": 0x2F,
+        "Semicolon": 0x3B, "Quote": 0x27, "BracketLeft": 0x5B, "BracketRight": 0x5D,
+        "Backslash": 0x5C, "Grave": 0x60, "Equal": 0x3D}
+for _n in range(1, 13):
+    KEYS[f"F{_n}"] = 0x01000030 + _n - 1
+
+def one_key(accel):
+    """One key combination, "Meta+Shift+S", as a Qt key code."""
+    if accel == "Meta":
+        return META_TAP  # the Windows key on its own
+    code = 0
+    for part in accel.split("+"):
+        if part in MODS:
+            code |= MODS[part]
+        elif part in KEYS:
+            code |= KEYS[part]
+        elif len(part) == 1 and part.isalnum():
+            code |= ord(part.upper())
+        else:
+            return 0
+    return code
+
+def key_codes(accel):
+    """A shortcut as KDE writes it: keys split by commas."""
+    return [c for c in (one_key(a) for a in accel.split(",")) if c]
+
+overrides = {}
+for pair in arg("--overrides").split(";"):
+    if "|" in pair:
+        fn, accel = pair.split("|", 1)
+        if key_codes(accel):
+            overrides[fn] = accel
+SHORTCUTS = [(fn, name, overrides.get(fn, shortcut), key_codes(overrides.get(fn, shortcut)) or keys)
+             for fn, name, shortcut, keys in SHORTCUTS]
+
+# Shortcuts the user made: a name, keys, and the command they run.
+try:
+    made = [[str(one.get(part) or "") for part in ("name", "accel", "command")] for one in json.loads(arg("--custom") or "[]")]
+except (ValueError, TypeError, AttributeError):
+    sys.exit("the custom shortcuts cannot be read; nothing was changed")
+
+def line(text):
+    """A value in a .desktop file."""
+    return text.replace("\\", "\\\\").replace("\n", "\\n").replace("\t", "\\t").replace("\r", "\\r")
+
+def quoted(text):
+    """One quoted argument for Exec=, where % starts a field code."""
+    for sign in '\\"`$':
+        text = text.replace(sign, "\\" + sign)
+    return line('"' + text.replace("%", "%%") + '"')
+
+custom = []
+for name, keys, command in made:
+    codes = key_codes(keys)
+    if name and command and codes:
+        custom.append((f"custom{len(custom) + 1}", name, keys, codes, command))
+ALL = SHORTCUTS + [(fn, name, shortcut, keys) for fn, name, shortcut, keys, _ in custom]
 script = pathlib.Path(__file__).resolve().parent / "eidos.sh"
 data = pathlib.Path(os.environ.get("XDG_DATA_HOME") or pathlib.Path.home() / ".local/share")
 apps = data / "applications"
@@ -68,7 +137,7 @@ for function, *_ in SHORTCUTS:
             (apps / old).unlink()
 
 if remove:
-    for function, *_ in SHORTCUTS:
+    for function, *_ in ALL:
         component = f"eidos-key-{function}.desktop"
         accel("unregister", "(ss)", component, "_launch")
         (apps / component).unlink(missing_ok=True)
@@ -90,6 +159,21 @@ for function, name, shortcut, keys in SHORTCUTS:
     if not entry.exists() or entry.read_text() != text:
         entry.write_text(text)
         changed.add(function)
+for function, name, shortcut, keys, command in custom:
+    entry = apps / f"eidos-key-{function}.desktop"
+    text = (f'[Desktop Entry]\nType=Application\nName={line(name)}\n'
+            f'Exec=bash -c {quoted(command)}\n'
+            f"NoDisplay=true\nStartupNotify=false\nX-KDE-Shortcuts={shortcut}\n")
+    if not entry.exists() or entry.read_text() != text:
+        entry.write_text(text)
+        changed.add(function)
+# A shortcut the user removed is gone from KDE too.
+wanted = {fn for fn, *_ in custom}
+for old in apps.glob("eidos-key-custom*.desktop"):
+    if old.name[len("eidos-key-"):-len(".desktop")] not in wanted:
+        accel("unregister", "(ss)", old.name, "_launch")
+        old.unlink(missing_ok=True)
+        changed.add("custom")
 if changed:
     subprocess.run(["kbuildsycoca6"], check=True, capture_output=True)
 
@@ -112,12 +196,21 @@ if previous:
 # Win+V, Win+. and Print are Eidos's now; Spectacle keeps its other keys.
 for action, ours, _ in TAKEN:
     set_foreign(action, ours)
-for function, name, shortcut, keys in SHORTCUTS:
+def register(function, name, shortcut, keys, force):
     component = f"eidos-key-{function}.desktop"
     action = [component, "_launch", name, name]
-    if function in changed or not listening(component, action, keys):
+    if force or not listening(component, action, keys):
         accel("unregister", "(ss)", component, "_launch")  # drop any launch command KDE has cached
         accel("doRegister", "(as)", action)
         set_keys(action, keys)
-    ok = listening(component, action, keys)
+    return listening(component, action, keys)
+
+results = [(function, name, shortcut, keys, register(function, name, shortcut, keys, function in changed))
+           for function, name, shortcut, keys in ALL]
+# A shortcut that is new to KDE is only known once the desktop file is indexed,
+# so anything that did not take is tried once more.
+if any(not ok for *_, ok in results):
+    results = [(function, name, shortcut, keys, ok or register(function, name, shortcut, keys, True))
+               for function, name, shortcut, keys, ok in results]
+for function, name, shortcut, keys, ok in results:
     print(f"{shortcut.replace(chr(9), ', '):18} {name}: {'ok' if ok else 'FAILED'}")
