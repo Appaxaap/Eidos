@@ -7,7 +7,7 @@ import ".."
 ClippingRectangle {
     id: root
     required property var notification
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitWidth: 40
     implicitHeight: 40
     radius: width * 0.3
@@ -35,6 +35,8 @@ ClippingRectangle {
         source: root.picture || root.appIcon
         sourceSize: Qt.size(96, 96)
         fillMode: Image.PreserveAspectCrop
-        asynchronous: true
+        // Theme icons load on this thread: KDE's icon loader is not thread safe
+        // and crashes when another thread uses it at the same time.
+        asynchronous: !String(source).startsWith("image://icon")
     }
 }
