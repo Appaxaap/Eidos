@@ -20,6 +20,9 @@ Item {
     // How tall the options are, so the Modern panel can grow to fit them.
     readonly property real contentHeight: scroll.contentHeight
     function toTop() { scroll.contentY = 0 }
+    readonly property real scrolled: scroll.contentY
+    // Once the page has its height again.
+    function scrollTo(y) { Qt.callLater(() => { scroll.contentY = Math.max(0, Math.min(y, scroll.contentHeight - scroll.height)) }) }
     // A short line under each section's tile in the Modern panels that follows the settings as they change.
     function tileStatus(title) {
         const v = prefs.values
@@ -94,26 +97,15 @@ Item {
     readonly property var sampleTime: Qt.formatTime(new Date(2026, 0, 1, 14, 41), prefs.values.clock24 ? "HH:mm" : "hh:mm ap").split(" ")[0].split(":")
     readonly property bool customBackground: !backgrounds.some(b => b.value === prefs.values.background)
     function pickBackground(value) {
-        if (value === "custom") colourPicker.running = true
+        if (value === "custom") prefs.pickColour("background", "Choose a background colour", Accent.background)
         else prefs.values.background = value
     }
     // Card colours: the automatic shade first, then the background presets.
     readonly property var cardColours: [{ value: "", label: "Default" }].concat(backgrounds)
     readonly property bool customCard: !cardColours.some(b => b.value === String(prefs.values.cardColor || ""))
     function pickCard(value) {
-        if (value === "custom") cardPicker.running = true
+        if (value === "custom") prefs.pickColour("cardColor", "Choose a card colour", theme.colors.card)
         else prefs.values.cardColor = value
-    }
-    Process {
-        id: cardPicker
-        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a card colour", "--getcolor", "--default", theme.colors.card.toString()]
-        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.cardColor = picked } }
-    }
-    // KDE's own colour picker. Cancel prints nothing.
-    Process {
-        id: colourPicker
-        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a background colour", "--getcolor", "--default", Accent.background.toString()]
-        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.background = picked } }
     }
 
     // The colours offered for the dock's running indicator. Empty means the
@@ -133,26 +125,13 @@ Item {
         return v.length > 0 && !dotColours.some(c => c.value === v)
     }
     function pickDotColour(value) {
-        if (value === "custom") dotColourPicker.running = true
+        if (value === "custom") prefs.pickColour("dockDotColor", "Choose a running indicator colour", Accent.color)
         else prefs.values.dockDotColor = value
     }
     // Same picker for the three dock-title colours; target names the pref.
     function pickTitleColour(target, value) {
-        if (value === "custom") {
-            titleColourPicker.target = target
-            titleColourPicker.running = true
-        } else prefs.values[target] = value
-    }
-    Process {
-        id: dotColourPicker
-        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a running indicator colour", "--getcolor", "--default", Accent.color.toString()]
-        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) window.prefs.values.dockDotColor = picked } }
-    }
-    Process {
-        id: titleColourPicker
-        property string target: ""
-        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a dock title colour", "--getcolor", "--default", Accent.color.toString()]
-        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked) && titleColourPicker.target.length > 0) window.prefs.values[titleColourPicker.target] = picked } }
+        if (value === "custom") prefs.pickColour(target, "Choose a dock title colour", Accent.color)
+        else prefs.values[target] = value
     }
 
     // needs: switches that must be on. style: only shown for that style.

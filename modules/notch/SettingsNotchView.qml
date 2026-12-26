@@ -33,6 +33,9 @@ FocusScope {
     Theme { id: theme; host: root }
 
     function reset() { category = -1; field.text = ""; field.forceActiveFocus(); prefs.checkLockScreen() }
+    // Where it was, and back there: see stepAside in Notch.
+    function spot() { return { category: category, y: body.scrolled } }
+    function goTo(place) { if (place.category >= 0) { open(place.category); body.scrollTo(place.y) } }
     function open(index) {
         category = index
         body.page = index

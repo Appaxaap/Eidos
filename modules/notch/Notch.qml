@@ -191,7 +191,7 @@ Scope {
         keyboard = false
         hoverJobs = false
         // The panel may have held the keyboard: give it back to the window behind.
-        if (next === "idle" && view !== "idle") { giveBack.restart(); closedFrom = view }
+        if (next === "idle" && view !== "idle") { if (!prefs.picking) giveBack.restart(); closedFrom = view }
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         // Some panels have a place of their own on the bar, however they are opened.
@@ -472,6 +472,32 @@ Scope {
             if (root.hopKeyboard) { root.hopKeyboard = false; root.keyboard = true; root.takeFocus() }
         }
     }
+    // The colour or folder window opened from a panel: the panel steps aside, so
+    // it does not lie over that window or take the first click, and comes back
+    // to the same place once a choice is made.
+    property var aheadOf: null
+    function pageOf(name) { return name === "controls" ? controlsPage.item : name === "prefspanel" ? prefsPage.item : null }
+    Connections {
+        target: root.prefs
+        function onPickingChanged() {
+            if (root.prefs.picking) {
+                if (root.view === "idle") return      // from the Settings window
+                root.aheadOf = { view: root.view, x: root.anchorX, spot: root.pageOf(root.view)?.spot?.() ?? null }
+                stepAside.restart()
+                return
+            }
+            stepAside.stop()
+            const back = root.aheadOf
+            root.aheadOf = null
+            if (!back || root.view !== "idle" || root.hopping) return
+            root.inPlace = back.view      // where it was, not where the settings say
+            root.anchorX = back.x
+            root.showNow(back.view)
+            if (back.spot) Qt.callLater(() => root.pageOf(back.view)?.goTo?.(back.spot))
+        }
+    }
+    // The window takes a moment to appear.
+    Timer { id: stepAside; interval: 300; onTriggered: if (root.aheadOf && root.view === root.aheadOf.view) root.showNow("idle") }
     // A page of quick settings to open on (Pixel settings), once it is built.
     property string pendingDetail: ""
     function openPendingDetail() {

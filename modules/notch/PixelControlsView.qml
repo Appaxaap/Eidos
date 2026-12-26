@@ -71,6 +71,15 @@ Item {
     property string loaded: ""
     property real reveal: detail ? 1 : 0
     Behavior on reveal { NumberAnimation { duration: theme.animation.slow; easing.type: Easing.OutCubic } }
+    // Where it was, and back there: see stepAside in Notch.
+    property var returning: null
+    readonly property var settingsPage: detail === "settings" ? details.item : null
+    function spot() { return { detail: detail, settings: settingsPage ? settingsPage.spot() : null } }
+    function goTo(place) {
+        returning = place.settings
+        detail = place.detail
+        if (returning && settingsPage?.goBack) settingsPage.goBack()      // still there from before
+    }
     onDetailChanged: if (detail) { loaded = detail; tray.close(); editing = false }
     property bool editing: false
     property bool dragging: false
@@ -1071,6 +1080,13 @@ Item {
             property int section: -1
             implicitHeight: main.implicitHeight
             function open(i) { section = i; body.page = i; body.toTop() }
+            function spot() { return { section: section, y: body.scrolled } }
+            Component.onCompleted: goBack()
+            function goBack() {
+                const back = root.returning
+                root.returning = null
+                if (back && back.section >= 0) { open(back.section); body.scrollTo(back.y) }
+            }
             PageHeader {
                 id: spHead
                 width: parent.width

@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import ".."
 
 // A settings card: a row of colour swatches for one setting, the last one
@@ -26,12 +25,6 @@ Rectangle {
     radius: 20
     color: theme.colors.card
     Theme { id: theme; host: root }
-
-    Process {
-        id: picker
-        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", "Choose a " + root.title.toLowerCase(), "--getcolor", "--default", root.custom ? root.current : root.defaultColor.toString()]
-        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) root.prefs.values[root.key] = picked } }
-    }
 
     StyledText { x: theme.spacing.lg; y: theme.spacing.md; text: root.title; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
     StyledText {
@@ -116,7 +109,7 @@ Rectangle {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (swatch.isCustom) picker.running = true
+                        if (swatch.isCustom) root.prefs.pickColour(root.key, "Choose a " + root.title.toLowerCase(), root.custom ? root.current : root.defaultColor)
                         else root.prefs.values[root.key] = swatch.modelData.value
                     }
                 }

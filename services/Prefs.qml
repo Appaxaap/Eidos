@@ -113,6 +113,37 @@ Scope {
         onLoadFailed: root.installedLock = ""
     }
 
+    // The colour window (Cancel prints nothing) and KDE's folder window. They
+    // live here for the same reason as the icon chooser below: a click in them
+    // closes the panel they were opened from, which must not close them too.
+    readonly property bool picking: colourPicker.running || wallpaperPicker.running
+    Process {
+        id: colourPicker
+        property string key: ""
+        property string title: ""
+        property string start: ""
+        command: [Quickshell.shellPath("scripts/colour-picker.sh"), "--title", title, "--getcolor", "--default", start]
+        stdout: StdioCollector { onStreamFinished: { const picked = text.trim(); if (/^#[0-9a-f]{6}$/i.test(picked)) root.values[colourPicker.key] = picked } }
+    }
+    function pickColour(key, title, start) {
+        if (picking) return
+        colourPicker.key = key
+        colourPicker.title = title
+        colourPicker.start = String(start)
+        colourPicker.running = true
+    }
+    Process {
+        id: wallpaperPicker
+        property string start: ""
+        command: ["kdialog", "--title", "Choose your wallpaper folder", "--getexistingdirectory", start]
+        stdout: StdioCollector { onStreamFinished: { const path = text.trim(); if (path !== "") root.values.wallpaperFolder = path } }
+    }
+    function pickWallpaperFolder(start) {
+        if (picking) return
+        wallpaperPicker.start = start
+        wallpaperPicker.running = true
+    }
+
     // Picks an icon for a favourite with KDE's own icon chooser, the same dialog
     // the menu editor opens: it browses the installed icon themes and returns an
     // icon name, or a file path when Browse is used. It lives here, not in the

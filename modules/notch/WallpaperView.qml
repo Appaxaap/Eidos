@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
-import Quickshell.Io
 import Quickshell.Widgets
 import "../../ui"
 import "../../ui/components"
@@ -51,12 +50,6 @@ Column {
     readonly property string folder: prefs.values.wallpaperFolder !== "" ? prefs.values.wallpaperFolder : home + "/Pictures/Wallpapers"
     readonly property string current: Accent.wallpaper.toString().replace("file://", "")
 
-    Process {
-        id: chooser
-        command: ["kdialog", "--title", "Choose your wallpaper folder", "--getexistingdirectory", root.folder]
-        stdout: StdioCollector { onStreamFinished: { const path = text.trim(); if (path !== "") root.prefs.values.wallpaperFolder = path } }
-    }
-
     Item {
         width: parent.width
         height: 32
@@ -101,7 +94,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: { chooser.running = true }
+                onClicked: root.prefs.pickWallpaperFolder(root.folder)
             }
         }
     }
