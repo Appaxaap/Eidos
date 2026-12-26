@@ -14,7 +14,7 @@ Item {
     signal back()
     signal toggled()
     signal settingsRequested()
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: 32
 
     IconButton { id: backButton; visible: root.backable; code: "chevron_left"; onClicked: root.back() }

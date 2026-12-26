@@ -10,6 +10,7 @@ Loader {
     property bool warm: false
     property bool prewarm: false
     property bool cache: true       // false frees it as soon as it has faded
+    property bool holdOpen: false   // the frame fades it out instead of the page sinking
     property real settle: 0         // 0 away, 1 in place
     anchors.horizontalCenter: parent.horizontalCenter
     y: theme.spacing.lg
@@ -23,7 +24,7 @@ Loader {
     ]
     onOpenChanged: {
         if (open) { warm = true; cool.stop(); closing.stop(); settle = 0; opening.restart() }
-        else { opening.stop(); closing.restart(); cool.restart() }
+        else { opening.stop(); if (!holdOpen) closing.restart(); cool.restart() }
     }
     SequentialAnimation {
         id: opening

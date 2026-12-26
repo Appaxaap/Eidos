@@ -13,6 +13,16 @@ Singleton {
     // What the bar and panels are drawn on. Theme picks shades and text that read on it.
     property color background: "#000000"
     property real backgroundTransparency: 0
+    // Cards (the lighter boxes on the panels): a chosen colour, or none to
+    // keep the automatic shade lighter than the background.
+    property bool cardCustom: false
+    property color cardColor: "transparent"
+    property real cardTransparency: 0
+    // Pixel style quick settings have card colours of their own, and so does
+    // everything that opens inside them (settings pages, lists, switches).
+    property bool pixelCardCustom: false
+    property color pixelCardColor: "transparent"
+    property real pixelCardTransparency: 0
     readonly property color darkTint: Qt.hsla(Math.max(0, color.hslHue), Math.min(color.hslSaturation, 0.45), 0.1, 1)
     property url wallpaper: ""
     readonly property color wallpaperColor: pick(quantizer.colors)

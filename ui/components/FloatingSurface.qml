@@ -13,7 +13,7 @@ Item {
     property int elevationOffset: theme.elevation.e2Offset
     property int elevationSpread: theme.elevation.e2Spread
 
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     Rectangle {
         id: shadow
