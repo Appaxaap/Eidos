@@ -70,6 +70,7 @@ Item {
     property bool musicsNow: musics
     property Item ghost: null
     signal editTapped(real x)
+    signal clockTapped(real x)
     signal handled()
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
     Theme { id: theme; host: root; zoom: root.zoom }
@@ -114,6 +115,8 @@ Item {
         onConsoleClicked: root.consoleRequested(true, middle.x + middle.width / 2)
         onMusicHeld: root.musicHeld(root.mediaX())
         onSourceClicked: root.sourceRequested(root.mediaX())
+        clockClicks: true
+        onClockTapped: root.clockTapped(middle.x + middle.width / 2)
         HoverHandler { id: middleHover }
     }
 
@@ -278,7 +281,7 @@ Item {
                 font.pixelSize: theme.typography.body
                 font.weight: Font.DemiBold
                 HoverHandler { id: clockHover; margin: 8 }
-                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
+                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.clockTapped(clock.mapToItem(root, clock.width / 2, 0).x) }
             }
         }
         // The running timer, beside the clock.

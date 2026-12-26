@@ -139,6 +139,8 @@ Item {
     // needs: switches that must be on. style: only shown for that style.
     // pixel: only for Pixel quick settings. unlessIn: hidden while that setting puts it in quick settings.
     // offBar: hidden while the bar already shows the meters.
+    HomeButtons { id: everything; prefs: window.prefs }
+    readonly property var clockMenu: [["home", "Main hover panel", "schedule"]].concat(everything.catalog.map(b => [b.id, b.full ?? b.name, b.icon]), [["none", "Nothing", "close"]])
     readonly property var pages: [
         { title: "Look", icon: "brightness_6", about: "Choose how the top of your screen looks.", options: [
             { key: "barSpread", icon: "monitor", label: "Use the whole width of the bar", hint: "Off puts everything together in the middle", style: "bar" },
@@ -280,6 +282,7 @@ Item {
             { key: "timerRing", icon: "notifications_active", label: "Keeps ringing for", choices: [["0", "Once"], ["60", "1 min"], ["120", "2 min"], ["180", "3 min"], ["-1", "Until I stop it"]] },
             { key: "timerVolume", icon: "volume_up", label: "Loudness", hint: "On top of your speaker volume", choices: [["0.35", "Soft"], ["0.7", "Medium"], ["1", "Loud"]] } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
+            { key: "clockClick", icon: "schedule", label: "Click on the time and date (bar only)", hint: "What it opens. Click again to close it", menu: clockMenu },
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
             { key: "autohide", icon: "visibility", label: "Hide when not in use", hint: "Push the mouse to the top edge to bring it back. Not for the bar" },
             { key: "reserveSpace", icon: "window", label: "Keep windows below the top", hint: "Big windows won't hide under it. Bar always does this" } ] },
@@ -1889,9 +1892,10 @@ Item {
                                     icon: option.modelData.icon || window.current.icon
                                     label: option.modelData.label
                                     hint: option.modelData.hint || ""
-                                    checked: !option.modelData.choices && window.prefs.values[option.modelData.key]
+                                    checked: !option.modelData.choices && !option.modelData.menu && window.prefs.values[option.modelData.key]
                                     choices: option.modelData.choices || []
-                                    value: option.modelData.choices ? window.prefs.values[option.modelData.key] : ""
+                                    value: option.modelData.choices || option.modelData.menu ? window.prefs.values[option.modelData.key] : ""
+                                    menu: option.modelData.menu || []
                                     onPicked: value => window.prefs.values[option.modelData.key] = value
                                     onToggled: option.flip()
                                 }

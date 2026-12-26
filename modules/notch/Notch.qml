@@ -430,6 +430,20 @@ Scope {
         else if (barred) fromBar(page, x)
         else toggle(page)
     }
+    // A click on the bar's time and date. The first one leaves the card that
+    // resting on the clock has just opened; the next closes it.
+    property bool homeByHover: false
+    function clockTapped(x) {
+        const page = prefs.values.clockClick || "home"
+        if (page === "none") return
+        if (page === "home") {
+            if (view === "home" && homeByHover) homeByHover = false
+            else fromBar("home", -1)
+        }
+        else if (["screenshot", "record", "lock"].includes(page)) fromHome(page)
+        else if (page === "terminal" && !prefs.values.consoleEnabled) return
+        else keyClick(page, x)
+    }
     // A button on the hover card. A picture waits for the card to be gone.
     function fromHome(page) {
         if (page === "screenshot" || page === "record") { show("idle"); homeShot.what = page; homeShot.restart(); return }
@@ -729,7 +743,7 @@ Scope {
     // In edit mode the card is where that is switched off: a click, or a longer
     // rest, so that it does not come in the way of dragging.
     function editTapped() { enterTimer.stop(); anchorX = -1; show("home") }
-    Timer { id: enterTimer; interval: root.editing ? 1300 : Number(root.prefs.values.homeDelay) || 120; onTriggered: if (!(root.editing && (carried.busy || Date.now() - root.handled < 1200)) && !coverSpot.resting && root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: root.editing ? 1300 : Number(root.prefs.values.homeDelay) || 120; onTriggered: if (!(root.editing && (carried.busy || Date.now() - root.handled < 1200)) && !coverSpot.resting && root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home"); root.homeByHover = true } }
     Timer {
         id: mediaTimer
         interval: 200
@@ -932,7 +946,7 @@ Scope {
     readonly property int topInset: away ? slimBars.barHeight : 0
     readonly property bool away: shownScreen !== screen
     property string monitorName: ""
-    onViewChanged: { if (view === "idle") returnTimer.restart(); else returnTimer.stop(); followConsole() }
+    onViewChanged: { if (view !== "home") homeByHover = false; if (view === "idle") returnTimer.restart(); else returnTimer.stop(); followConsole() }
     Timer {
         id: returnTimer
         interval: theme.animation.morph + 200
@@ -1138,6 +1152,7 @@ Scope {
             editing: root.editing
             ghost: carried
             onEditTapped: root.editTapped()
+            onClockTapped: x => root.clockTapped(x)
             onHandled: root.handled = Date.now()
             consoleBusy: terminal.busy > 0
             musics: root.musicShown || (root.editing && prefs.values.musicIcon)

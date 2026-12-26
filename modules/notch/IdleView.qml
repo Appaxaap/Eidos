@@ -38,6 +38,8 @@ Item {
     property bool consolesNow: consoles     // really there, not only for edit mode
     property bool musicsNow: musics
     signal editTapped()
+    property bool clockClicks: false        // in the bar, a click on the clock is for the clock
+    signal clockTapped()
     signal handled()
     readonly property bool timerShown: showTimer || timerBox.width > 0
     readonly property bool ringing: keeper !== null && keeper.ringing
@@ -238,6 +240,7 @@ Item {
                 color: theme.colors.primaryText
                 font.pixelSize: theme.typography.body
                 font.weight: Font.DemiBold
+                MouseArea { visible: root.clockClicks; anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.clockTapped() }
             }
         }
         BarSlot {
