@@ -22,7 +22,7 @@ Row {
     readonly property var dayEvents: agenda ? meetings.between(dayStart, dayEnd) : []
     onDayStartChanged: { opened = ""; list.contentY = 0; settle.restart() }
     spacing: theme.spacing.lg
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     function reset() { offset = 0; picked = null; opened = "" }
     // Day shown in grid cell `index`; weeks start on Monday.

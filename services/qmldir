@@ -1,0 +1,29 @@
+ActiveApp 1.0 ActiveApp.qml
+Activity 1.0 Activity.qml
+Audio 1.0 Audio.qml
+Brightness 1.0 Brightness.qml
+singleton Caffeine 1.0 Caffeine.qml
+Clipboard 1.0 Clipboard.qml
+Equalizer 1.0 Equalizer.qml
+singleton Hotspot 1.0 Hotspot.qml
+singleton Launch 1.0 Launch.qml
+Meetings 1.0 Meetings.qml
+singleton MenuBus 1.0 MenuBus.qml
+Microphone 1.0 Microphone.qml
+Monitors 1.0 Monitors.qml
+Notifications 1.0 Notifications.qml
+singleton OpenWindows 1.0 OpenWindows.qml
+PlasmaHotspot 1.0 PlasmaHotspot.qml
+Player 1.0 Player.qml
+PlayerSource 1.0 PlayerSource.qml
+Prefs 1.0 Prefs.qml
+Privacy 1.0 Privacy.qml
+SystemStats 1.0 SystemStats.qml
+Terminal 1.0 Terminal.qml
+Tiling 1.0 Tiling.qml
+TilingSplits 1.0 TilingSplits.qml
+Timekeeper 1.0 Timekeeper.qml
+Updates 1.0 Updates.qml
+Weather 1.0 Weather.qml
+WindowList 1.0 WindowList.qml
+Workspaces 1.0 Workspaces.qml
