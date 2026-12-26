@@ -116,7 +116,7 @@ Column {
             StyledText {
                 width: parent.width
                 wrapMode: Text.Wrap
-                text: "All your settings: the dock, launcher and tile icons, folders, shortcuts, the lock screen design, colours, the music player's list and your playlists, in one file named with today's date."
+                text: "All your settings: the dock, launcher and tile icons, folders, shortcuts, the lock screen design, colours, the music player's list, your playlists and your notes, in one file named with today's date."
                 color: theme.colors.secondaryText
                 font.pixelSize: theme.typography.caption
             }
@@ -173,7 +173,7 @@ Column {
                 StyledText { id: listTitle; text: "Your backups"; color: theme.colors.primaryText; font.pixelSize: theme.typography.body }
                 StyledText {
                     anchors.right: parent.right; anchors.verticalCenter: listTitle.verticalCenter
-                    text: "Only settings change, never Eidos itself. Now is backed up first"
+                    text: "Never changes Eidos itself, and keeps notes written since. Now is backed up first"
                     color: theme.colors.secondaryText
                     font.pixelSize: theme.typography.label
                 }

@@ -15,6 +15,8 @@
 #   colours/    from ~/.local/state/eidos: saved custom colours, the music
 #               player's list, volume and equalizer
 #   playlists/  the lists in Music/Playlists (the lists only, never the songs)
+#   notes/      what you wrote in Notes. Put back, they join the notes there
+#               are by then: none is lost, and the last edited of two is kept
 # and a note of the lock screen in use, which KDE keeps. Shortcuts, the minimize
 # animation and the lock screen are handed to KDE again after a restore.
 # Older backups also hold Eidos, notifications and clipboard history: those
@@ -39,6 +41,7 @@ place() {
         state) echo "$state" ;;
         colours) echo "$colours" ;;
         playlists) echo "$playlists" ;;
+        notes) echo "$data/eidos" ;;
     esac
 }
 
@@ -71,6 +74,10 @@ create() {
         mkdir "$stage/playlists"
         find "$playlists/" -maxdepth 1 -type f \( -iname '*.m3u8' -o -iname '*.m3u' -o -iname '*.pls' \) -exec cp -p -t "$stage/playlists" {} + || exit 1
         parts+=(playlists)
+    fi
+    if [ -f "$data/eidos/notes.json" ]; then
+        mkdir "$stage/notes" && cp -a "$data/eidos/notes.json" "$stage/notes/" || exit 1
+        parts+=(notes)
     fi
     # Where things were, so a restore elsewhere can point settings at the new places.
     printf 'Eidos backup\nmade %s\nstate %s\nhome %s\nlock %s\n' "$(date -Iseconds)" "$(realpath "$state")" "$HOME" "$(lock_in_use)" > "$stage/eidos-backup.txt"
@@ -120,7 +127,7 @@ for v in (s.get("shortcutOverrides", ""), s.get("customShortcuts", ""), edge, s.
 
 # Puts the parts in folder $1 in place. New files, not written into.
 put() {
-    for part in state colours playlists; do
+    for part in state colours playlists notes; do
         [ -d "$1/$part" ] || continue
         to="$(place "$part")"
         mkdir -p "$to" && cp -a --remove-destination "$1/$part/." "$to/" || return 1
@@ -150,7 +157,7 @@ restore() {
     tar -xzf "$file" -C "$unpack/all" 2>/dev/null || fail "This backup is damaged. Nothing was changed."
     mv "$unpack/all/eidos-backup.txt" "$unpack/"
     # Settings only, whatever else an older backup holds.
-    for item in state/{settings.json,icons,tile-icons,sounds} colours/{custom-colours,player.json} playlists; do
+    for item in state/{settings.json,icons,tile-icons,sounds} colours/{custom-colours,player.json} playlists notes/notes.json; do
         [ -e "$unpack/all/$item" ] || continue
         mkdir -p "$(dirname "$unpack/new/$item")"
         mv "$unpack/all/$item" "$unpack/new/$item" || fail "The backup could not be unpacked. Nothing was changed."
@@ -161,6 +168,10 @@ restore() {
         python3 -c 'import json, sys; sys.exit(not isinstance(json.load(open(sys.argv[1], encoding="utf-8")), dict))' "$unpack/new/$item" 2>/dev/null \
             || fail "This backup is damaged. Nothing was changed."
     done
+    if [ -e "$unpack/new/notes/notes.json" ]; then
+        python3 -c 'import json, sys; sys.exit(not all(isinstance(n, dict) for n in json.load(open(sys.argv[1], encoding="utf-8"))["notes"]))' "$unpack/new/notes/notes.json" 2>/dev/null \
+            || fail "The notes in this backup are damaged. Nothing was changed."
+    fi
     [ -e "$unpack/new/state/settings.json" ] || fail "There are no settings in this backup. Nothing was changed."
     # The music player saves its list as it stops, so it stops before that is
     # put back. It starts again when it is opened.
@@ -207,6 +218,29 @@ now.update({k: v for k, v in kept.items() if k not in now or kind(now[k]) == kin
 with open(files[0], "w", encoding="utf-8") as f:
     json.dump(now, f, ensure_ascii=False, indent=4)
 PY
+    # Notes written since the backup stay, and so does what was changed later in
+    # one that is in both. (Notes that can not be read now are in the backup
+    # that was just made.)
+    if [ -e "$unpack/new/notes/notes.json" ] && [ -e "$data/eidos/notes.json" ]; then
+        python3 - "$unpack/new/notes/notes.json" "$data/eidos/notes.json" <<'PY' || fail "The notes in the backup could not be read. Nothing was changed."
+import json, sys
+kept_path, now_path = sys.argv[1:]
+with open(kept_path, encoding="utf-8") as f:
+    kept = json.load(f)
+try:
+    with open(now_path, encoding="utf-8") as f:
+        now = [n for n in json.load(f)["notes"] if isinstance(n, dict) and n.get("id")]
+except (OSError, ValueError, TypeError, KeyError):
+    now = []
+notes = {n["id"]: n for n in now}
+for n in kept["notes"]:
+    if n.get("id") and (n["id"] not in notes or (n.get("edited") or 0) >= (notes[n["id"]].get("edited") or 0)):
+        notes[n["id"]] = n
+kept["notes"] = list(notes.values())
+with open(kept_path, "w", encoding="utf-8") as f:
+    json.dump(kept, f, ensure_ascii=False, indent=1)
+PY
+    fi
     if ! put "$unpack/new"; then
         put "$unpack/old"
         fail "The backup could not be put back, so your settings were left as they were."
