@@ -17,7 +17,8 @@ Rectangle {
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
     property var opener: null   // the deepest level, the one on screen
     signal used()
-    Theme { id: theme }
+    signal doubleClicked()      // on the empty part, not on an icon or a menu
+    Theme { id: theme; host: root }
     visible: items.length > 0
     implicitHeight: column.implicitHeight + theme.spacing.xs * 2
     radius: theme.radius.lg
@@ -45,6 +46,7 @@ Rectangle {
         onObjectRemoved: root.opener = levels.count ? levels.objectAt(levels.count - 1) : null
     }
 
+    MouseArea { anchors.fill: parent; enabled: !root.menuOpen; onDoubleClicked: root.doubleClicked() }
     Column {
         id: column
         x: theme.spacing.xs
@@ -65,17 +67,29 @@ Rectangle {
                 color: theme.colors.secondaryText
                 font.pixelSize: theme.typography.caption
             }
-            Flow {
+            Item {
                 id: icons
+                readonly property int count: root.items.length
+                // How many fit in a row; every row is centred, the last one too.
+                readonly property int most: Math.max(1, Math.floor((parent.width - (root.menuOpen ? 140 : 16) + 4) / 36))
+                readonly property int perRow: Math.min(count, most)
+                readonly property int rows: Math.ceil(count / most)
                 // Centred, moving right to make room for the name while a menu is open.
                 x: root.menuOpen ? parent.width - width : (parent.width - width) / 2
-                width: Math.min(root.items.length * 36 - spacing, parent.width - 140)
-                spacing: 4
+                // Room for the app's name only while its menu is open.
+                width: perRow * 36 - 4
+                implicitHeight: rows * 36 - 4
+                height: implicitHeight
                 Repeater {
                     model: root.items
                     Rectangle {
                         id: button
                         required property var modelData
+                        required property int index
+                        readonly property int row: Math.floor(index / icons.most)
+                        readonly property int inRow: row < icons.rows - 1 ? icons.most : icons.count - row * icons.most
+                        x: (icons.width - (inRow * 36 - 4)) / 2 + (index % icons.most) * 36
+                        y: row * 36
                         width: 32; height: 32; radius: 16
                         color: root.selected === modelData || mouse.containsMouse ? theme.colors.notchHover : "transparent"
                         IconImage {

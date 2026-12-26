@@ -27,7 +27,7 @@ Column {
     signal back()
     signal dismissed()   // the page is done and the panel can close
     spacing: theme.spacing.md
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Scan only while this page is open.
     Binding { target: root.device; property: "scannerEnabled"; value: Networking.wifiEnabled; when: root.device !== null }

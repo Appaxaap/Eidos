@@ -19,6 +19,14 @@ signal_wifi_4_bar skip_next skip_previous smartphone speaker sports_esports spor
 volume_off volume_up waving_hand wifi wifi_off lan battery_full battery_charging person lock_open
 crop window monitor record copy save edit timer fingerprint switch_user snowflake visibility eco blur_on
 content_paste memory balanced turbo folder wallpaper wb_sunny cloud rainy thunderstorm foggy partly_cloudy_day location_on add remove wifi_tethering
+sort sort_by_alpha drag_indicator photo_size_select_large swap_horiz swap_vert format_size
+drive_file_rename_outline text_fields expand_more airplanemode_active coffee calculate
+accessibility_new storage bolt print account_circle palette animation star workspaces login shield wallet
+history feedback language spellcheck calendar_month contrast info group play_circle dashboard keyboard_command_key
+terminal thermostat speed fan graphics ram hard_drive label update warning
+grid_on highlighter rectangle undo redo folder_open high_quality aspect_ratio equalizer
+shuffle repeat repeat_one stop queue_music playlist_add playlist_remove select_all more_horiz album
+notifications_active snooze sticky_note_2 note_add format_bold format_italic format_strikethrough format_list_bulleted checklist title draw
 """.split()
 
 # Eidos names that are drawn by a different Material icon (the horizontal battery, for one).
@@ -26,7 +34,8 @@ OTHER = dict(pair.split("=") for pair in """
 battery_full=battery-android-full battery_charging=battery-android-bolt-rounded
 smartphone=phone-android copy=content-copy record=videocam switch_user=switch-account
 snowflake=ac-unit balanced=tune turbo=rocket-launch window=web-asset monitor=desktop-windows
-directions_car=directions-bus
+directions_car=directions-bus airplanemode_active=flight fan=mode-fan graphics=developer-board ram=memory-alt
+highlighter=ink-highlighter
 """.split())
 
 
@@ -61,6 +70,10 @@ def body(name):
 
 
 bodies = {name: body(material) for name, material in ICONS.items()}
+
+# dash is drawn here, not taken from Material Symbols: the same short pill the
+# dock settings draw for the "Dash" running indicator, used for the Dock tab.
+bodies["dash"] = '<rect fill="currentColor" x="3" y="8.5" width="18" height="7" rx="3.5"/>'
 text = ('// Made by scripts/make-icons.py. "Material Symbols" icons by Google, Apache 2.0.\n.pragma library\n'
         f'var size = {data.get("width", 24)}\n'
         "var bodies = " + json.dumps(bodies, indent=1) + "\n")
