@@ -10,6 +10,8 @@ var list = [
     ["Windows + .", "Emoji"],
     ["Windows + Shift + W", "Wallpaper"],
     ["Windows + Shift + T", "Timer and stopwatch"],
+    ["Windows + Enter", "Console"],
+    ["Ctrl + Shift + Esc", "Running apps"],
     ["Print Screen", "Take a screenshot"],
     ["Windows + X", "Shut down, restart, sleep"],
     ["Windows + W", "Overview"],
