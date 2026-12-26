@@ -18,7 +18,7 @@ Rectangle {
     signal accepted()
     signal cancelled()
     function focusInput() { field.forceActiveFocus() }
-    Theme { id: theme }
+    Theme { id: theme; host: root }
     implicitHeight: body.implicitHeight + theme.spacing.md * 2
     radius: theme.radius.md
     color: theme.colors.notchRaised

@@ -11,20 +11,56 @@ Column {
     required property var keeper
     signal dismissed()
     spacing: theme.spacing.md
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // "timer" or "stopwatch"
     property string tab: "timer"
     readonly property bool isTimer: tab === "timer"
+    readonly property bool ringing: isTimer && keeper.ringing
     readonly property bool running: isTimer ? keeper.timerRunning : keeper.watchRunning
     readonly property bool started: isTimer ? keeper.timerStarted : keeper.watchElapsed > 0
 
     // Opens on the stopwatch when only the stopwatch is going.
     function reset() {
-        if (!keeper.timerStarted && keeper.watchElapsed > 0) tab = "stopwatch"
+        if (keeper.ringing) tab = "timer"
+        else if (!keeper.timerStarted && keeper.watchElapsed > 0) tab = "stopwatch"
         forceActiveFocus()
     }
-    function toggle() { if (isTimer) keeper.timerToggle(); else keeper.watchToggle() }
+    // Clicking the time lets a length be typed: 22 is 22 minutes, 0:30 is 30
+    // seconds, 1:45 is an hour and 45 minutes, 1:05:30 has seconds too, and
+    // 30s, 10m, 2h or 1h30m say it outright.
+    property bool editing: false
+    readonly property bool typing: editing
+    function parseLength(text) {
+        const t = String(text).trim().toLowerCase().replace(/\s+/g, "")
+        if (t === "") return -1
+        if (/^\d+(\.\d+)?$/.test(t)) return Math.round(parseFloat(t) * 60000)
+        const units = t.match(/^(?:(\d+(?:\.\d+)?)h)?(?:(\d+(?:\.\d+)?)m(?:in)?)?(?:(\d+(?:\.\d+)?)s(?:ec)?)?$/)
+        if (units && (units[1] || units[2] || units[3]))
+            return Math.round((Number(units[1] || 0) * 3600 + Number(units[2] || 0) * 60 + Number(units[3] || 0)) * 1000)
+        const parts = t.split(":")
+        if (parts.length < 2 || parts.length > 3 || parts.some(p => !/^\d+$/.test(p))) return -1
+        const n = parts.map(Number)
+        if (n.length === 3) return (n[0] * 3600 + n[1] * 60 + n[2]) * 1000
+        // A leading 0 means minutes and seconds; otherwise hours and minutes.
+        return /^0+$/.test(parts[0]) ? n[1] * 1000 : (n[0] * 3600 + n[1] * 60) * 1000
+    }
+    function startEditing() {
+        if (!isTimer || keeper.timerStarted) return
+        entry.text = ""
+        editing = true
+        entry.forceActiveFocus()
+    }
+    function finishEditing(keep) {
+        if (!editing) return
+        const ms = keep ? parseLength(entry.text) : -1
+        editing = false
+        if (ms > 0) keeper.timerPick(Math.max(1000, Math.min(99 * 3600000, ms)))
+        root.forceActiveFocus()
+    }
+    onTabChanged: finishEditing(false)
+    // Any key stops the alarm.
+    function toggle() { if (ringing) keeper.silence(); else if (isTimer) keeper.timerToggle(); else keeper.watchToggle() }
     function clear() { if (isTimer) keeper.timerReset(); else keeper.watchReset() }
     Keys.onSpacePressed: toggle()
     Keys.onReturnPressed: toggle()
@@ -74,6 +110,8 @@ Column {
     Item {
         width: parent.width
         height: 70
+        RingingBell { visible: root.ringing; ringing: visible; size: 30; color: theme.colors.accent; anchors.left: parent.left; anchors.leftMargin: theme.spacing.lg; anchors.verticalCenter: parent.verticalCenter }
+        RingingBell { visible: root.ringing; ringing: visible; size: 30; color: theme.colors.accent; anchors.right: parent.right; anchors.rightMargin: theme.spacing.lg; anchors.verticalCenter: parent.verticalCenter }
         IconButton {
             visible: root.isTimer && !root.keeper.timerStarted
             anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
@@ -83,6 +121,8 @@ Column {
             onClicked: root.keeper.timerAdjust(-60000)
         }
         StyledText {
+            id: shown
+            visible: !root.editing
             anchors.centerIn: parent
             text: root.isTimer ? root.keeper.clock(root.keeper.timerLeft, true) : root.keeper.clock(root.keeper.watchElapsed, false)
             color: root.isTimer && root.keeper.timerDone ? theme.colors.accent : theme.colors.primaryText
@@ -93,6 +133,55 @@ Column {
             font.features: { "tnum": 1 }
             opacity: root.isTimer && root.keeper.timerStarted && !root.running && !root.keeper.timerDone ? 0.55 : 1
             Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
+            SequentialAnimation on scale {
+                running: root.ringing && !Motion.reduced
+                loops: Animation.Infinite
+                alwaysRunToEnd: true
+                NumberAnimation { to: 1.08; duration: 260; easing.type: Easing.OutCubic }
+                NumberAnimation { to: 1; duration: 540; easing.type: Easing.InOutCubic }
+            }
+            // Click the time to type one.
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -8
+                enabled: root.isTimer && !root.keeper.timerStarted
+                hoverEnabled: true
+                cursorShape: enabled ? Qt.IBeamCursor : Qt.ArrowCursor
+                onClicked: root.startEditing()
+            }
+        }
+        // The box to type a length in, where the time was.
+        Rectangle {
+            visible: root.editing
+            anchors.centerIn: parent
+            width: 220; height: 64; radius: 20
+            color: theme.colors.notchRaised
+            border.width: 2
+            border.color: root.parseLength(entry.text) > 0 || entry.text === "" ? theme.colors.accent : theme.colors.secondaryText
+            TextInput {
+                id: entry
+                anchors.fill: parent
+                anchors.margins: 8
+                horizontalAlignment: TextInput.AlignHCenter
+                verticalAlignment: TextInput.AlignVCenter
+                color: theme.colors.primaryText
+                selectionColor: theme.colors.accent
+                font.pixelSize: 40
+                font.weight: Font.Bold
+                font.features: { "tnum": 1 }
+                maximumLength: 12
+                validator: RegularExpressionValidator { regularExpression: /[0-9:.hmsinec ]*/ }
+                onAccepted: root.finishEditing(true)
+                onActiveFocusChanged: if (!activeFocus && root.editing) root.finishEditing(true)
+                Keys.onEscapePressed: event => { root.finishEditing(false); event.accepted = true }
+                StyledText {
+                    anchors.centerIn: parent
+                    visible: entry.text === ""
+                    text: "mm or h:mm"
+                    color: theme.colors.secondaryText
+                    font.pixelSize: 22
+                }
+            }
         }
         StyledText {
             visible: !root.isTimer
@@ -118,8 +207,20 @@ Column {
     Item {
         width: parent.width
         height: 34
+        // While typing: how to write a length, and what the box will be.
+        StyledText {
+            visible: root.editing
+            anchors.centerIn: parent
+            text: {
+                const ms = root.parseLength(entry.text)
+                if (entry.text === "") return "22 = 22 min · 0:30 = 30 sec · 1:45 = 1 h 45 min"
+                return ms > 0 ? "Enter to set " + root.keeper.clock(ms, true) : "Try 22, 0:30, 1:45 or 1h30m"
+            }
+            color: theme.colors.secondaryText
+            font.pixelSize: theme.typography.caption
+        }
         Row {
-            visible: root.isTimer && !root.keeper.timerStarted
+            visible: root.isTimer && !root.keeper.timerStarted && !root.editing
             anchors.centerIn: parent
             spacing: theme.spacing.sm
             Repeater {
@@ -162,8 +263,25 @@ Column {
         }
     }
 
+    // While it rings: one button that can not be missed.
+    Rectangle {
+        visible: root.ringing
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 252; height: 46; radius: 23
+        color: stopMouse.containsMouse ? Qt.lighter(Accent.color, 1.15) : Accent.color
+        scale: stopMouse.pressed ? 0.95 : 1
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: "stop"; size: 20; color: theme.colors.background }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: "Stop"; color: theme.colors.background; font.pixelSize: theme.typography.bodyLarge; font.weight: Font.Bold }
+        }
+        MouseArea { id: stopMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.keeper.silence() }
+    }
     // Reset on the left, start and pause on the right.
     Row {
+        visible: !root.ringing
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: theme.spacing.md
         Rectangle {
