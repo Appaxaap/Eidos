@@ -4,12 +4,19 @@ import ".."
 Item {
     id: root
     required property var prefs
-    readonly property real value: prefs.values.backgroundTransparency
-    Theme { id: theme }
+    // Which setting it moves (0 to max) and what it is called.
+    property string key: "backgroundTransparency"
+    property string label: "Background transparency"
+    property real max: 1        // 1 lets it go fully see-through
+    readonly property real value: Math.min(max, Number(prefs.values[key] || 0))
+    // The blur switch belongs to the background only.
+    readonly property bool blurRow: key === "backgroundTransparency"
+    Theme { id: theme; host: root }
 
-    implicitHeight: 84
+    implicitHeight: blurRow ? 84 : 52
 
     StyledText {
+        visible: root.blurRow
         anchors.left: parent.left
         anchors.verticalCenter: blur.verticalCenter
         text: "Blur background"
@@ -18,9 +25,10 @@ Item {
     }
     Toggle {
         id: blur
+        visible: root.blurRow
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        checked: root.prefs.values.blurBackground
+        checked: !!root.prefs.values.blurBackground
         onToggled: {
             const on = !root.prefs.values.blurBackground
             // A solid background hides the blur, so make it see-through too.
@@ -32,7 +40,7 @@ Item {
     StyledText {
         anchors.left: parent.left
         anchors.top: parent.top
-        text: "Background transparency"
+        text: root.label
         color: theme.colors.primaryText
         font.pixelSize: theme.typography.caption
     }
@@ -54,13 +62,13 @@ Item {
         radius: 2
         color: theme.colors.outlineVariant
         Rectangle {
-            width: parent.width * root.value
+            width: parent.width * root.value / root.max
             height: parent.height
             radius: parent.radius
             color: theme.colors.accent
         }
         Rectangle {
-            x: parent.width * root.value - width / 2
+            x: parent.width * root.value / root.max - width / 2
             anchors.verticalCenter: parent.verticalCenter
             width: 14
             height: 14
@@ -79,7 +87,7 @@ Item {
         cursorShape: Qt.PointingHandCursor
         function setValue(mouseX) {
             const amount = Math.max(0, Math.min(1, mouseX / width))
-            root.prefs.values.backgroundTransparency = Math.round(amount * 100) / 100
+            root.prefs.values[root.key] = Math.round(amount * root.max * 100) / 100
         }
         onPressed: mouse => setValue(mouse.x)
         onPositionChanged: mouse => { if (pressed) setValue(mouse.x) }
