@@ -1,4 +1,4 @@
-pragma ComponentBehavior: Bound
+pragma ComponentBehavior: Bound;
 
 import QtQuick
 import QtQuick.Effects
@@ -67,7 +67,7 @@ Scope {
     // Settings is a window of its own. Asking again while it is in front closes
     // it; asking while it is buried brings a fresh one to the front.
     function openSettings() {
-        const front = !!settingsLoader.item && settingsLoader.item.focused
+        const front = !!settingsLoader.item && (settingsLoader.item as SettingsWindow).focused
         settingsOpen = false
         if (!front) Qt.callLater(() => settingsOpen = true)
     }
@@ -105,15 +105,15 @@ Scope {
         osd = ""
         // Opening a page means the popup has been noticed.
         if (next !== "idle") notifications.hideToast()
-        if (next === "launcher") Qt.callLater(() => launcherPage.item?.reset())
-        if (next === "clipboard") Qt.callLater(() => clipboardPage.item?.reset())
-        if (next === "emoji") Qt.callLater(() => emojiPage.item?.reset())
-        if (next === "wallpaper") Qt.callLater(() => wallpaperPage.item?.reset())
-        if (next === "timer") Qt.callLater(() => timerPage.item?.reset())
-        if (next === "power") Qt.callLater(() => powerPage.item?.reset())
-        if (next === "prefspanel") Qt.callLater(() => prefsPage.item?.reset())
+        if (next === "launcher") Qt.callLater(() => (launcherPage.item as LauncherView)?.reset())
+        if (next === "clipboard") Qt.callLater(() => (clipboardPage.item as ClipboardView)?.reset())
+        if (next === "emoji") Qt.callLater(() => (emojiPage.item as EmojiView)?.reset())
+        if (next === "wallpaper") Qt.callLater(() => (wallpaperPage.item as WallpaperView)?.reset())
+        if (next === "timer") Qt.callLater(() => (timerPage.item as TimerView)?.reset())
+        if (next === "power") Qt.callLater(() => (powerPage.item as PowerView)?.reset())
+        if (next === "prefspanel") Qt.callLater(() => (prefsPage.item as SettingsNotchView)?.reset())
         if (next === "controls") Qt.callLater(() => controlsPage.item?.refresh())
-        if (next === "calendar" && calendarPage.item) calendarPage.item.reset()
+        if (next === "calendar" && calendarPage.item) (calendarPage.item as CalendarView).reset()
         if (next === "app") { activeApp.hold(); activeApp.refresh() }
     }
     // For pages built on demand: inside them a bare `prefs` means their own.
@@ -178,10 +178,10 @@ Scope {
             onDismissed: root.settingsOpen = false
         }
     }
-    Binding { target: Accent; property: "fromWallpaper"; value: prefs.values.wallpaperAccent }
-    Binding { target: Accent; property: "background"; value: prefs.values.background === "wallpaper" ? Accent.darkTint : prefs.values.background }
-    Binding { target: Accent; property: "backgroundTransparency"; value: prefs.values.backgroundTransparency }
-    Prefs { id: prefs }
+    Binding { target: Accent; property: "fromWallpaper"; value: root.prefs.values.wallpaperAccent }
+    Binding { target: Accent; property: "background"; value: root.prefs.values.background === "wallpaper" ? Accent.darkTint : root.prefs.values.background }
+    Binding { target: Accent; property: "backgroundTransparency"; value: root.prefs.values.backgroundTransparency }
+    required property var prefs
     Audio { id: audio; onFeedback: root.flash("volume") }
     // Keep awake: while this runs, the screen does not dim, lock or sleep on its
     // own. It ends with Eidos, so a restart is back to normal.
@@ -190,12 +190,12 @@ Scope {
         command: ["setpriv", "--pdeathsig", "TERM", "kde-inhibit", "--power", "--screenSaver",
             "setpriv", "--pdeathsig", "TERM", "sleep", "infinity"]
     }
-    Microphone { id: microphone; privacy.wanted: prefs.values.privacyDots; activity.wanted: prefs.values.liveActivities; meetings.link: prefs.values.calendarLink; recorder.sound: prefs.values.recordSound; recorder.mic: prefs.values.recordMic }
-    Clipboard { id: clipboard; memoryOnly: prefs.values.clipboardMemory; clearOnLock: prefs.values.clipboardClearOnLock }
+    Microphone { id: microphone; privacy.wanted: root.prefs.values.privacyDots; activity.wanted: root.prefs.values.liveActivities; meetings.link: root.prefs.values.calendarLink; recorder.sound: root.prefs.values.recordSound; recorder.mic: root.prefs.values.recordMic }
+    Clipboard { id: clipboard; memoryOnly: root.prefs.values.clipboardMemory; clearOnLock: root.prefs.values.clipboardClearOnLock }
     Brightness { id: brightness; onFeedback: root.flash("brightness") }
     Workspaces { id: workspaces }
     // Only the spread-out bar shows it.
-    ActiveApp { id: activeApp; wanted: prefs.values.liveActivities || (prefs.style === "bar" && prefs.values.barSpread) || (prefs.values.slimBars && monitorService.others.length > 0) }
+    ActiveApp { id: activeApp; wanted: root.prefs.values.liveActivities || (root.prefs.style === "bar" && root.prefs.values.barSpread) || (root.prefs.values.slimBars && monitorService.others.length > 0) }
     // Window tiling, off until Meta+Alt+T.
     Tiling {}
     TilingSplits { id: tilingSplits }
@@ -204,9 +204,9 @@ Scope {
     // Nothing is read unless a panel that shows the meters is open.
     SystemStats {
         id: systemStats
-        active: prefs.values.monitor && prefs.anyMeter && (root.mode === "controls" && prefs.values.monitorControls
-                                         || root.mode === "launcher" && prefs.values.monitorLauncher
-            || root.barred && prefs.values.monitorBar)
+        active: root.prefs.values.monitor && root.prefs.anyMeter && (root.mode === "controls" && root.prefs.values.monitorControls
+                                         || root.mode === "launcher" && root.prefs.values.monitorLauncher
+            || root.barred && root.prefs.values.monitorBar)
     }
     Updates { id: updates }
     Weather { id: weatherData; prefs: root.prefsService }
@@ -249,12 +249,12 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: 120; onTriggered: if (prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: 120; onTriggered: if (root.prefs.values.hoverOpen && (root.mode === "idle" || (root.view === "media" && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
-            if (!prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
+            if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
@@ -264,7 +264,7 @@ Scope {
         id: jobTimer
         interval: 250
         onTriggered: {
-            if (!prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
+            if (!root.prefs.values.hoverOpen || !root.overJob || !(root.mode === "idle" || root.hovering)) return
             root.anchorX = root.barred ? bar.jobX() : -1
             root.show("jobs")
             root.hoverJobs = true
@@ -274,7 +274,7 @@ Scope {
         id: appTimer
         interval: 250
         onTriggered: {
-            if (!prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
+            if (!root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
             root.anchorX = bar.appX()
             root.show("app")
         }
@@ -293,13 +293,13 @@ Scope {
     // The card comes with its own sound; ten seconds later a normal notification follows.
     Connections {
         target: root.microphoneService.meetings
-        function onReminded() { if (prefs.values.notificationSound && !prefs.values.focus) notifications.playSound("marimba") }
+        function onReminded() { if (root.prefs.values.notificationSound && !root.prefs.values.focus) notifications.playSound("marimba") }
         function onFollowUp(title, when) { Quickshell.execDetached(["notify-send", "-a", "Eidos", "-i", "calendar", "Meeting " + when, title]) }
     }
     Screenshot {
         id: screenshot
         recorder: microphone.recorder
-        onShutter: if (prefs.values.screenshotSound) notifications.playSound(prefs.values.shutterSound)
+        onShutter: if (root.prefs.values.screenshotSound) notifications.playSound(root.prefs.values.shutterSound)
     }
     // An open panel closes first, so it is not in the picture.
     function takeScreenshot() {
@@ -364,7 +364,7 @@ Scope {
         function search(query: string): void {
             root.anchorX = -1
             root.show("launcher")
-            Qt.callLater(() => launcherPage.item?.setQuery(query))
+            Qt.callLater(() => (launcherPage.item as LauncherView)?.setQuery(query))
         }
         function settings(): void { root.toggle("settings") }
         function settingsNotch(): void { root.toggle("prefspanel") }
@@ -372,7 +372,7 @@ Scope {
         // Cycle notch, dynamic island and bar, e.g. from a shortcut.
         function style(): void {
             const styles = ["notch", "island", "bar"]
-            prefs.values.style = styles[(styles.indexOf(prefs.style) + 1) % styles.length]
+            root.prefs.values.style = styles[(styles.indexOf(root.prefs.style) + 1) % styles.length]
         }
     }
 
@@ -413,7 +413,7 @@ Scope {
     // Reserves the strip at the top so maximized windows stay below the island.
     PanelWindow {
         screen: root.screen
-        visible: root.screen !== null && ((prefs.values.reserveSpace && !prefs.values.autohide) || root.barred)   // a bar must not cover windows
+        visible: root.screen !== null && ((root.prefs.values.reserveSpace && !root.prefs.values.autohide) || root.barred)   // a bar must not cover windows
         anchors { top: true; left: true; right: true }
         implicitHeight: theme.notch.idleHeight + root.topGap
         exclusiveZone: theme.notch.idleHeight + root.topGap
@@ -478,7 +478,7 @@ Scope {
             id: barBlur
             width: Math.round(bar.width)
             height: Math.round(bar.height)
-            corners: prefs.values.corners
+            corners: root.prefs.values.corners
         }
 
         BarView {
@@ -583,7 +583,7 @@ Scope {
             }
         }
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
-            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
+            : root.mode === "toast" && !!toastPage.item && (toastPage.item as ToastView).canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         RectangularShadow {
@@ -674,7 +674,7 @@ Scope {
                     enabled: root.mode === "idle" || root.view === "home"
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     onClicked: event => root.show(event.button === Qt.RightButton ? "launcher"
-                        : !prefs.values.hoverOpen && root.view === "idle" ? "home" : "controls")
+                        : !root.prefs.values.hoverOpen && root.view === "idle" ? "home" : "controls")
                     onWheel: event => {
                         const delta = event.angleDelta.y > 0 ? -1 : 1
                         if (root.view === "home") root.step(delta)

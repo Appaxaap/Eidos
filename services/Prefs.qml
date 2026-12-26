@@ -9,8 +9,8 @@ import "../ui"
 Scope {
     id: root
     readonly property alias values: adapter
-    Binding { target: Motion; property: "reduced"; value: adapter.reduceMotion }
-    readonly property string style: adapter.style || (adapter.notch ? "notch" : "island")
+    Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
+    readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     readonly property string timeFormat: values.clock24 ? "HH:mm" : "h:mm AP"
     readonly property bool calendarLinked: values.calendarLink.trim() !== ""
     // The calendar panel is wider with the agenda beside the month.
@@ -20,29 +20,37 @@ Scope {
     readonly property bool anyMeter: values.monitorCpu || values.monitorRam || values.monitorDisk || values.monitorNetwork
     // While the bar shows the meters, the panels leave them out.
     readonly property bool monitorOnBar: style === "bar" && values.monitor && anyMeter && values.monitorBar
+    // EIDOS_TEST=1: a copy of Eidos run to try something out (offscreen). It
+    // must never hand its settings to KWin or the lock screen, or it would
+    // replace the real ones with its defaults.
+    readonly property bool testing: Quickshell.env("EIDOS_TEST") === "1"
 
     // Alt+Tab belongs to KWin, so a choice here is handed to it by a script.
     // "kde" is only applied when picked, to leave System Settings in charge.
     function applySwitcher() {
+        if (testing) return
         Quickshell.execDetached([Quickshell.shellPath("scripts/switcher.sh"), adapter.altTab, style])
     }
     // The top left corner overview is a KWin script too, set up the same way.
     function applyOverview() {
+        if (testing) return
         Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), adapter.overview, style])
     }
     // KDE draws the lock screen from its own copy of ours; a script changes it.
     function applyLockScreen() {
-        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), adapter.lockScreen, String(values.clock24)])
+        if (testing) return
+        Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), root.values.lockScreen, String(values.clock24)])
     }
     // Keeps the installed lock screen's clock like ours, without changing its design.
     function matchLockClock() {
+        if (testing) return
         if (root.installedLock === "" || lockPanel.text().includes("clock24: true") === values.clock24) return
         Quickshell.execDetached(["bash", Quickshell.shellPath("scripts/install-lockscreen.sh"), root.installedLock, String(values.clock24)])
     }
     onTimeFormatChanged: root.matchLockClock()
     function followStyle() {
-        if (adapter.altTab !== "kde") applySwitcher()
-        if (adapter.overview !== "kde") applyOverview()
+        if (root.values.altTab !== "kde") applySwitcher()
+        if (root.values.overview !== "kde") applyOverview()
     }
     onStyleChanged: followStyle()
     Component.onCompleted: followStyle()
@@ -51,7 +59,7 @@ Scope {
     // so Settings shows the one KDE actually uses rather than the saved choice.
     // Only read, never saved: writing settings while they load loses them.
     // While a Plasma update has set ours aside, no design is in use.
-    readonly property string lockScreen: lockPaused ? "" : installedLock || adapter.lockScreen
+    readonly property string lockScreen: lockPaused ? "" : installedLock || root.values.lockScreen
     property string installedLock: ""
     // "6.8 6.9": the Plasma versions before and after the update that set ours aside.
     property string lockPaused: ""
@@ -86,6 +94,10 @@ Scope {
         blockLoading: true
         printErrors: false
         onAdapterUpdated: writeAdapter()
+        // The file is read after the shell starts, so the saved Alt+Tab and
+        // overview choices are only known once it has loaded. Apply them then,
+        // or the defaults would be written over the saved ones.
+        onLoaded: root.followStyle()
 
         JsonAdapter {
             id: adapter
