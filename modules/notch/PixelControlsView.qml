@@ -228,10 +228,23 @@ Item {
         musicAdded.start()
     }
     Timer { id: musicAdded; interval: 400; onTriggered: root.prefs.values.quickTilesMusic = true }
+    // The notes, after it.
+    function addNotesTile() {
+        if (prefs.values.quickTilesNotes || !prefs.values.quickTilesMusic) return
+        const raw = String(prefs.values.quickTiles || "")
+        if (raw !== "" && raw !== "-" && !raw.split(",").includes("notes")) {
+            const list = raw.split(",")
+            list.splice(list.includes("music") ? list.indexOf("music") + 1 : list.length, 0, "notes")
+            prefs.values.quickTiles = list.join(",")
+        }
+        notesAdded.start()
+    }
+    Timer { id: notesAdded; interval: 400; onTriggered: root.prefs.values.quickTilesNotes = true }
     function addWallpaperTile() {
         addUsageTiles()
         addEqualizerTile()
         addMusicTile()
+        addNotesTile()
         if (prefs.values.quickTilesWallpaper) return
         const raw = String(prefs.values.quickTiles || "")
         if (raw !== "" && raw !== "-" && !raw.split(",").includes("wallpaper")) prefs.values.quickTiles = raw + ",wallpaper"
@@ -313,6 +326,7 @@ Item {
             sub: !root.prefs.values.equalizer ? "Off" : root.equalizer && root.equalizer.preset || "Your own setting" }
         case "music": return { icon: "album", title: "Music player", on: !!root.player && root.player.playing,
             sub: root.player && root.player.status !== "stopped" && root.player.now.title || "Play your own music" }
+        case "notes": return { icon: "sticky_note_2", title: "Notes", sub: "Write something down" }
         case "tasks": return { icon: "dashboard", title: "Running apps", sub: "See and close" }
         case "usage": return { icon: "monitoring", title: "PC usage", sub: root.stats && root.stats.memoryTotal > 0
             ? "CPU " + Math.round(root.stats.cpu * 100) + "%  RAM " + Math.round(root.stats.memoryUsed / root.stats.memoryTotal * 100) + "%" : "" }
@@ -342,7 +356,7 @@ Item {
         case "battery": root.detail = "battery"; return
         case "timer": if (root.keeper) root.detail = "timer"; else root.pageRequested("timer"); return
         case "wallpaper": root.detail = "wallpaper"; return
-        case "screenshot": case "clipboard": case "emoji": case "music": root.pageRequested(id); return
+        case "screenshot": case "clipboard": case "emoji": case "music": case "notes": root.pageRequested(id); return
         case "usage": case "tasks": case "equalizer": root.detail = id; return   // open in here too
         case "calculator": root.detail = "calculator"; return   // opens in here, like the timer
         case "phone": Launch.run(["kdeconnect-app"]); root.dismissed(); return

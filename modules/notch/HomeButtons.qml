@@ -15,6 +15,7 @@ QtObject {
         { id: "usage", icon: "memory", name: "PC usage" },
         { id: "tasks", icon: "dashboard", name: "Tasks", full: "Task manager" },
         { id: "timer", icon: "timer", name: "Timer" },
+        { id: "notes", icon: "sticky_note_2", name: "Notes" },
         { id: "screenshot", icon: "crop", name: "Capture", full: "Screenshot" },
         { id: "clipboard", icon: "content_paste", name: "Clipboard" },
         { id: "settings", icon: "settings", name: "Settings" },
@@ -29,7 +30,7 @@ QtObject {
         { id: "wallpaper", icon: "wallpaper", name: "Wallpaper" },
         { id: "lock", icon: "lock", name: "Lock", full: "Lock the screen" }
     ]
-    readonly property string usual: "launcher,controls,terminal,music,equalizer,usage,tasks,timer,screenshot,clipboard,settings,power"
+    readonly property string usual: "launcher,controls,terminal,music,equalizer,usage,tasks,timer,notes,screenshot,record,clipboard,settings,power"
     function def(id) { return catalog.find(b => b.id === id) }
     readonly property var chosen: String(prefs.values.homeButtons || usual).split(",").filter((id, i, all) => def(id) && all.indexOf(id) === i)
     // Those that can be used now.

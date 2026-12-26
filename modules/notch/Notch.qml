@@ -45,6 +45,8 @@ Scope {
     property bool peeking: false
     readonly property bool autoHidden: prefs.values.autohide && !barred && !away && mode === "idle" && !peeking
     Timer { id: unpeekTimer; interval: 700; onTriggered: if (!edgeHover.hovered && !islandHover.hovered) root.peeking = false }
+    // Notes are typed in all the time; pinned, the keyboard is shared.
+    readonly property bool jotting: view === "notes" && !staysOpen
     readonly property bool typing: (solos.includes(view) && !!soloPage.item && !!soloPage.item.typing)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
         || (view === "equalizer" && !!equalizerPage.item && (equalizerPage.item as EqualizerView).typing)
@@ -195,7 +197,7 @@ Scope {
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         // Some panels have a place of their own on the bar, however they are opened.
-        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom, music: prefs.values.musicFrom })[next]
+        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom, music: prefs.values.musicFrom, notes: prefs.values.notesFrom })[next]
         if (from && next !== inPlace && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
         if (next !== "idle") inPlace = ""
         view = next
@@ -318,7 +320,7 @@ Scope {
     // --- the console: the notch is its frame, the text comes from a process of
     // its own that draws over it (services/Terminal.qml) ---
     readonly property bool consolePinned: view === "console" && prefs.values.consoleKeepOpen
-    readonly property bool staysOpen: consolePinned || (view === "music" && prefs.values.musicKeepOpen)
+    readonly property bool staysOpen: consolePinned || (view === "music" && prefs.values.musicKeepOpen) || (view === "notes" && prefs.values.notesKeepOpen)
     readonly property int consoleStrip: 34
     readonly property int consoleEdge: 16
     property bool consoleDragging: false
@@ -449,6 +451,25 @@ Scope {
     readonly property int musicWall: musicDragging ? dragWall : !barred || anchorX < 0 ? 0
         : anchorX - musicW / 2 <= 0 ? -1 : anchorX + musicW / 2 >= roomX ? 1 : 0
     Timer { id: musicDragSaved; interval: 200; onTriggered: root.musicDragging = false }
+    // --- the notes: the board has one size, each note its own.
+    Notes { id: notesStore }
+    readonly property var notesService: notesStore
+    property bool notesDragging: false
+    property bool notesBig: false
+    property real notesDragW: 0
+    property real notesDragH: 0
+    readonly property var noteSize: {
+        const n = notesStore.current
+        if (!n) return { w: 660, h: 446 }
+        const s = String(prefs.values.noteSize).split("x").map(Number)
+        return { w: n.w || s[0] || 560, h: n.h || s[1] || 420 }
+    }
+    onNoteSizeChanged: if (!notesStore.current) notesBig = false
+    readonly property int notesW: notesBig ? consoleMaxW : consoleFit(notesDragging ? notesDragW : noteSize.w, 400, consoleMaxW)
+    readonly property int notesH: notesBig ? consoleMaxH : consoleFit(notesDragging ? notesDragH : noteSize.h, 240, consoleMaxH)
+    readonly property int notesWall: notesDragging ? dragWall : !barred || anchorX < 0 ? 0
+        : anchorX - notesW / 2 <= 0 ? -1 : anchorX + notesW / 2 >= roomX ? 1 : 0
+    Timer { id: notesDragSaved; interval: 200; onTriggered: root.notesDragging = false }
     // Whether there is an icon for it.
     readonly property bool musicShown: musicPlayer.running && prefs.values.musicIcon
     readonly property bool consoleShown: terminal.running && prefs.values.consoleEnabled && prefs.values.consoleIcon
@@ -456,7 +477,7 @@ Scope {
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
             prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
-            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage, equalizer: equalizerPage, music: musicPage }
+            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage, equalizer: equalizerPage, music: musicPage, notes: notesPage }
         for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
         return false
     }
@@ -726,7 +747,7 @@ Scope {
     property bool visited: false
     // Something is half done: a password, a name, a drag, a question.
     readonly property bool entering: typing && view !== "launcher" && !(view === "controls" && root.pixelPage?.detail === "calculator")
-    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || shooting || (view === "timer" && timekeeper.ringing)
+    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || notesDragging || (view === "notes" && !!notesPage.item && (notesPage.item as NotesView).busy) || shooting || (view === "timer" && timekeeper.ringing)
     // The panel got smaller, or gave way to a smaller one, and left a mouse that
     // did not move beside it. That is no leaving: coming closer keeps it open,
     // moving away closes it at once.
@@ -834,6 +855,7 @@ Scope {
         function calculator(): void { root.toggle("calculator") }
         function usage(): void { root.toggle("usage") }
         function tasks(): void { root.toggle("tasks") }
+        function notes(): void { root.toggle("notes") }
         function equalizer(): void { root.toggle("equalizer") }
         function music(): void { root.toggleMusic() }
         function terminal(): void { root.toggleConsole() }
@@ -1187,7 +1209,7 @@ Scope {
         }
         // The console's own window takes the keys, not its frame.
         WlrLayershell.keyboardFocus: root.view === "console" ? WlrKeyboardFocus.None
-            : root.view === "launcher" || root.view === "calculator" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
+            : root.view === "launcher" || root.view === "calculator" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.jotting || root.keyboard ? WlrKeyboardFocus.Exclusive
             : root.mode === "toast" && !!toastPage.item && (toastPage.item as ToastView).canReply ? WlrKeyboardFocus.OnDemand
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
@@ -1249,16 +1271,16 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, usage: 560, tasks: 560, equalizer: 560, controls: root.controlsWidth,
-                console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), music: root.musicW + root.consoleKick * (root.musicWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: root.mode === "console" ? root.consoleH + root.consoleKick : root.mode === "music" ? root.musicH + (root.prefsService.values.musicPlaylist ? root.consoleKick : 0) : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
+                console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), music: root.musicW + root.consoleKick * (root.musicWall ? 1 : 2), notes: root.notesW + root.consoleKick * (root.notesWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+            height: root.mode === "console" ? root.consoleH + root.consoleKick : root.mode === "music" ? root.musicH + (root.prefsService.values.musicPlaylist ? root.consoleKick : 0) : root.mode === "notes" ? root.notesH + root.consoleKick : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
             Behavior on width {
-                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Behavior on height {
-                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !root.notesDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Keys.onEscapePressed: root.show("idle")
@@ -1674,6 +1696,50 @@ Scope {
                     sourceComponent: PowerView {
                         updates: root.updatesService
                         onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: notesPage
+                    readonly property bool settled: settle === 1 && !root.notesDragging && !consoleBounce.running
+                    y: 0
+                    width: root.notesW
+                    height: root.notesH
+                    // From the board to a note's own size, together with the frame.
+                    Behavior on width { enabled: notesPage.settled; NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutCubic } }
+                    Behavior on height { enabled: notesPage.settled; NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutCubic } }
+                    open: root.mode === "notes"
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: NotesView {
+                        notes: root.notesService
+                        prefs: root.prefsService
+                        open: root.mode === "notes"
+                        edge: root.consoleEdge
+                        wall: root.notesWall
+                        onDismissed: root.show("idle")
+                        onDragStarted: {
+                            notesDragSaved.stop()
+                            consoleBounce.complete()
+                            root.dragWall = root.notesWall
+                            if (root.dragWall) root.anchorX = root.dragWall < 0 ? 0 : root.roomX
+                            root.dragFromW = root.notesDragW = root.notesW
+                            root.dragFromH = root.notesDragH = root.notesH
+                            root.notesDragging = true
+                            root.notesBig = false
+                        }
+                        onDragged: (dw, dh) => {
+                            const most = root.dragWall || !root.barred || root.anchorX < 0 ? root.consoleMaxW
+                                : Math.min(root.consoleMaxW, 2 * Math.min(root.anchorX, root.roomX - root.anchorX))
+                            root.notesDragW = root.consoleFit(root.dragFromW + dw, 400, most)
+                            root.notesDragH = root.consoleFit(root.dragFromH + dh, 240, root.consoleMaxH)
+                        }
+                        onDragEnded: {
+                            // This note's size, and what the next new one starts with.
+                            if (root.notesService.current) root.notesService.change(root.notesService.open, { w: root.notesDragW, h: root.notesDragH })
+                            root.prefsService.values.noteSize = root.notesDragW + "x" + root.notesDragH
+                            notesDragSaved.restart()
+                            if (!Motion.reduced) consoleBounce.restart()
+                        }
+                        onBigAsked: root.notesBig = !root.notesBig
                     }
                 }
                 LazyPage {

@@ -45,6 +45,7 @@ Item {
         case "Hover card": return v.homeModern ? "New design" : "Classic design"
         case "Music player": return v.musicEqualizer && v.musicPlaylist ? "Everything shown" : v.musicPlaylist ? "With playlist" : v.musicEqualizer ? "With equalizer" : "Small"
         case "Notifications": return v.notificationStay === "never" ? "Stay until closed" : "Close after " + v.notificationStay + " s"
+        case "Notes": return v.notesKeepOpen ? "Pinned" : ({ plain: "Plain", lines: "Lined", dots: "Dotted", grid: "Squared" })[v.notesPaper] + " paper"
         case "Timer": return ({ "0": "Rings once", "60": "Rings 1 minute", "120": "Rings 2 minutes", "180": "Rings 3 minutes", "-1": "Rings until stopped" })[v.timerRing] || ""
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
@@ -269,6 +270,10 @@ Item {
             { key: "notificationShape", icon: "rectangle", label: "Shape beside a panel", hint: "Notch hangs from the top, Island floats. Auto matches your top bar style", choices: [["auto", "Auto"], ["notch", "Notch"], ["island", "Island"]] } ] },
         { title: "Sounds", icon: "volume_up", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
+        { title: "Notes", icon: "sticky_note_2", about: "A board of notes on coloured paper. Click one to write in it, and drag its edges to size it: each keeps its own size. They are saved as you type. Backups hold settings only, so notes are not in them; they are kept in ~/.local/share/eidos/notes.json.", options: [
+            { key: "notesPaper", icon: "notes", label: "Paper", hint: "For new notes. Each can be changed at its bottom right", choices: [["plain", "Plain"], ["lines", "Lines"], ["dots", "Dots"], ["grid", "Squares"]] },
+            { key: "notesKeepOpen", icon: "keep", label: "Keep them open", hint: "Even when I click elsewhere or the mouse leaves. The same as the pin on the panel" },
+            { key: "notesFrom", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] } ] },
         { title: "Timer", icon: "timer", about: "What happens when a timer is up. Stop turns the alarm off: in the timer panel, in the notification, or by clicking the ringing timer at the top of the screen.", options: [
             { key: "timerRing", icon: "notifications_active", label: "Keeps ringing for", choices: [["0", "Once"], ["60", "1 min"], ["120", "2 min"], ["180", "3 min"], ["-1", "Until I stop it"]] },
             { key: "timerVolume", icon: "volume_up", label: "Loudness", hint: "On top of your speaker volume", choices: [["0.35", "Soft"], ["0.7", "Medium"], ["1", "Loud"]] } ] },
@@ -316,6 +321,7 @@ Item {
         ["usage", "PC usage", "Meta+Shift+U"],
         ["equalizer", "Equalizer", "Meta+Shift+E"],
         ["music", "Music player", "Meta+Shift+M"],
+        ["notes", "Notes", "Meta+Shift+J"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
         ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
         ["shotArea", "Drag an area", "Meta+Shift+C"],
@@ -333,7 +339,7 @@ Item {
     ]
     // The ones that also show on the page of what they open: the same keys, in two places.
     readonly property var pageShortcuts: ({ "Launcher": ["launcher"], "Quick settings": ["controls"], "Console": ["terminal"], "Running apps": ["tasks"], "PC usage": ["usage"],
-        "Equalizer": ["equalizer"], "Timer": ["stopwatch"], "Music player": ["music"], "Clipboard": ["clipboard"], "Screenshots": ["screenshot", "shotScreen", "shotArea", "shotWindow", "shotTimer"], "Screen recording": ["shotRecord"] })
+        "Equalizer": ["equalizer"], "Timer": ["stopwatch"], "Notes": ["notes"], "Music player": ["music"], "Clipboard": ["clipboard"], "Screenshots": ["screenshot", "shotScreen", "shotArea", "shotWindow", "shotTimer"], "Screen recording": ["shotRecord"] })
     // The keys the user chose, "function|accel" pairs split by semicolons.
     function overrideMap() {
         const map = {}

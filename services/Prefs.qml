@@ -13,7 +13,7 @@ Scope {
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
     readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
-        "equalizer", "music", "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
+        "equalizer", "music", "notes", "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
     // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
     readonly property var customTiles: {
         let list = []
@@ -605,6 +605,13 @@ Scope {
             property string musicColumns: ""         // the playlist's, by modules/notch/MusicColumns.qml; "" the usual ones
             property string musicSize: "666x300"     // its width and the playlist's height, in pixels
             property bool quickTilesMusic: false     // its tile was added to a saved set
+            // --- the notes ---
+            property bool notesKeepOpen: false       // pinned: stays when another window is clicked
+            property string notesFrom: "middle"      // bar: the same as the others
+            property string notesColour: "sun"       // of the next new one, as modules/notch/NoteLook.qml calls them
+            property string notesPaper: "lines"      // plain, lines, dots or grid
+            property string noteSize: "560x420"      // of the next new one
+            property bool quickTilesNotes: false     // its tile was added to a saved set
             property string usageFrom: "mouse"       // bar: the PC usage panel, the same
             property string tasksFrom: "mouse"       // bar: the Running apps panel, the same
             property string tasksSort: "memory"      // "name", "cpu" or "memory"

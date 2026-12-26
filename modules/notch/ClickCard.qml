@@ -13,7 +13,7 @@ Rectangle {
     readonly property var combos: [["clickCtrl", "Ctrl + click"], ["clickShift", "Shift + click"], ["clickAlt", "Alt + click"],
         ["clickCtrlShift", "Ctrl + Shift + click"], ["clickCtrlAlt", "Ctrl + Alt + click"], ["clickShiftAlt", "Shift + Alt + click"]]
     readonly property var actions: [["", "Nothing"], ["music", "Music player"], ["equalizer", "Equalizer"], ["usage", "PC usage"], ["tasks", "Running apps"], ["terminal", "Console"],
-        ["launcher", "App menu"], ["controls", "Quick settings"], ["clipboard", "Things you copied"], ["emoji", "Emoji"], ["calculator", "Calculator"], ["timer", "Timer"],
+        ["launcher", "App menu"], ["controls", "Quick settings"], ["clipboard", "Things you copied"], ["emoji", "Emoji"], ["calculator", "Calculator"], ["timer", "Timer"], ["notes", "Notes"],
         ["calendar", "Calendar"], ["sound", "Sound"], ["wallpaper", "Wallpaper"], ["screenshot", "Take a screenshot"], ["settings", "These settings"], ["power", "Shut down, restart, sleep"]]
     function nameOf(id) { return actions.find(a => a[0] === id)?.[1] ?? "Nothing" }
     // The combinations that open this, in words: for the page about it.

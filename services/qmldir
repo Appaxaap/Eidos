@@ -11,6 +11,7 @@ Meetings 1.0 Meetings.qml
 singleton MenuBus 1.0 MenuBus.qml
 Microphone 1.0 Microphone.qml
 Monitors 1.0 Monitors.qml
+Notes 1.0 Notes.qml
 Notifications 1.0 Notifications.qml
 singleton OpenWindows 1.0 OpenWindows.qml
 PlasmaHotspot 1.0 PlasmaHotspot.qml
