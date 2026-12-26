@@ -159,6 +159,7 @@ Item {
     readonly property var pages: [
         { title: "Look", icon: "brightness_6", about: "Choose how the top of your screen looks.", options: [
             { key: "barSpread", icon: "monitor", label: "Use the whole width of the bar", hint: "Off puts everything together in the middle", style: "bar" },
+            { key: "groupLines", icon: "drag_indicator", label: "Lines between groups", hint: "A faint line between the music, clock, icons and microphone. Off leaves only space" },
             { key: "slimBars", icon: "monitor", label: "Slim bar on other monitors", hint: "Shows the app, date and brightness on a second screen. Off leaves it bare" },
             { key: "corners", icon: "crop", label: "Round screen corners", hint: "Makes the corners of the screen curved" },
             { key: "cornersTopOnly", icon: "window", label: "Top round screen (Bar only)", hint: "Rounds the top corners only. No rounded corners at the bottom of the screen" },

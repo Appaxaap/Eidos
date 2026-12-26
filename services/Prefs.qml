@@ -447,6 +447,7 @@ Scope {
             id: adapter
             property bool notch: true             // used until a style is picked
             property string style: ""             // "notch", "island" or "bar"
+            property bool groupLines: false       // a faint line between the groups on the bar, notch and island
             property bool barSpread: true         // bar: off = everything in the middle
             property bool media: true
             property bool mediaTitle: true

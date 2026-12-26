@@ -191,9 +191,19 @@ Item {
     Row {
         id: middleRow
         visible: root.spread
-        anchors.horizontalCenter: parent.horizontalCenter
+        // Grouped like the notch's own contents; see IdleView.
+        readonly property bool hasMedia: music.showMedia
+        readonly property bool hasClock: root.prefs.values.clock || timerChip.timerShown
+        readonly property bool hasIcons: root.consoleSide === "middle" || root.musicSide === "middle"
         height: parent.height
-        spacing: theme.spacing.md
+        spacing: music.outer
+        // The whole of it stays centred. When something comes or goes the rest
+        // makes room smoothly: both movements run together.
+        x: Math.round((parent.width - width) / 2)
+        property bool settled: false
+        Timer { interval: 1500; running: true; onTriggered: middleRow.settled = true }
+        Behavior on x { enabled: middleRow.settled && !Motion.reduced; NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        move: Transition { enabled: middleRow.settled && !Motion.reduced; NumberAnimation { properties: "x"; duration: 240; easing.type: Easing.OutCubic } }
 
         IdleView {
             zoom: root.zoom
@@ -208,46 +218,52 @@ Item {
             microphone: root.microphone
             player: root.player
         }
-        Rectangle {
-            visible: music.showMedia && clock.visible
-            anchors.verticalCenter: parent.verticalCenter
-            width: 1; height: theme.z(14)
-            color: theme.colors.notchHover
-        }
-        StyledText {
-            id: clock
-            visible: root.prefs.values.clock
-            anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(root.now, "ddd d MMM    " + root.prefs.timeFormat)
-            color: theme.colors.primaryText
-            font.pixelSize: theme.typography.body
-            font.weight: Font.DemiBold
-            HoverHandler { id: clockHover; margin: 8 }
-            MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
-        }
-        // The running timer, beside the clock.
-        IdleView {
-            zoom: root.zoom
-            id: timerChip
-            part: "timer"
-            visible: timerShown
-            width: implicitWidth
+        BarSplit { zoom: root.zoom; visible: music.lines && middleRow.hasMedia && middleRow.hasClock }
+        Row {
+            visible: middleRow.hasClock
             height: parent.height
-            prefs: root.prefs
-            workspaces: root.workspaces
-            microphone: root.microphone
-            keeper: root.keeper
-            onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
+            spacing: music.inner
+            StyledText {
+                id: clock
+                visible: root.prefs.values.clock
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(root.now, "ddd d MMM    " + root.prefs.timeFormat)
+                color: theme.colors.primaryText
+                font.pixelSize: theme.typography.body
+                font.weight: Font.DemiBold
+                HoverHandler { id: clockHover; margin: 8 }
+                MouseArea { anchors.fill: parent; anchors.margins: -8; cursorShape: Qt.PointingHandCursor; onClicked: root.open("calendar", clock) }
+            }
+            // The running timer, beside the clock.
+            IdleView {
+                zoom: root.zoom
+                id: timerChip
+                part: "timer"
+                visible: timerShown
+                width: implicitWidth
+                height: parent.height
+                prefs: root.prefs
+                workspaces: root.workspaces
+                microphone: root.microphone
+                keeper: root.keeper
+                onTimerClicked: root.pageRequested("timer", timerChip.mapToItem(root, width / 2, 0).x)
+            }
         }
-        // Part of the row, so the middle centres itself again when it comes and goes.
-        ConsoleButton { visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
-        ConsoleButton { code: "album"; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
+        BarSplit { zoom: root.zoom; visible: music.lines && (middleRow.hasMedia || middleRow.hasClock) && middleRow.hasIcons }
+        Row {
+            visible: middleRow.hasIcons
+            height: parent.height
+            spacing: music.inner
+            ConsoleButton { visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
+            ConsoleButton { code: "album"; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
+        }
+        BarSplit { zoom: root.zoom; visible: music.lines && (middleRow.hasMedia || middleRow.hasClock || middleRow.hasIcons) && micPart.hasNotes }
         // An app is using the microphone, in the middle where it is seen.
         IdleView {
             id: micPart
             zoom: root.zoom
             part: "mic"
-            visible: !empty
+            visible: hasNotes
             width: implicitWidth
             height: parent.height
             prefs: root.prefs

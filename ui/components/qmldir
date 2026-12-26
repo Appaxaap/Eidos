@@ -9,6 +9,7 @@ IconButton 1.0 IconButton.qml
 LevelBar 1.0 LevelBar.qml
 Toggle 1.0 Toggle.qml
 BarIcon 1.0 BarIcon.qml
+BarSplit 1.0 BarSplit.qml
 BarBell 1.0 BarBell.qml
 ChoiceToggle 1.0 ChoiceToggle.qml
 OptionRow 1.0 OptionRow.qml
