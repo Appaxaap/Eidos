@@ -26,6 +26,7 @@ history feedback language spellcheck calendar_month contrast info group play_cir
 terminal thermostat speed fan graphics ram hard_drive label update warning
 grid_on highlighter rectangle undo redo folder_open high_quality aspect_ratio equalizer
 shuffle repeat repeat_one stop queue_music playlist_add playlist_remove select_all more_horiz album
+notifications_active snooze sticky_note_2 note_add format_bold format_italic format_strikethrough format_list_bulleted checklist title draw
 """.split()
 
 # Eidos names that are drawn by a different Material icon (the horizontal battery, for one).

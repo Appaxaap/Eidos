@@ -670,6 +670,10 @@ Scope {
             property bool monitorLauncher: true
             property bool monitorAtBottom: false  // app menu only; off = down the side
             property string sound: "notification"   // file name in sounds/
+            property string timerSound: "timer-sunrise"   // a file name in sounds/, or the path of one of your own
+            property string timerOwn: ""             // sounds of your own: their paths, split by |
+            property string timerRing: "120"         // seconds the alarm goes on; "0" once, "-1" until it is stopped
+            property string timerVolume: "0.7"
             property string pinnedApps: ""   // up to eight slots, desktop ids split by commas
             property string launcherStyle: "eidos"   // "eidos" or "modern"
             property int launcherIconSize: 64     // modern: icon size in pixels

@@ -8,7 +8,7 @@ import ".."
 // A file and folder browser inside the panel, in place of a dialog window
 // (which opens behind other windows, or closes the panel when clicked).
 // mode: "file" picks a file, "picture" a picture, "folder" a folder, "music" any
-// number of songs: it stays open, with a tick on what was picked.
+// number of songs: it stays open, with a tick on what was picked. "sound" one song.
 Rectangle {
     id: root
     property string mode: "file"
@@ -45,7 +45,7 @@ Rectangle {
         showFiles: root.mode !== "folder"
         sortCaseSensitive: false
         nameFilters: root.mode === "picture" ? ["*.png", "*.svg", "*.jpg", "*.jpeg", "*.webp", "*.ico", "*.bmp", "*.gif",
-            "*.PNG", "*.SVG", "*.JPG", "*.JPEG", "*.WEBP"] : root.mode === "music" ? root.songs : []
+            "*.PNG", "*.SVG", "*.JPG", "*.JPEG", "*.WEBP"] : root.mode === "music" || root.mode === "sound" ? root.songs : []
     }
 
     component Button: Rectangle {
@@ -115,7 +115,7 @@ Rectangle {
                 id: entryIcon
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 visible: !thumb.visible
-                code: entry.fileIsDir ? "folder" : root.mode !== "music" ? "draft" : root.taken.includes(entry.filePath) ? "check" : "music_note"
+                code: entry.fileIsDir ? "folder" : root.mode !== "music" && root.mode !== "sound" ? "draft" : root.taken.includes(entry.filePath) ? "check" : "music_note"
                 size: 17
                 color: entry.fileIsDir ? theme.colors.accent : theme.colors.secondaryText
             }
@@ -161,7 +161,7 @@ Rectangle {
         StyledText {
             visible: list.count === 0 && files.status === FolderListModel.Ready
             anchors.centerIn: parent
-            text: root.mode === "folder" ? "No folders in here" : root.mode === "picture" ? "No pictures in here" : root.mode === "music" ? "No music in here" : "Nothing in here"
+            text: root.mode === "folder" ? "No folders in here" : root.mode === "picture" ? "No pictures in here" : root.mode === "music" || root.mode === "sound" ? "No music in here" : "Nothing in here"
             color: theme.colors.secondaryText
             font.pixelSize: theme.typography.caption
         }

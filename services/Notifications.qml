@@ -234,6 +234,7 @@ Scope {
     }
 
     function playSound(name) {
+        if (String(name).startsWith("/")) { Quickshell.execDetached(["timeout", "8", "pw-play", name]); return }
         // "camera" is the desktop's own shutter; the rest ship with Eidos.
         const file = name === "camera" ? "/usr/share/sounds/freedesktop/stereo/camera-shutter.oga" : Quickshell.shellPath("sounds/" + name + ".wav")
         Quickshell.execDetached(["timeout", "5", "pw-play", file])

@@ -45,6 +45,7 @@ Item {
         case "Hover card": return v.homeModern ? "New design" : "Classic design"
         case "Music player": return v.musicEqualizer && v.musicPlaylist ? "Everything shown" : v.musicPlaylist ? "With playlist" : v.musicEqualizer ? "With equalizer" : "Small"
         case "Notifications": return v.notificationStay === "never" ? "Stay until closed" : "Close after " + v.notificationStay + " s"
+        case "Timer": return ({ "0": "Rings once", "60": "Rings 1 minute", "120": "Rings 2 minutes", "180": "Rings 3 minutes", "-1": "Rings until stopped" })[v.timerRing] || ""
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
         case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
@@ -268,6 +269,9 @@ Item {
             { key: "notificationShape", icon: "rectangle", label: "Shape beside a panel", hint: "Notch hangs from the top, Island floats. Auto matches your top bar style", choices: [["auto", "Auto"], ["notch", "Notch"], ["island", "Island"]] } ] },
         { title: "Sounds", icon: "volume_up", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
+        { title: "Timer", icon: "timer", about: "What happens when a timer is up. Stop turns the alarm off: in the timer panel, in the notification, or by clicking the ringing timer at the top of the screen.", options: [
+            { key: "timerRing", icon: "notifications_active", label: "Keeps ringing for", choices: [["0", "Once"], ["60", "1 min"], ["120", "2 min"], ["180", "3 min"], ["-1", "Until I stop it"]] },
+            { key: "timerVolume", icon: "volume_up", label: "Loudness", hint: "On top of your speaker volume", choices: [["0.35", "Soft"], ["0.7", "Medium"], ["1", "Loud"]] } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
             { key: "hoverOpen", icon: "mouse", label: "Open when the mouse rests on it", hint: "The clock and player open without a click" },
             { key: "autohide", icon: "visibility", label: "Hide when not in use", hint: "Push the mouse to the top edge to bring it back. Not for the bar" },
@@ -329,7 +333,7 @@ Item {
     ]
     // The ones that also show on the page of what they open: the same keys, in two places.
     readonly property var pageShortcuts: ({ "Launcher": ["launcher"], "Quick settings": ["controls"], "Console": ["terminal"], "Running apps": ["tasks"], "PC usage": ["usage"],
-        "Equalizer": ["equalizer"], "Music player": ["music"], "Clipboard": ["clipboard"], "Screenshots": ["screenshot", "shotScreen", "shotArea", "shotWindow", "shotTimer"], "Screen recording": ["shotRecord"] })
+        "Equalizer": ["equalizer"], "Timer": ["stopwatch"], "Music player": ["music"], "Clipboard": ["clipboard"], "Screenshots": ["screenshot", "shotScreen", "shotArea", "shotWindow", "shotTimer"], "Screen recording": ["shotRecord"] })
     // The keys the user chose, "function|accel" pairs split by semicolons.
     function overrideMap() {
         const map = {}
@@ -1433,6 +1437,7 @@ Item {
                     }
                 }
 
+                TimerSoundCard { visible: window.current.title === "Timer" && !window.searching; prefs: window.prefs; notifications: window.notifications }
                 HomeButtonsCard { visible: window.current.title === "Hover card" && !window.searching && window.prefs.values.homeModern; prefs: window.prefs }
                 ColumnsCard { visible: window.current.title === "Music player" && !window.searching; prefs: window.prefs }
                 ClickCard { id: clickCard; visible: window.current.title === "Keyboard shortcuts" && !window.searching; prefs: window.prefs }

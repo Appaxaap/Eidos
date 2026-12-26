@@ -10,7 +10,8 @@
 #
 # A backup holds what you chose, never Eidos itself, so putting one back can
 # not undo an update or remove a feature:
-#   state/      settings.json, and the pictures picked for icons and tiles
+#   state/      settings.json, the pictures picked for icons and tiles, and
+#               your own timer sounds
 #   colours/    from ~/.local/state/eidos: saved custom colours, the music
 #               player's list, volume and equalizer
 #   playlists/  the lists in Music/Playlists (the lists only, never the songs)
@@ -58,7 +59,7 @@ create() {
     stage="$(mktemp -d)" || exit 1
     trap 'rm -rf "$stage"' EXIT
     mkdir "$stage/state" "$stage/colours"
-    for item in settings.json icons tile-icons; do
+    for item in settings.json icons tile-icons sounds; do
         [ ! -e "$state/$item" ] || cp -a "$state/$item" "$stage/state/" || exit 1
     done
     for item in custom-colours player.json; do
@@ -149,7 +150,7 @@ restore() {
     tar -xzf "$file" -C "$unpack/all" 2>/dev/null || fail "This backup is damaged. Nothing was changed."
     mv "$unpack/all/eidos-backup.txt" "$unpack/"
     # Settings only, whatever else an older backup holds.
-    for item in state/{settings.json,icons,tile-icons} colours/{custom-colours,player.json} playlists; do
+    for item in state/{settings.json,icons,tile-icons,sounds} colours/{custom-colours,player.json} playlists; do
         [ -e "$unpack/all/$item" ] || continue
         mkdir -p "$(dirname "$unpack/new/$item")"
         mv "$unpack/all/$item" "$unpack/new/$item" || fail "The backup could not be unpacked. Nothing was changed."

@@ -16,12 +16,14 @@ Column {
     // "timer" or "stopwatch"
     property string tab: "timer"
     readonly property bool isTimer: tab === "timer"
+    readonly property bool ringing: isTimer && keeper.ringing
     readonly property bool running: isTimer ? keeper.timerRunning : keeper.watchRunning
     readonly property bool started: isTimer ? keeper.timerStarted : keeper.watchElapsed > 0
 
     // Opens on the stopwatch when only the stopwatch is going.
     function reset() {
-        if (!keeper.timerStarted && keeper.watchElapsed > 0) tab = "stopwatch"
+        if (keeper.ringing) tab = "timer"
+        else if (!keeper.timerStarted && keeper.watchElapsed > 0) tab = "stopwatch"
         forceActiveFocus()
     }
     // Clicking the time lets a length be typed: 22 is 22 minutes, 0:30 is 30
@@ -57,7 +59,8 @@ Column {
         root.forceActiveFocus()
     }
     onTabChanged: finishEditing(false)
-    function toggle() { if (isTimer) keeper.timerToggle(); else keeper.watchToggle() }
+    // Any key stops the alarm.
+    function toggle() { if (ringing) keeper.silence(); else if (isTimer) keeper.timerToggle(); else keeper.watchToggle() }
     function clear() { if (isTimer) keeper.timerReset(); else keeper.watchReset() }
     Keys.onSpacePressed: toggle()
     Keys.onReturnPressed: toggle()
@@ -107,6 +110,8 @@ Column {
     Item {
         width: parent.width
         height: 70
+        RingingBell { visible: root.ringing; ringing: visible; size: 30; color: theme.colors.accent; anchors.left: parent.left; anchors.leftMargin: theme.spacing.lg; anchors.verticalCenter: parent.verticalCenter }
+        RingingBell { visible: root.ringing; ringing: visible; size: 30; color: theme.colors.accent; anchors.right: parent.right; anchors.rightMargin: theme.spacing.lg; anchors.verticalCenter: parent.verticalCenter }
         IconButton {
             visible: root.isTimer && !root.keeper.timerStarted
             anchors.left: parent.left; anchors.leftMargin: theme.spacing.md
@@ -128,6 +133,13 @@ Column {
             font.features: { "tnum": 1 }
             opacity: root.isTimer && root.keeper.timerStarted && !root.running && !root.keeper.timerDone ? 0.55 : 1
             Behavior on opacity { NumberAnimation { duration: theme.animation.fast } }
+            SequentialAnimation on scale {
+                running: root.ringing && !Motion.reduced
+                loops: Animation.Infinite
+                alwaysRunToEnd: true
+                NumberAnimation { to: 1.08; duration: 260; easing.type: Easing.OutCubic }
+                NumberAnimation { to: 1; duration: 540; easing.type: Easing.InOutCubic }
+            }
             // Click the time to type one.
             MouseArea {
                 anchors.fill: parent
@@ -251,8 +263,25 @@ Column {
         }
     }
 
+    // While it rings: one button that can not be missed.
+    Rectangle {
+        visible: root.ringing
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: 252; height: 46; radius: 23
+        color: stopMouse.containsMouse ? Qt.lighter(Accent.color, 1.15) : Accent.color
+        scale: stopMouse.pressed ? 0.95 : 1
+        Behavior on scale { NumberAnimation { duration: 120 } }
+        Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Glyph { anchors.verticalCenter: parent.verticalCenter; code: "stop"; size: 20; color: theme.colors.background }
+            StyledText { anchors.verticalCenter: parent.verticalCenter; text: "Stop"; color: theme.colors.background; font.pixelSize: theme.typography.bodyLarge; font.weight: Font.Bold }
+        }
+        MouseArea { id: stopMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.keeper.silence() }
+    }
     // Reset on the left, start and pause on the right.
     Row {
+        visible: !root.ringing
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: theme.spacing.md
         Rectangle {

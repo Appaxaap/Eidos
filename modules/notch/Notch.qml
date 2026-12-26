@@ -621,7 +621,13 @@ Scope {
     Updates { id: updates }
     Weather { id: weatherData; prefs: root.prefsService }
     // Opens itself when the timer runs out, so it cannot be missed.
-    Timekeeper { id: timekeeper; onFinished: root.show("timer") }
+    Timekeeper {
+        id: timekeeper
+        prefs: root.prefsService
+        // Its panel, unless something else is open: then the notification has a Stop too.
+        onFinished: if (root.view === "idle" || root.hovering) root.show("timer")
+        onSilenced: if (root.view === "timer" && !root.barred && !root.pointerIn) { root.visited = true; leaveTimer.restart() }
+    }
     // The app menu is wider while the meters run down its side.
     // Wider when notifications have their own column.
     readonly property bool pixelControls: prefs.values.quickStyle === "pixel"
@@ -720,7 +726,7 @@ Scope {
     property bool visited: false
     // Something is half done: a password, a name, a drag, a question.
     readonly property bool entering: typing && view !== "launcher" && !(view === "controls" && root.pixelPage?.detail === "calculator")
-    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || shooting
+    readonly property bool halfway: entering || holding || staysOpen || consoleDragging || musicDragging || shooting || (view === "timer" && timekeeper.ringing)
     // The panel got smaller, or gave way to a smaller one, and left a mouse that
     // did not move beside it. That is no leaving: coming closer keeps it open,
     // moving away closes it at once.
@@ -858,6 +864,7 @@ Scope {
         }
         function settings(): void { root.toggle("settings") }
         function settingsNotch(): void { root.toggle("prefspanel") }
+        function timerStop(): void { timekeeper.silence() }
         function close(): void { root.show("idle") }
         // Cycle notch, dynamic island and bar, e.g. from a shortcut.
         function style(): void {

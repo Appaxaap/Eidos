@@ -33,7 +33,8 @@ Item {
     readonly property string musicSide: musics && part === "" ? prefs.values.musicIconSide : ""
     readonly property string consoleSide: consoles && part === "" ? prefs.values.consoleIconSide : ""
     readonly property bool timerShown: showTimer || timerBox.width > 0
-    readonly property bool timerActive: keeper !== null && keeper.timerStarted && !keeper.timerDone
+    readonly property bool ringing: keeper !== null && keeper.ringing
+    readonly property bool timerActive: keeper !== null && keeper.timerStarted && (!keeper.timerDone || ringing)
     readonly property bool watchActive: keeper !== null && keeper.watchElapsed > 0
     readonly property bool chipIsWatch: !timerActive && watchActive
     readonly property bool showTimer: (part === "" || part === "timer") && (timerActive || watchActive)
@@ -229,19 +230,20 @@ Item {
                     width: timerRow.width + theme.z(18)
                     height: theme.z(26)
                     radius: height / 2
-                    color: timerHover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
+                    color: root.ringing ? theme.colors.accent : timerHover.hovered ? theme.colors.notchHover : theme.colors.notchRaised
                     HoverHandler { id: timerHover }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.timerClicked() }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: if (root.ringing) root.keeper.silence(); else root.timerClicked() }
                     Row {
                         id: timerRow
                         anchors.centerIn: parent
                         spacing: theme.z(6)
-                        opacity: root.keeper && (root.chipIsWatch ? root.keeper.watchRunning : root.keeper.timerRunning) ? 1 : 0.6
+                        opacity: root.keeper && (root.chipIsWatch ? root.keeper.watchRunning : root.keeper.timerRunning || root.ringing) ? 1 : 0.6
                         Item {
                             anchors.verticalCenter: parent.verticalCenter
                             width: theme.z(18); height: width
                             Canvas {
                                 id: ring
+                                visible: !root.ringing
                                 anchors.fill: parent
                                 readonly property real fraction: !root.keeper ? 0
                                     : root.chipIsWatch ? (root.keeper.watchElapsed % 60000) / 60000
@@ -261,12 +263,13 @@ Item {
                                     c.beginPath(); c.arc(9, 9, 7.5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * fraction); c.stroke()
                                 }
                             }
-                            Glyph { anchors.centerIn: parent; code: root.chipIsWatch ? "schedule" : "timer"; size: theme.z(9); color: theme.colors.primaryText }
+                            RingingBell { visible: root.ringing; ringing: visible; anchors.centerIn: parent; size: theme.z(15); color: theme.colors.background }
+                            Glyph { visible: !root.ringing; anchors.centerIn: parent; code: root.chipIsWatch ? "schedule" : "timer"; size: theme.z(9); color: theme.colors.primaryText }
                         }
                         StyledText {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: !root.keeper ? "" : root.chipIsWatch ? root.keeper.clock(root.keeper.watchElapsed, false) : root.keeper.clock(root.keeper.timerLeft, true)
-                            color: theme.colors.primaryText
+                            text: !root.keeper ? "" : root.ringing ? "Stop" : root.chipIsWatch ? root.keeper.clock(root.keeper.watchElapsed, false) : root.keeper.clock(root.keeper.timerLeft, true)
+                            color: root.ringing ? theme.colors.background : theme.colors.primaryText
                             font.pixelSize: theme.typography.caption
                             font.weight: Font.DemiBold
                             font.features: { "tnum": 1 }
