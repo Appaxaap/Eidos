@@ -170,7 +170,7 @@ Scope {
             property bool slimBars: true          // a slim bar on the other monitors
             property bool hoverOpen: true
             property bool reserveSpace: true
-            property bool autohide: true          // notch and island hide when idle; the bar never does
+            property bool autohide: false         // off by default: the notch and island stay put unless asked
             property string altTab: "cards"       // "cards", "drop" or "kde"
             property string overview: "eidos"     // "eidos" or "kde"
             property string lockScreen: "classic"   // "classic" or "island"
