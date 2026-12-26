@@ -387,6 +387,16 @@ Scope {
         const from = prefs.values.musicFrom
         fromBar("music", from === "left" ? 0 : from === "right" ? roomX : from === "mouse" ? x : -1)
     }
+    // A click on the bar, notch or island with Ctrl, Shift or Alt held (KeyClicks).
+    // x is -1 from the notch and island, which have one place.
+    function keyClick(page, x) {
+        if (page === "screenshot") { show("idle"); takeScreenshot() }
+        else if (page === "terminal") toggleConsole(x)
+        else if (page === "music") toggleMusic(x)
+        else if (page === "settings") toggle("settings")
+        else if (barred) fromBar(page, x)
+        else toggle(page)
+    }
     property bool musicDragging: false
     property bool musicBig: false            // the playlist down to the bottom of the screen
     property real musicDragW: 0
@@ -792,6 +802,8 @@ Scope {
         activeApp: root.activeAppService
         now: root.now
         onPageRequested: (screen, page, x) => root.fromSlim(screen, page, x)
+        // The console and screenshots have a screen of their own to open on.
+        onKeyClicked: (screen, page, x) => page === "terminal" || page === "screenshot" ? root.keyClick(page, -1) : root.fromSlim(screen, page, x)
     }
 
     // Reserves the strip at the top so maximized windows stay below the island.
@@ -917,6 +929,7 @@ Scope {
             }
             onPageRequested: (page, x) => root.fromBar(page, x)
             onMusicHeld: x => root.toggleMusic(x)
+            onKeyClicked: (page, x) => root.keyClick(page, x)
             consoles: root.consoleShown
             consoleBusy: terminal.busy > 0
             musics: root.musicShown
@@ -1598,6 +1611,14 @@ Scope {
                         }
                         onBigAsked: { root.consoleBig = !root.consoleBig; root.sendPlace("jump") }
                     }
+                }
+                // On top of the pill and the cards that open by resting on it.
+                KeyClicks {
+                    anchors.fill: parent
+                    z: 5
+                    enabled: !root.barred && ["idle", "home", "media", "osd"].includes(root.mode)
+                    prefs: root.prefsService
+                    onAsked: page => root.keyClick(page, -1)
                 }
                 // Loaded only while open, so scanning stops when they close.
                 Loader {

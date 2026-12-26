@@ -21,6 +21,7 @@ Scope {
     readonly property int barHeight: 26
 
     signal pageRequested(var screen, string page, real x)
+    signal keyClicked(var screen, string page, real x)
 
     Variants {
         model: root.prefs.values.slimBars ? root.monitors.others : []
@@ -121,6 +122,7 @@ Scope {
                             onClicked: mouse => root.pageRequested(one.modelData, "monitor", mapToItem(strip, mouse.x, 0).x)
                         }
                     }
+                    KeyClicks { anchors.fill: parent; prefs: root.prefs; onAsked: (page, x) => root.keyClicked(one.modelData, page, x) }
                 }
 
                 // Rounded screen corners, tucked under the bar.

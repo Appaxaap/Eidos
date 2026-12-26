@@ -288,7 +288,7 @@ Item {
             { key: "clipboardClearOnLock", icon: "lock", label: "Clear when the screen locks", hint: "Unpinned items are removed. Pinned items stay" } ] },
         { title: "Password box", icon: "lock", about: "The box that asks for your password when a program needs more rights.", options: [
             { key: "polkitBox", icon: "lock", label: "Use the Eidos password box", hint: "Off gives you KDE's box back. If Eidos stops, KDE's box returns by itself" } ] },
-        { title: "Keyboard shortcuts", icon: "keyboard", about: "Click a key combination to change it. Add your own with a command.", options: [] },
+        { title: "Keyboard shortcuts", icon: "keyboard", about: "Click a key combination to change it. Choose what a click with Ctrl, Shift or Alt opens, and add your own with a command.", options: [] },
         { title: "Backup", icon: "history", about: "Keep a copy of everything, and put it back.", options: [] },
         { title: "About", icon: "person", about: "", options: [] }
     ]
@@ -314,6 +314,8 @@ Item {
         ["stopwatch", "Timer and stopwatch", "Meta+Shift+T"],
         ["terminal", "Console", "Meta+Return"],
         ["tasks", "Running apps", "Ctrl+Shift+Escape"],
+        ["usage", "PC usage", "Meta+Shift+U"],
+        ["equalizer", "Equalizer", "Meta+Shift+E"],
         ["music", "Music player", "Meta+Shift+M"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
         ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
@@ -330,6 +332,9 @@ Item {
         ["app7", "Open favourite app 7", "Meta+Alt+7"],
         ["app8", "Open favourite app 8", "Meta+Alt+8"]
     ]
+    // The ones that also show on the page of what they open: the same keys, in two places.
+    readonly property var pageShortcuts: ({ "Launcher": ["launcher"], "Quick settings": ["controls"], "Console": ["terminal"], "Running apps": ["tasks"], "PC usage": ["usage"],
+        "Equalizer": ["equalizer"], "Music player": ["music"], "Clipboard": ["clipboard"], "Screenshots": ["screenshot", "shotScreen", "shotArea", "shotWindow", "shotTimer"], "Screen recording": ["shotRecord"] })
     // The keys the user chose, "function|accel" pairs split by semicolons.
     function overrideMap() {
         const map = {}
@@ -1357,11 +1362,11 @@ Item {
                     label: "Recordings are saved in"
                 }
 
-                // The keys that reach each screenshot mode. Click one to change it.
+                // The keys that open what this page is about. Click one to change it.
                 Rectangle {
                     id: shotKeys
-                    readonly property bool videos: window.current.title === "Screen recording"
-                    visible: (window.current.title === "Screenshots" || videos) && !window.searching
+                    readonly property var keys: window.pageShortcuts[window.current.title] ?? []
+                    visible: keys.length > 0 && !window.searching
                     width: parent.width
                     height: shotKeyList.height + theme.spacing.md * 2
                     radius: 20
@@ -1373,20 +1378,29 @@ Item {
                         width: parent.width - x * 2
                         spacing: 2
                         StyledText {
-                            text: "Keyboard shortcuts"
+                            text: shotKeys.keys.length > 1 ? "Keyboard shortcuts" : "Keyboard shortcut"
                             color: theme.colors.accent
                             font.pixelSize: theme.typography.caption
                             font.weight: Font.Bold
                             bottomPadding: 4
                         }
                         Repeater {
-                            model: window.shortcutDefaults.filter(r => shotKeys.videos ? r[0] === "shotRecord" : r[0] === "screenshot" || (r[0].indexOf("shot") === 0 && r[0] !== "shotRecord"))
+                            model: window.shortcutDefaults.filter(r => shotKeys.keys.includes(r[0]))
                             Item {
                                 required property var modelData
                                 width: parent.width
                                 height: 34
                                 ShortcutRow { anchors.fill: parent; fn: modelData[0]; label: modelData[1]; accel: window.accelOf(modelData[0]) }
                             }
+                        }
+                        StyledText {
+                            visible: text !== ""
+                            x: 10; topPadding: 4; width: parent.width - 20
+                            wrapMode: Text.Wrap
+                            readonly property string clicks: shotKeys.keys.map(k => clickCard.wordsFor(k)).filter(w => w).join(" or ")
+                            text: clicks ? "Also: " + clicks + " on the bar, notch or island. Change it under Keyboard shortcuts" : ""
+                            color: theme.colors.secondaryText
+                            font.pixelSize: theme.typography.caption
                         }
                     }
                 }
@@ -1425,6 +1439,8 @@ Item {
                 }
 
                 ColumnsCard { visible: window.current.title === "Music player" && !window.searching; prefs: window.prefs }
+                ClickCard { id: clickCard; visible: window.current.title === "Keyboard shortcuts" && !window.searching; prefs: window.prefs }
+
                 // Shortcuts the user made: a name, a command, and the keys that run it.
                 Rectangle {
                     id: customCard

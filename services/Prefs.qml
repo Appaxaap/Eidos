@@ -684,6 +684,13 @@ Scope {
             property bool dockTitleFollowTheme: true   // pill copies the Look tab background
             // --- keyboard shortcuts ---
             property string shortcutOverrides: ""   // "function|accel" pairs split by semicolons
+            // A click on the bar, notch or island with these held opens this ("" nothing).
+            property string clickCtrl: "music"
+            property string clickShift: "equalizer"
+            property string clickAlt: "usage"
+            property string clickCtrlShift: ""
+            property string clickCtrlAlt: ""
+            property string clickShiftAlt: ""
             property string customShortcuts: ""     // "name|accel|command" entries split by semicolons
         }
     }

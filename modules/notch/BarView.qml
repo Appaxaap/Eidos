@@ -65,6 +65,7 @@ Item {
     readonly property string musicSide: musics && spread ? prefs.values.musicIconSide : ""
     signal musicRequested(real x)
     signal musicHeld(real x)
+    signal keyClicked(string page, real x)  // with Ctrl, Shift or Alt
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
     Theme { id: theme; host: root; zoom: root.zoom }
 
@@ -333,4 +334,7 @@ Item {
             }
         }
     }
+
+    // Last, so on top: clicks with a key held, icons included.
+    KeyClicks { anchors.fill: parent; prefs: root.prefs; onAsked: (page, x) => root.keyClicked(page, x) }
 }
