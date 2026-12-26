@@ -64,6 +64,7 @@ Item {
     property bool musics: false
     readonly property string musicSide: musics && spread ? prefs.values.musicIconSide : ""
     signal musicRequested(real x)
+    signal sourceRequested(real x)
     signal musicHeld(real x)
     signal keyClicked(string page, real x)  // with Ctrl, Shift or Alt
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
@@ -102,6 +103,7 @@ Item {
         onMusicClicked: root.musicRequested(middle.x + middle.width / 2)
         onConsoleClicked: root.consoleRequested(true, middle.x + middle.width / 2)
         onMusicHeld: root.musicHeld(root.mediaX())
+        onSourceClicked: root.sourceRequested(root.mediaX())
         HoverHandler { id: middleHover }
     }
 
@@ -210,6 +212,7 @@ Item {
             id: music
             part: "media"
             onMusicHeld: root.musicHeld(root.mediaX())
+            onSourceClicked: root.sourceRequested(root.mediaX())
             visible: showMedia
             width: implicitWidth
             height: parent.height

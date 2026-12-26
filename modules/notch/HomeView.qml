@@ -178,7 +178,7 @@ Item {
                 cursorShape: Qt.PointingHandCursor
                 pressAndHoldInterval: 400
                 onPressAndHold: root.pageRequested("music")
-                onClicked: if (root.plays && root.player.canRaise) root.player.raise(); else root.pageRequested("music")
+                onClicked: root.pageRequested(root.plays ? "source" : "music")
             }
         }
 

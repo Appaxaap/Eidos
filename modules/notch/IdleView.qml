@@ -21,6 +21,7 @@ Item {
     property var keeper: null
     signal timerClicked()
     signal jobsClicked()
+    signal sourceClicked()      // a click on the cover or the title: bring up what plays
     signal musicHeld()                      // the cover, pressed for a moment: Eidos's own player
     // The console icon while one is running: at either end, or beside the clock.
     property bool consoles: false
@@ -143,10 +144,9 @@ Item {
                     anchors.fill: parent
                     anchors.margins: -4
                     pressAndHoldInterval: 400
-                    propagateComposedEvents: true
+                    cursorShape: Qt.PointingHandCursor
                     onPressAndHold: root.musicHeld()
-                    // A short click is for what lies under it, as before.
-                    onClicked: event => event.accepted = false
+                    onClicked: root.sourceClicked()
                 }
                 ClippingRectangle {
                     anchors.fill: parent
@@ -177,7 +177,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: if (root.player && root.player.canRaise) root.player.raise()
+                    onClicked: root.sourceClicked()
                 }
             }
             // The drawings fill less than their buttons: the space around them is

@@ -15,6 +15,7 @@ Notifications 1.0 Notifications.qml
 singleton OpenWindows 1.0 OpenWindows.qml
 PlasmaHotspot 1.0 PlasmaHotspot.qml
 Player 1.0 Player.qml
+PlayerSource 1.0 PlayerSource.qml
 Prefs 1.0 Prefs.qml
 Privacy 1.0 Privacy.qml
 SystemStats 1.0 SystemStats.qml

@@ -8,6 +8,7 @@ import "../../ui/components"
 Item {
     id: root
     property var player: null
+    signal sourceClicked()
     signal musicHeld()                      // the cover, pressed for a moment
     readonly property real length: player && player.lengthSupported ? player.length : 0
     readonly property bool timed: !!player && player.positionSupported && length > 0
@@ -102,11 +103,13 @@ Item {
                     asynchronous: true
                     source: root.player ? root.player.trackArtUrl : ""
                 }
-                // Pressed for a moment: Eidos's own player.
+                // A click: what plays. Pressed for a moment: Eidos's own player.
                 MouseArea {
                     anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
                     pressAndHoldInterval: 400
                     onPressAndHold: root.musicHeld()
+                    onClicked: root.sourceClicked()
                 }
             }
             Column {

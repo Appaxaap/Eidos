@@ -7,10 +7,11 @@ import "../../ui"
 import "../../ui/components"
 import "../../services"
 
-// The apps that are running, and a safe way to close them. Closing asks first,
-// then asks the app itself, so it can still offer to save. Force quit only
-// appears when that did not work. scripts/tasks.py does the looking, and never
-// lists or stops the desktop, Eidos or system services.
+// The apps that are running, and a sure way to close them. Closing asks you
+// first, then the app itself, so a healthy one ends tidily. One that hangs or
+// does not listen is forced to stop three seconds later, or at once with Force
+// quit. scripts/tasks.py does the looking and the closing, goes on when this
+// panel is gone, and never lists or stops the desktop, Eidos or system services.
 Column {
     id: root
     required property var prefs
@@ -31,7 +32,7 @@ Column {
     property var services: ({ count: 0, memory: 0 })
     property bool ready: false
     // What is being done to an app: key → { step, at }. Steps: ask, closing,
-    // ending (its windows are gone, it is not), stuck, force, killing.
+    // killing, and stuck when even that did not help.
     property var doing: ({})
     readonly property string sort: prefs.values.tasksSort
 
@@ -39,7 +40,7 @@ Column {
     function setStep(key, step) {
         const next = {}
         // One question at a time.
-        for (const k in doing) if (k !== key && !((step === "ask" || step === "force") && doing[k].step === "ask")) next[k] = doing[k]
+        for (const k in doing) if (k !== key && !(step === "ask" && doing[k].step === "ask")) next[k] = doing[k]
         if (step !== "") next[key] = { step: step, at: Date.now() }
         doing = next
     }
@@ -94,17 +95,21 @@ Column {
         for (const key of Object.keys(doing)) {
             const app = find(key), now = doing[key], waited = Date.now() - now.at
             if (!app) { setStep(key, ""); continue }
-            if (now.step === "closing" && !app.windows.length && waited > 2500) { helper.say({ end: key }); setStep(key, "ending") }
-            else if (now.step === "closing" && waited > 6000) setStep(key, "stuck")
-            else if ((now.step === "ending" || now.step === "killing") && waited > 8000) setStep(key, "stuck")
+            if ((now.step === "closing" && waited > 8000) || (now.step === "killing" && waited > 5000)) setStep(key, "stuck")
         }
     }
+    // Sees sooner that they are gone.
+    readonly property bool closing: Object.values(doing).some(d => d.step === "closing" || d.step === "killing")
+    property real clock: 0
+    Timer { interval: 500; repeat: true; running: root.closing; onTriggered: { root.clock = Date.now(); helper.say({ look: true }) } }
+    function kill(key) { helper.say({ kill: key }); setStep(key, "killing") }
     function quit(key) {
         const app = find(key)
         if (!app) return
         if (app.windows.length) windowList.closeWindows(app.windows)
-        else helper.say({ end: key })
-        setStep(key, app.windows.length ? "closing" : "ending")
+        helper.say({ close: key })
+        clock = Date.now()
+        setStep(key, "closing")
     }
     function press(key) {
         if (prefs.values.tasksConfirm) setStep(key, "ask"); else quit(key)
@@ -210,7 +215,9 @@ Column {
                         required property string modelData
                         readonly property var app: root.find(modelData) ?? ({ name: "", icon: "", about: "", windows: [], cpu: 0, memory: 0, terminal: false })
                         readonly property string step: root.step(modelData)
-                        readonly property bool asking: ["ask", "stuck", "force"].includes(step)
+                        // The quick way out comes a moment later, so a double click does not hit it.
+                        readonly property bool impatient: step === "closing" && root.clock - root.doing[modelData].at > 900
+                        readonly property bool asking: step === "ask" || step === "stuck" || impatient
                         width: rows.width; height: 56; radius: 16
                         color: rowMouse.containsMouse || asking ? theme.colors.notchRaised : "transparent"
                         MouseArea {
@@ -236,16 +243,15 @@ Column {
                             width: (row.asking ? buttons.x : parent.width - 212) - x - 10
                             StyledText {
                                 width: parent.width; elide: Text.ElideRight
-                                text: row.step === "ask" ? "Quit " + row.app.name + "?" : row.step === "force" ? "Force quit " + row.app.name + "?" : row.app.name
+                                text: row.step === "ask" ? "Quit " + row.app.name + "?" : row.app.name
                                 color: theme.colors.primaryText; font.pixelSize: theme.typography.body
                             }
                             Caption {
                                 width: parent.width; elide: Text.ElideRight
-                                text: row.step === "ask" ? (row.app.terminal ? "What runs inside it ends too" : row.app.windows.length ? "It can still ask you to save" : "It is running in the background")
-                                    : row.step === "closing" || row.step === "ending" || row.step === "killing" ? "Closing…"
-                                    : row.step === "stuck" ? (row.app.windows.length ? "Still open. It may be asking to save" : "It did not stop")
-                                    : row.step === "force" ? "Anything not saved is lost" : row.app.about
-                                color: row.step === "force" ? "#ff6b6b" : theme.colors.secondaryText
+                                text: row.step === "ask" ? (row.app.terminal ? "What runs inside it ends too" : row.app.windows.length ? "Anything not saved is lost" : "It is running in the background")
+                                    : row.step === "closing" || row.step === "killing" ? "Closing…"
+                                    : row.step === "stuck" ? "It did not stop" : row.app.about
+                                color: theme.colors.secondaryText
                             }
                         }
                         StyledText { visible: !row.asking; x: parent.width - 212; width: 60; horizontalAlignment: Text.AlignRight; anchors.verticalCenter: parent.verticalCenter
@@ -266,10 +272,8 @@ Column {
                             spacing: 8
                             // The harmless one is last, where the × was, so a double click never closes anything.
                             Pill { visible: row.step === "ask"; strong: true; text: "Quit"; onClicked: root.quit(row.modelData) }
-                            Pill { visible: row.step === "stuck"; text: "Force quit…"; onClicked: root.setStep(row.modelData, "force") }
-                            Pill { visible: row.step === "force"; danger: true; text: "Force quit"; onClicked: { helper.say({ kill: row.modelData }); root.setStep(row.modelData, "killing") } }
-                            Pill { visible: row.step !== "stuck" || !row.app.windows.length; text: "Cancel"; onClicked: root.setStep(row.modelData, "") }
-                            Pill { visible: row.step === "stuck" && row.app.windows.length > 0; text: "Show it"; onClicked: { root.setStep(row.modelData, ""); windowList.activateWindow(row.app.windows[0]); root.dismissed() } }
+                            Pill { visible: row.step === "stuck" || row.impatient; danger: true; text: row.step === "stuck" ? "Try again" : "Force quit"; onClicked: root.kill(row.modelData) }
+                            Pill { visible: row.step === "ask" || row.step === "stuck"; text: "Cancel"; onClicked: root.setStep(row.modelData, "") }
                         }
                     }
                 }

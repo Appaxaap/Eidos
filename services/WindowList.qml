@@ -10,6 +10,7 @@ Scope {
     id: root
     property var windows: []
     property bool ready: false
+    property bool watching: true    // off: only for doing things to windows
 
     function start() {
         Quickshell.execDetached(["sh", "-c",
@@ -29,6 +30,17 @@ Scope {
     }
     function activateWindow(id) {
         act(id, "{ if (!w.onAllDesktops && w.desktops.length) workspace.currentDesktop = w.desktops[0]; w.minimized = false; workspace.activeWindow = w; }")
+    }
+    // The one of them that was in front last.
+    function activateLast(ids) {
+        const list = (ids || []).filter(id => /^\{[0-9a-f-]+\}$/.test(String(id)))
+        if (list.length === 0) return
+        Quickshell.execDetached(["sh", "-c",
+            'k() { qdbus6 org.kde.KWin /Scripting "org.kde.kwin.Scripting.$@" >/dev/null; }; f="$XDG_RUNTIME_DIR/eidos-window.js"; ' +
+            'printf \'const ids = [%s]; const w = workspace.stackingOrder.filter(w => ids.indexOf(String(w.internalId)) >= 0).pop(); ' +
+            'if (w) { if (!w.onAllDesktops && w.desktops.length) workspace.currentDesktop = w.desktops[0]; w.minimized = false; workspace.activeWindow = w; }\\n\' "$1" > "$f"; ' +
+            'k unloadScript eidos-window; k loadScript "$f" eidos-window && k start',
+            "sh", list.map(id => '"' + id + '"').join(",")])
     }
     function closeWindow(id) { act(id, "w.closeWindow();") }
     function minimizeWindow(id) { act(id, "w.minimized = true;") }
@@ -54,7 +66,7 @@ Scope {
         property int expected: 0
         property bool resting: false
         property double startedAt: 0
-        running: !resting
+        running: root.watching && !resting
         onExited: {
             relisten.interval = Date.now() - startedAt > 60000 ? 2000 : Math.min(relisten.interval * 2, 300000)
             resting = true

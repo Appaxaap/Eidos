@@ -207,7 +207,7 @@ Item {
             { key: "monitorLauncher", icon: "apps", label: "In the app menu", offBar: true, needs: ["monitor"] },
             { key: "monitorAtBottom", icon: "arrow_upward", label: "At the bottom of the app menu", offBar: true, hint: "Off puts it at the side", needs: ["monitor", "monitorLauncher"] } ] },
         { title: "Running apps", icon: "dashboard", about: "The apps that are open, how much each one uses, and a way to close them. Open it with Ctrl + Shift + Esc, or by right clicking the PC readings on the bar.", options: [
-            { key: "tasksConfirm", icon: "feedback", label: "Ask before quitting", hint: "Force quit always asks" },
+            { key: "tasksConfirm", icon: "feedback", label: "Ask before quitting", hint: "Off closes an app at the first click. Anything not saved in it is lost" },
             { key: "tasksSort", icon: "sort", label: "Sort by", hint: "Clicking a column's name does the same", choices: [["name", "Name"], ["cpu", "CPU"], ["memory", "Memory"]] },
             { key: "tasksIn", icon: "dashboard", label: "Opens in", hint: "From the shortcut or a right click", choices: [["panel", "Own panel"], ["quick", "Quick settings"]], pixel: true },
             { key: "tasksFrom", unlessIn: "tasksIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] },

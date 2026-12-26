@@ -393,6 +393,16 @@ Scope {
         onRaised: if (root.view !== "music") { root.anchorX = -1; root.show("music") }
     }
     readonly property var playerService: musicPlayer
+    // A click on the cover: bring up what plays, wherever it plays from.
+    property real sourceX: -1
+    function openSource(x = -1) {
+        sourceX = x
+        const own = !!player && player.dbusName.endsWith(".eidos_player")
+        if (hovering && !own) show("idle")
+        playerSource.open(player)
+        if (!own) coverSpot.rest()
+    }
+    PlayerSource { id: playerSource; onOwn: root.toggleMusic(root.sourceX) }
     // x: where the bar was pressed. Opens and closes it, at its place on the bar.
     function toggleMusic(x = -1) {
         if (!barred) { toggle("music"); return }
@@ -412,6 +422,7 @@ Scope {
     // A button on the hover card. A picture waits for the card to be gone.
     function fromHome(page) {
         if (page === "screenshot" || page === "record") { show("idle"); homeShot.what = page; homeShot.restart(); return }
+        if (page === "source") { openSource(); return }
         if (page === "lock") { show("idle"); Quickshell.execDetached(["loginctl", "lock-session"]); return }
         page = ({ terminal: "console", settings: "prefspanel" })[page] ?? page
         inPlace = page
@@ -666,20 +677,21 @@ Scope {
         }
     }
     Timer { id: osdTimer; interval: 1200; onTriggered: root.osd = "" }
-    Timer { id: enterTimer; interval: Number(root.prefs.values.homeDelay) || 120; onTriggered: if (root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
+    Timer { id: enterTimer; interval: Number(root.prefs.values.homeDelay) || 120; onTriggered: if (!coverSpot.resting && root.prefs.values.hoverOpen && (root.barred ? bar.overClock : islandHover.hovered) && (root.mode === "idle" || (root.hovering && bar.overClock)) && (root.barred || !idleView.overControls)) { root.anchorX = -1; root.show("home") } }
     Timer {
         id: mediaTimer
         interval: 200
         onTriggered: {
-            if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
+            if (coverSpot.resting || !root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home" || (root.barred && root.hovering))) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
             if (root.prefs.values.musicHover === "none") return
             if (root.prefs.values.musicHover === "home") {
-                if (root.view !== "home") { root.anchorX = -1; root.show("home") }
+                if (root.view !== "home") { root.anchorX = -1; root.show("home"); coverSpot.hold() }
                 return
             }
             root.anchorX = root.barred ? bar.mediaX() : -1
             root.show("media")
+            coverSpot.hold()
         }
     }
     Timer {
@@ -1033,6 +1045,7 @@ Scope {
             }
             onPageRequested: (page, x) => root.fromBar(page, x)
             onMusicHeld: x => root.toggleMusic(x)
+            onSourceRequested: x => root.openSource(x)
             onKeyClicked: (page, x) => root.keyClick(page, x)
             consoles: root.consoleShown
             consoleBusy: terminal.busy > 0
@@ -1245,9 +1258,9 @@ Scope {
 
             HoverHandler {
                 id: islandHover
-                onPointChanged: if (hovered) root.nearest = Qt.point((outside.width - window.width) / 2 + point.scenePosition.x, root.topInset + point.scenePosition.y)
+                onPointChanged: if (hovered) { coverSpot.follow(); root.nearest = Qt.point((outside.width - window.width) / 2 + point.scenePosition.x, root.topInset + point.scenePosition.y) }
                 onHoveredChanged: {
-                    if (hovered) unpeekTimer.stop(); else unpeekTimer.restart()
+                    if (hovered) unpeekTimer.stop(); else { unpeekTimer.restart(); coverSpot.leave() }
                     if (hovered) { leaveTimer.stop(); enterTimer.restart() }
                     else { enterTimer.stop(); leaveTimer.restart() }
                 }
@@ -1325,6 +1338,7 @@ Scope {
                     musics: root.musicShown
                     onMusicClicked: root.toggleMusic()
                     onMusicHeld: root.toggleMusic()
+                    onSourceClicked: root.openSource()
                     enabled: root.mode === "idle"
                     width: parent.width
                     height: root.idleHeight
@@ -1400,7 +1414,7 @@ Scope {
                     open: root.mode === "media"
                     // A panel on its way out vanishes once another opens: never two at once.
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
-                    sourceComponent: MediaView { player: root.player; onMusicHeld: root.toggleMusic(root.anchorX) }
+                    sourceComponent: MediaView { player: root.player; onSourceClicked: root.openSource(root.anchorX); onMusicHeld: root.toggleMusic(root.anchorX) }
                 }
                 LazyPage {
                     id: controlsPage
@@ -1750,6 +1764,38 @@ Scope {
                     enabled: !root.barred && ["idle", "home", "media", "osd"].includes(root.mode)
                     prefs: root.prefsService
                     onAsked: page => root.keyClick(page, -1)
+                }
+                // A card opened by resting on the cover: a click where the cover
+                // was still means the cover, until the pointer moves on.
+                MouseArea {
+                    id: coverSpot
+                    property bool held: false
+                    // On the screen, as the panel around it moves and grows.
+                    property point at: Qt.point(0, 0)
+                    x: at.x - island.x - width / 2
+                    y: at.y - island.y - height / 2
+                    function here() { return Qt.point(islandHover.point.scenePosition.x, islandHover.point.scenePosition.y) }
+                    // Once clicked, the card does not come back until the pointer moves on.
+                    property bool resting: false
+                    function rest() { if (root.barred || !islandHover.hovered) return; at = here(); resting = true }
+                    // The pill shrinking under a still pointer says it left for a moment.
+                    function leave() { gone.restart() }
+                    Timer { id: gone; interval: 700; onTriggered: if (!islandHover.hovered) coverSpot.resting = false }
+                    function hold() { if (root.barred) return; at = here(); held = true }
+                    function follow() {
+                        if (!held && !resting) return
+                        const p = here()
+                        if (Math.abs(p.x - at.x) <= 12 && Math.abs(p.y - at.y) <= 12) return
+                        held = false
+                        if (resting) { resting = false; if (idleView.overTrack) mediaTimer.restart(); else enterTimer.restart() }
+                    }
+                    z: 4
+                    width: 28; height: 28
+                    enabled: held && (root.view === "media" || root.view === "home")
+                    cursorShape: Qt.PointingHandCursor
+                    pressAndHoldInterval: 400
+                    onPressAndHold: root.toggleMusic()
+                    onClicked: root.openSource()
                 }
                 // Loaded only while open, so scanning stops when they close.
                 Loader {

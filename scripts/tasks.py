@@ -6,8 +6,13 @@ Prints one line of JSON every two seconds:
 cpu is a share of the whole processor (0..1), memory is bytes no other program
 shares. Reads one JSON command a line:
   {"windows": [{id, appId, pid}]}   what KWin has open
-  {"end": key}                      ask an app without windows to stop
-  {"kill": key}                     force an app to stop
+  {"close": key}                    close an app for good: its windows have been
+                                    asked to close; what is left is told to stop,
+                                    and what then still runs is forced to
+  {"kill": key}                     force an app to stop at once
+  {"look": true}                    look again now
+Closing goes on in a process of its own, so it is finished even when the panel
+has gone away meanwhile.
 The desktop itself, Eidos and system services are never listed as apps, and
 only listed apps can be stopped, whatever is asked for.
 """
@@ -15,6 +20,7 @@ import json, os, re, select, signal, sys, time
 
 UID, TICK, PAGE, CPUS = os.getuid(), os.sysconf("SC_CLK_TCK"), os.sysconf("SC_PAGE_SIZE"), os.cpu_count() or 1
 EVERY = 2.0
+ASKED, TOLD = 1.5, 1.5   # seconds for closing windows, then for stopping by itself
 # Never an app, wherever they were started from.
 DESKTOP = {"plasmashell", "kwin_wayland", "kwin_wayland_wr", "kwin_x11", "Xwayland", "systemd", "(sd-pam)", "qs", "quickshell",
            "ksmserver", "kded6", "kglobalacceld", "dbus-broker", "dbus-broker-lau", "dbus-daemon", "pipewire", "pipewire-pulse",
@@ -45,7 +51,7 @@ def processes():
         except (OSError, ValueError, IndexError):
             continue   # it ended while being read
         found[int(name)] = {"comm": comm, "parent": int(rest[1]), "time": int(rest[11]) + int(rest[12]),
-                            "start": int(rest[19]), "memory": max(0, int(sizes[1]) - int(sizes[2])) * PAGE, "place": place}
+                            "start": int(rest[19]), "terminal": rest[4] != "0", "memory": max(0, int(sizes[1]) - int(sizes[2])) * PAGE, "place": place}
     return found
 
 
@@ -108,7 +114,8 @@ class Tasks:
                 step = free[step]["parent"]
             unit = unit_of(p["place"])
             own = unit.startswith(("app-", "run-")) or "/app-" in p["place"]
-            if key is None and own:
+            # What runs in a terminal is never part of an app started from there.
+            if key is None and own and not p["terminal"]:
                 key = units.get(unit) or self.known.get((pid, p["start"])) or "unit:" + unit
             if key is None:
                 key = ""
@@ -139,20 +146,30 @@ class Tasks:
         self.at = now
         print(json.dumps({"apps": apps, "services": services}), flush=True)
 
-    def send(self, key, sign):
-        for pid, start in self.groups.get(key, []):
-            try:
-                handle = os.pidfd_open(pid)   # holds this very process, should its number be used again
-            except OSError:
-                continue
-            try:
-                now = processes_start(pid)
-                if now == start:
-                    signal.pidfd_send_signal(handle, sign)
-            except OSError:
-                pass
-            finally:
-                os.close(handle)
+    def finish(self, key, patient):
+        """Ends every process of an app, from a process of its own."""
+        members = self.groups.get(key, [])
+        if not members or os.fork():
+            return
+        try:
+            os.setsid()
+            quiet = os.open(os.devnull, os.O_RDWR)
+            for at in (0, 1, 2):
+                os.dup2(quiet, at)
+            windowed = any(w["pid"] in {pid for pid, _ in members} for w in self.windows)
+            if patient:
+                if windowed:
+                    rest(members, ASKED)
+                send(members, signal.SIGTERM)
+                rest(members, TOLD)
+            for _ in range(10):   # until none is left, also none it started meanwhile
+                members = offspring(members)
+                if not members:
+                    break
+                send(members, signal.SIGKILL)
+                time.sleep(0.2)
+        finally:
+            os._exit(0)
 
     def obey(self, line):
         try:
@@ -161,10 +178,50 @@ class Tasks:
             return
         if "windows" in ask:
             self.windows = [{"id": str(w["id"]), "appId": str(w.get("appId", "")), "pid": int(w.get("pid", 0))} for w in ask["windows"]]
-        elif "end" in ask:
-            self.send(ask["end"], signal.SIGTERM)
+        elif "close" in ask:
+            self.finish(ask["close"], True)
         elif "kill" in ask:
-            self.send(ask["kill"], signal.SIGKILL)
+            self.finish(ask["kill"], False)
+
+
+def alive(members):
+    """Those of (pid, start) that still run: a number used again does not count."""
+    now = processes()
+    return [(pid, start) for pid, start in members if pid in now and now[pid]["start"] == start]
+
+
+def offspring(members):
+    """Those that still run, and everything they started."""
+    now = processes()
+    found = {pid for pid, start in members if pid in now and now[pid]["start"] == start}
+    more = True
+    while more:
+        new = {pid for pid, p in now.items() if p["parent"] in found and pid not in found and p["comm"] not in DESKTOP}
+        found |= new
+        more = bool(new)
+    return [(pid, now[pid]["start"]) for pid in found]
+
+
+def rest(members, seconds):
+    """Waits until they are gone, at most this long."""
+    until = time.monotonic() + seconds
+    while time.monotonic() < until and alive(members):
+        time.sleep(0.1)
+
+
+def send(members, sign):
+    for pid, start in members:
+        try:
+            handle = os.pidfd_open(pid)   # holds this very process, should its number be used again
+        except OSError:
+            continue
+        try:
+            if processes_start(pid) == start:
+                signal.pidfd_send_signal(handle, sign)
+        except OSError:
+            pass
+        finally:
+            os.close(handle)
 
 
 def processes_start(pid):
@@ -174,6 +231,7 @@ def processes_start(pid):
 
 
 def main():
+    signal.signal(signal.SIGCHLD, signal.SIG_IGN)   # closers that are done leave nothing behind
     tasks, rest, due = Tasks(), b"", 0.0
     quick = 2   # the processor figures need two looks, so the second comes soon
     while True:
