@@ -129,6 +129,9 @@ Scope {
             property bool workspaces: true
             property bool notifications: true
             property bool notificationSound: true
+            property bool barNotifications: true  // bar: the bell and how many are waiting
+            property bool barMeters: true         // bar: processor and memory, on the left
+            property bool barNetSpeed: true       // bar: download and upload speed, on the right
             property bool barWifi: true           // bar: status icons on the right, each on its own
             property bool barBluetooth: true
             property bool barSound: true

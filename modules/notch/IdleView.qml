@@ -12,6 +12,7 @@ Item {
     readonly property bool eidosTopFont: true
     property var player: null
     property int pending: 0
+    property bool bell: true   // the bar can hide the bell on its own
     // The timer or the stopwatch, so its progress shows while it runs.
     // When both are going, the countdown wins: it is the one that ends.
     property var keeper: null
@@ -46,6 +47,9 @@ Item {
     readonly property Item mediaItem: mediaRow
     // Nothing to show in it right now.
     readonly property bool empty: row.implicitWidth === 0
+    // The bell with how many are waiting. Worked out here, not from the
+    // layout: a hidden row is not laid out, so `empty` would not notice.
+    readonly property bool showBell: part !== "media" && part !== "timer" && pending > 0 && prefs.values.notifications && bell
     implicitWidth: row.implicitWidth + (showMedia ? theme.spacing.md : theme.spacing.lg) * 2
     Theme { id: theme }
 
@@ -392,7 +396,7 @@ Item {
 
         // Something is waiting in the notification list.
         Row {
-            visible: root.part !== "media" && root.part !== "timer" && root.pending > 0 && root.prefs.values.notifications
+            visible: root.showBell
             anchors.verticalCenter: parent.verticalCenter
             spacing: 3
             Glyph { anchors.verticalCenter: parent.verticalCenter; code: root.prefs.values.focus ? "notifications_off" : "notifications"; size: 13; color: theme.colors.accent }
