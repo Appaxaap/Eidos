@@ -201,6 +201,12 @@ Scope {
             property bool monitorAtBottom: false  // app menu only; off = down the side
             property string sound: "notification"   // file name in sounds/
             property string pinnedApps: ""   // up to eight slots, desktop ids split by commas
+            // --- dock ---
+            // V2 running indicator: master switch and icon-to-indicator gap (px).
+           // hex colour; empty means the theme colour
+            // --- keyboard shortcuts ---
+            property string shortcutOverrides: ""   // "function|accel" pairs split by semicolons
+            property string customShortcuts: ""     // a JSON list of { name, accel, command }
         }
     }
 }
