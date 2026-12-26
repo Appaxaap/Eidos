@@ -131,11 +131,18 @@ Scope {
     // while closing, so the panel leaves from where it was.
     property real anchorX: -1
     // A click on the bar opens under the pointer, and a second click closes.
+    // The Size slider in Look: the pill and the bar are laid out at their own
+    // size and then drawn bigger or smaller, so text and icons grow with them.
+    readonly property real topScale: Math.max(0.8, Math.min(1.6, Number(prefs.values.topScale) || 1))
+    readonly property int idleHeight: Math.round(theme.notch.idleHeight * topScale)
+    readonly property int idleWidth: Math.round(theme.notch.idleWidth * topScale)
+    readonly property real idleContentWidth: idleView.implicitWidth * topScale
     function fromBar(page, x) {
         panelScreen = null
+        const at = x * topScale   // the bar is drawn scaled; x is in its own units
         // (Hovering has often opened the app's card already: leave that one open.)
         if (view === page) { if (page !== "app") show("idle"); return }
-        anchorX = x
+        anchorX = at
         show(page)
     }
     function toggle(next) {
@@ -259,7 +266,7 @@ Scope {
         onTriggered: {
             if (!root.prefs.values.hoverOpen || !root.player || !(root.mode === "idle" || root.view === "home")) return
             if (root.barred ? !bar.overMedia : !idleView.overTrack) return
-            root.anchorX = root.barred ? bar.mediaX() : -1
+            root.anchorX = root.barred ? bar.mediaX() * root.topScale : -1
             root.show("media")
         }
     }
@@ -278,7 +285,7 @@ Scope {
         interval: 250
         onTriggered: {
             if (!root.prefs.values.hoverOpen || !bar.overApp || !(root.mode === "idle" || root.hovering)) return
-            root.anchorX = bar.appX()
+            root.anchorX = bar.appX() * root.topScale
             root.show("app")
         }
     }
@@ -418,8 +425,8 @@ Scope {
         screen: root.screen
         visible: root.screen !== null && ((root.prefs.values.reserveSpace && !root.prefs.values.autohide) || root.barred)   // a bar must not cover windows
         anchors { top: true; left: true; right: true }
-        implicitHeight: theme.notch.idleHeight + root.topGap
-        exclusiveZone: theme.notch.idleHeight + root.topGap
+        implicitHeight: root.idleHeight + root.topGap
+        exclusiveZone: root.idleHeight + root.topGap
         color: "transparent"
         mask: Region {}
         WlrLayershell.layer: WlrLayer.Bottom
@@ -450,7 +457,7 @@ Scope {
             Region {
                 intersection: Intersection.Subtract
                 width: outside.width
-                height: root.away ? slimBars.barHeight : Math.round(bar.height)
+                height: root.away ? slimBars.barHeight : root.idleHeight
             }
         }
 
@@ -468,11 +475,11 @@ Scope {
         visible: root.screen !== null && root.barred
         anchors { top: true; left: true; right: true }
         // Room under the bar for the rounded screen corners.
-        implicitHeight: theme.notch.idleHeight + 18
+        implicitHeight: root.idleHeight + Math.ceil(18 * root.topScale)
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Only the bar takes the pointer; the corners let it through.
-        mask: Region { item: bar }
+        mask: Region { width: Math.ceil(bar.width * root.topScale); height: root.idleHeight }
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.namespace: "eidos-bar"
         BackgroundEffect.blurRegion: root.blurred ? barBlur : null
@@ -486,8 +493,11 @@ Scope {
 
         BarView {
             id: bar
-            width: parent.width
+            // Laid out at its own size, drawn at the chosen one.
+            width: parent.width / root.topScale
             height: theme.notch.idleHeight
+            scale: root.topScale
+            transformOrigin: Item.TopLeft
             prefs: root.prefsService
             workspaces: root.workspacesService
             microphone: root.microphoneService
@@ -542,7 +552,7 @@ Scope {
             id: edge
             anchors.top: parent.top
             anchors.horizontalCenter: parent.horizontalCenter
-            width: root.autoHidden ? Math.max(theme.notch.idleWidth, idleView.implicitWidth) + 48 : 0
+            width: root.autoHidden ? Math.max(root.idleWidth, root.idleContentWidth) + 48 : 0
             height: root.autoHidden ? 4 : 0
             HoverHandler {
                 id: edgeHover
@@ -602,7 +612,7 @@ Scope {
             id: island
             anchors.top: parent.top
             // Autohide slides it up out of view; the bar and other screens only fade.
-            anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? theme.notch.idleHeight : root.topGap)
+            anchors.topMargin: (root.autoHidden ? -(height + 8) : 0) + (root.barred && !root.away ? root.idleHeight : root.topGap)
             opacity: root.tucked ? 0 : 1
             Behavior on opacity { NumberAnimation { duration: root.autoHidden ? theme.animation.morph : theme.animation.normal; easing.type: Easing.InOutCubic } }
             Behavior on anchors.topMargin { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.InOutCubic } }
@@ -631,9 +641,9 @@ Scope {
                 : root.mode === "app" ? appPage.item
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
-            width: side * 2 + ({ idle: Math.max(theme.notch.idleWidth, idleView.implicitWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, idleView.implicitWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
+            width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, controls: root.controlsWidth,
                 calendar: root.calendarWidth, power: 404, prefspanel: 500, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : theme.notch.idleHeight
+            height: page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             Behavior on width { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Behavior on height { NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 } }
             Keys.onEscapePressed: root.show("idle")
@@ -704,8 +714,11 @@ Scope {
                     onTimerClicked: root.show("timer")
                     onJobsClicked: root.show("jobs")
                     enabled: root.mode === "idle"
-                    width: parent.width
+                    // Laid out at its own size, drawn at the chosen one.
+                    width: parent.width / root.topScale
                     height: theme.notch.idleHeight
+                    scale: root.topScale
+                    transformOrigin: Item.TopLeft
                     now: root.now
                     visible: opacity > 0 && !root.barred   // the bar has its own
                     opacity: root.mode === "idle" ? 1 : 0
@@ -747,7 +760,7 @@ Scope {
                 }
                 LazyPage {
                     id: mediaPage
-                    width: Math.max(400, idleView.implicitWidth) - theme.spacing.lg * 2
+                    width: Math.max(400, root.idleContentWidth) - theme.spacing.lg * 2
                     open: root.mode === "media"
                     sourceComponent: MediaView { player: root.player }
                 }

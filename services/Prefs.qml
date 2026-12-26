@@ -134,6 +134,7 @@ Scope {
             property bool focus: false
             property bool wallpaperAccent: true
             property string background: "#000000"   // any colour, or "wallpaper" for a dark accent
+            property real topScale: 1.0
             property real backgroundTransparency: 0.0 // 0 = opaque, 1 = no background
             property bool blurBackground: false   // KWin blurs what is behind a see-through bar or panel
             property string cardColor: ""             // cards: "" = a shade lighter than the background, a hex colour, or "wallpaper"
