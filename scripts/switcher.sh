@@ -31,7 +31,7 @@ package() {  # id, name, source, top: sets $id
 }
 shopt -s nullglob
 package eidos-cards "Eidos cards" "$here/switcher/cards.qml" 0; cards=$id
-package eidos-drop "Eidos drop" "$here/switcher/drop.qml" 32; drop=$id
+package eidos-drop "Eidos drop" "$here/switcher/drop.qml" 0; drop=$id
 package eidos-droptop "Eidos drop (top)" "$here/switcher/drop.qml" 0; droptop=$id
 # The first version's name for the last one.
 if [ -f "$tabbox/eidos-drop-top/contents/ui/main.qml" ]; then
@@ -41,7 +41,7 @@ fi
 
 case "${1:-cards}" in
     drop) [ "${2:-bar}" = bar ] && layout=$drop || layout=$droptop; delay=0 ;;
-    kde) layout=org.kde.breeze.desktop; delay= ;;
+    kde) layout=thumbnail_grid; delay= ;;
     *) layout=$cards; delay=0 ;;
 esac
 # KWin waits 90 ms before showing a switcher, so a quick tap shows nothing.
