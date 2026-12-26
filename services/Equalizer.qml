@@ -66,11 +66,12 @@ Scope {
     }
     // Keeps the sliders as they are under a name; one of the user's own with
     // that name is replaced. False when the name can't be used.
-    function keep(name) {
+    // list: the music player's own sliders, to be kept instead of these.
+    function keep(name, list = null) {
         const clean = String(name).trim().slice(0, 24)
         if (clean === "" || builtIn.some(p => p.name.toLowerCase() === clean.toLowerCase())) return false
-        own = own.filter(p => p.name.toLowerCase() !== clean.toLowerCase()).concat([{ name: clean, gains: gains }])
-        picked = clean
+        own = own.filter(p => p.name.toLowerCase() !== clean.toLowerCase()).concat([{ name: clean, gains: tidy(list ?? gains) }])
+        if (!list) picked = clean
         keeper.restart()
         return true
     }

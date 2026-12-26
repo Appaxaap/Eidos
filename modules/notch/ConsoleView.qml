@@ -85,45 +85,14 @@ Item {
         }
     }
 
-    component Grip: MouseArea {
-        property int sx: 0
-        property int sy: 0
-        property point start
-        property bool moving: false
-        hoverEnabled: true
-        preventStealing: true
-        cursorShape: sx && sy ? (sx > 0 ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor) : sx ? Qt.SizeHorCursor : Qt.SizeVerCursor
-        onPressed: mouse => { start = mapToItem(null, mouse.x, mouse.y); moving = false }
-        onPositionChanged: mouse => {
-            if (!pressed) return
-            const p = mapToItem(null, mouse.x, mouse.y)
-            if (!moving && Math.abs(p.x - start.x) + Math.abs(p.y - start.y) < 4) return
-            if (!moving) { moving = true; root.dragStarted() }
-            // Both sides move, to stay in the middle: twice as wide for each step.
-            // Against a screen edge only the other side does.
-            root.dragged(sx * (root.wall ? 1 : 2) * (p.x - start.x), sy * (p.y - start.y))
-        }
-        onReleased: { if (moving) root.dragEnded(); moving = false }
-        onCanceled: { if (moving) root.dragEnded(); moving = false }
+    ResizeEdges {
+        anchors.fill: parent
+        strip: root.strip
+        edge: root.edge
+        wall: root.wall
+        onDragStarted: root.dragStarted()
+        onDragged: (dw, dh) => root.dragged(dw, dh)
+        onDragEnded: root.dragEnded()
+        onBigAsked: root.bigAsked()
     }
-    Grip { sx: -1; enabled: root.wall !== -1; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
-    Grip { sx: 1; enabled: root.wall !== 1; x: parent.width - width; y: root.strip; width: root.edge; height: parent.height - root.strip - 28 }
-    Grip {
-        id: bottomGrip
-        sy: 1
-        x: 28; y: parent.height - root.edge; width: parent.width - 56; height: root.edge
-        onDoubleClicked: root.bigAsked()
-        Rectangle {
-            readonly property bool lit: bottomGrip.containsMouse || bottomGrip.pressed
-            anchors.centerIn: parent
-            width: lit ? 76 : 56; height: 5; radius: 3
-            color: theme.colors.primaryText
-            opacity: lit ? 0.9 : 0.25
-            Behavior on opacity { NumberAnimation { duration: theme.animation.hover } }
-            Behavior on width { NumberAnimation { duration: theme.animation.hover } }
-        }
-    }
-    // The corners leave the terminal's own area alone.
-    Grip { sx: root.wall === -1 ? 0 : -1; sy: 1; y: parent.height - 28; width: 28; height: 28 }
-    Grip { sx: root.wall === 1 ? 0 : 1; sy: 1; x: parent.width - 28; y: parent.height - 28; width: 28; height: 28 }
 }

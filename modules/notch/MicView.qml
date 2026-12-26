@@ -20,7 +20,9 @@ Column {
     readonly property var sources: Pipewire.nodes.values.filter(n => n.audio && !n.isSink && !n.isStream && !/\.monitor$/.test(n.name))
     // Apps recording. Streams of one app share one slider.
     readonly property var allStreams: Pipewire.nodes.values.filter(n => n.isStream)
-    readonly property var streams: allStreams.filter(n => n.audio && n.properties["media.class"] === "Stream/Input/Audio")
+    readonly property var streams: allStreams.filter(n => n.audio && n.properties["media.class"] === "Stream/Input/Audio"
+        // Not what listens to another app's sound, like the music player's bars.
+        && !allStreams.some(o => o !== n && o.properties["media.class"] === "Stream/Output/Audio" && String(o.properties["object.serial"] ?? "-") === String(n.properties["target.object"] ?? "")))
     readonly property var apps: {
         const byName = {}
         for (const n of streams) {

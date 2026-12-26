@@ -7,11 +7,15 @@ import ".."
 
 // A file and folder browser inside the panel, in place of a dialog window
 // (which opens behind other windows, or closes the panel when clicked).
-// mode: "file" picks a file, "picture" a picture, "folder" a folder.
+// mode: "file" picks a file, "picture" a picture, "folder" a folder, "music" any
+// number of songs: it stays open, with a tick on what was picked.
 Rectangle {
     id: root
     property string mode: "file"
     property string folder: Quickshell.env("HOME")
+    property var taken: []
+    property color buttonColor: theme.colors.card      // a shade that shows on this colour
+    onModeChanged: taken = []
     signal picked(string path)
     signal cancelled()
     readonly property string home: Quickshell.env("HOME")
@@ -29,6 +33,9 @@ Rectangle {
         folder = at <= 0 ? "/" : folder.slice(0, at)
     }
 
+    readonly property var songs: ["mp3", "flac", "ogg", "oga", "opus", "m4a", "m4b", "aac", "wav", "wma", "aiff", "aif", "ape", "wv", "mpc", "alac", "mka",
+        "ac3", "dts", "dsf", "dff", "tta", "mod", "xm", "it", "s3m", "m3u", "m3u8", "pls"].reduce((all, end) => all.concat(["*." + end, "*." + end.toUpperCase()]), [])
+
     FolderListModel {
         id: files
         folder: "file://" + root.folder
@@ -38,7 +45,7 @@ Rectangle {
         showFiles: root.mode !== "folder"
         sortCaseSensitive: false
         nameFilters: root.mode === "picture" ? ["*.png", "*.svg", "*.jpg", "*.jpeg", "*.webp", "*.ico", "*.bmp", "*.gif",
-            "*.PNG", "*.SVG", "*.JPG", "*.JPEG", "*.WEBP"] : []
+            "*.PNG", "*.SVG", "*.JPG", "*.JPEG", "*.WEBP"] : root.mode === "music" ? root.songs : []
     }
 
     component Button: Rectangle {
@@ -48,7 +55,7 @@ Rectangle {
         property bool strong: false
         signal clicked()
         width: Math.max(30, buttonRow.implicitWidth + (label !== "" ? 22 : 12)); height: 30; radius: 15
-        color: strong ? theme.colors.accent : buttonMouse.containsMouse ? theme.colors.notchHover : theme.colors.card
+        color: strong ? theme.colors.accent : buttonMouse.containsMouse ? theme.colors.notchHover : root.buttonColor
         opacity: enabled ? 1 : 0.4
         Row {
             id: buttonRow
@@ -79,7 +86,7 @@ Rectangle {
             font.pixelSize: theme.typography.caption
             font.weight: Font.DemiBold
         }
-        Button { id: chooseHere; visible: root.mode === "folder"; strong: true; glyph: "check"; label: "Choose this folder"; onClicked: root.picked(root.folder) }
+        Button { id: chooseHere; visible: root.mode === "folder" || root.mode === "music"; strong: true; glyph: "check"; label: root.mode === "music" ? "Add this folder" : "Choose this folder"; onClicked: root.picked(root.folder) }
         Button { id: closeButton; glyph: "close"; onClicked: root.cancelled() }
     }
 
@@ -108,7 +115,7 @@ Rectangle {
                 id: entryIcon
                 x: 10; anchors.verticalCenter: parent.verticalCenter
                 visible: !thumb.visible
-                code: entry.fileIsDir ? "folder" : "draft"
+                code: entry.fileIsDir ? "folder" : root.mode !== "music" ? "draft" : root.taken.includes(entry.filePath) ? "check" : "music_note"
                 size: 17
                 color: entry.fileIsDir ? theme.colors.accent : theme.colors.secondaryText
             }
@@ -143,13 +150,18 @@ Rectangle {
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 // A folder opens; a file is the one picked.
-                onClicked: entry.fileIsDir ? root.folder = entry.filePath : root.picked(entry.filePath)
+                onClicked: {
+                    if (entry.fileIsDir) { root.folder = entry.filePath; return }
+                    if (root.taken.includes(entry.filePath)) return
+                    if (root.mode === "music") root.taken = root.taken.concat([entry.filePath])
+                    root.picked(entry.filePath)
+                }
             }
         }
         StyledText {
             visible: list.count === 0 && files.status === FolderListModel.Ready
             anchors.centerIn: parent
-            text: root.mode === "folder" ? "No folders in here" : root.mode === "picture" ? "No pictures in here" : "Nothing in here"
+            text: root.mode === "folder" ? "No folders in here" : root.mode === "picture" ? "No pictures in here" : root.mode === "music" ? "No music in here" : "Nothing in here"
             color: theme.colors.secondaryText
             font.pixelSize: theme.typography.caption
         }

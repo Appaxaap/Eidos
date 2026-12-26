@@ -23,6 +23,7 @@ Item {
     property var keeper: null  // the timer and stopwatch, kept running when the panel closes
     property var weather: null
     property var equalizer: null
+    property var player: null            // Eidos's own music player
     signal pageRequested(string page)
     signal dismissed()
     signal replyRequested(var notification)
@@ -205,9 +206,23 @@ Item {
     }
     // Apart from the list: two settings written together can lose one.
     Timer { id: equalizerAdded; interval: 400; onTriggered: root.prefs.values.quickTilesEqualizer = true }
+    // And the music player, once the equalizer's is in: the two would both
+    // change the list from what it was.
+    function addMusicTile() {
+        if (prefs.values.quickTilesMusic || !prefs.values.quickTilesEqualizer) return
+        const raw = String(prefs.values.quickTiles || "")
+        if (raw !== "" && raw !== "-" && !raw.split(",").includes("music")) {
+            const list = raw.split(",")
+            list.splice(list.includes("equalizer") ? list.indexOf("equalizer") + 1 : 9, 0, "music")
+            prefs.values.quickTiles = list.join(",")
+        }
+        musicAdded.start()
+    }
+    Timer { id: musicAdded; interval: 400; onTriggered: root.prefs.values.quickTilesMusic = true }
     function addWallpaperTile() {
         addUsageTiles()
         addEqualizerTile()
+        addMusicTile()
         if (prefs.values.quickTilesWallpaper) return
         const raw = String(prefs.values.quickTiles || "")
         if (raw !== "" && raw !== "-" && !raw.split(",").includes("wallpaper")) prefs.values.quickTiles = raw + ",wallpaper"
@@ -287,6 +302,8 @@ Item {
         }
         case "equalizer": return { icon: "equalizer", title: "Equalizer", on: root.prefs.values.equalizer, arrow: true,
             sub: !root.prefs.values.equalizer ? "Off" : root.equalizer && root.equalizer.preset || "Your own setting" }
+        case "music": return { icon: "album", title: "Music player", on: !!root.player && root.player.playing,
+            sub: root.player && root.player.status !== "stopped" && root.player.now.title || "Play your own music" }
         case "tasks": return { icon: "dashboard", title: "Running apps", sub: "See and close" }
         case "usage": return { icon: "monitoring", title: "PC usage", sub: root.stats && root.stats.memoryTotal > 0
             ? "CPU " + Math.round(root.stats.cpu * 100) + "%  RAM " + Math.round(root.stats.memoryUsed / root.stats.memoryTotal * 100) + "%" : "" }
@@ -316,7 +333,7 @@ Item {
         case "battery": root.detail = "battery"; return
         case "timer": if (root.keeper) root.detail = "timer"; else root.pageRequested("timer"); return
         case "wallpaper": root.detail = "wallpaper"; return
-        case "screenshot": case "clipboard": case "emoji": root.pageRequested(id); return
+        case "screenshot": case "clipboard": case "emoji": case "music": root.pageRequested(id); return
         case "usage": case "tasks": case "equalizer": root.detail = id; return   // open in here too
         case "calculator": root.detail = "calculator"; return   // opens in here, like the timer
         case "phone": Launch.run(["kdeconnect-app"]); root.dismissed(); return

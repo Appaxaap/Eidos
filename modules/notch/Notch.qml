@@ -49,6 +49,7 @@ Scope {
         || (view === "controls" && !!controlsPage.item && controlsPage.item.typing)
         || (view === "equalizer" && !!equalizerPage.item && equalizerPage.item.typing)
         || (view === "launcher" && !!root.launcherItem && root.launcherItem.typing)
+        || (view === "music" && !!musicPage.item && musicPage.item.typing)
     // A pairing question is waiting: do not close by itself.
     // The launcher's context menu may reach past the island, so it needs its own
     // input area, no clipping, and the panel held open while it is up.
@@ -57,13 +58,14 @@ Scope {
         target: MenuBus
         function onPanelAsked(page) { Qt.callLater(root.show, page) }
         function onDismissAll() { if (root.view !== "idle") root.show("idle") }
-        function onDockPressed() { if (root.view !== "idle" && !root.consolePinned) root.show("idle") }
+        function onDockPressed() { if (root.view !== "idle" && !root.staysOpen) root.show("idle") }
     }
     readonly property bool launcherMenuOpen: view === "launcher" && !!root.launcherItem && root.launcherItem.contextMenuOpen
     readonly property rect launcherMenuRect: !launcherMenuOpen ? Qt.rect(0, 0, 0, 0)
         : root.launcherItem.bgMenuOpen ? root.launcherItem.bgMenuWindowRect : root.launcherItem.appMenuWindowRect
     readonly property bool holding: launcherMenuOpen || (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
+        || (view === "music" && !!musicPage.item && (musicPage.item.pinned || musicPage.item.holding))
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast ? "toast" : "idle"
     // Small panels showing one thing only, opened from the bar or a shortcut.
@@ -182,7 +184,7 @@ Scope {
         if (next !== "idle") { giveBack.stop(); openedAt = Date.now() }
         if (view === "launcher" && next !== "launcher") { launcherPlaced = true; launcherHold.restart() }
         // Some panels have a place of their own on the bar, however they are opened.
-        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom })[next]
+        const from = ({ controls: prefs.values.quickFrom, usage: prefs.values.usageFrom, tasks: prefs.values.tasksFrom, equalizer: prefs.values.equalizerFrom, music: prefs.values.musicFrom })[next]
         if (from && barred && !away && from !== "mouse") anchorX = from === "left" ? 0 : from === "right" ? roomX : -1
         view = next
         osd = ""
@@ -304,6 +306,7 @@ Scope {
     // --- the console: the notch is its frame, the text comes from a process of
     // its own that draws over it (services/Terminal.qml) ---
     readonly property bool consolePinned: view === "console" && prefs.values.consoleKeepOpen
+    readonly property bool staysOpen: consolePinned || (view === "music" && prefs.values.musicKeepOpen)
     readonly property int consoleStrip: 34
     readonly property int consoleEdge: 16
     property bool consoleDragging: false
@@ -367,13 +370,47 @@ Scope {
         onGone: if (root.view === "console") root.show("idle")
     }
     readonly property var terminalService: terminal
+
+    // --- the music player: sized by its edges like the console. Its width and
+    // the height of its playlist are kept, so folding a part away shrinks it. ---
+    Player {
+        id: musicPlayer
+        equalizer: root.equalizerService
+        looking: root.view === "music"
+        onGone: if (root.view === "music") root.show("idle")
+        onRaised: if (root.view !== "music") { root.anchorX = -1; root.show("music") }
+    }
+    readonly property var playerService: musicPlayer
+    // x: where the bar was pressed. Opens and closes it, at its place on the bar.
+    function toggleMusic(x = -1) {
+        if (!barred) { toggle("music"); return }
+        const from = prefs.values.musicFrom
+        fromBar("music", from === "left" ? 0 : from === "right" ? roomX : from === "mouse" ? x : -1)
+    }
+    property bool musicDragging: false
+    property bool musicBig: false            // the playlist down to the bottom of the screen
+    property real musicDragW: 0
+    property real musicDragL: 0
+    readonly property var musicSaved: { const s = String(prefs.values.musicSize).split("x").map(Number); return { w: s[0] || musicLeast, list: s[1] || 300 } }
+    readonly property int musicW: consoleFit(musicDragging ? musicDragW : musicSaved.w, musicLeast, consoleMaxW)
+    readonly property int musicLeast: 666     // any thinner and its buttons run out of room
+    readonly property int musicMain: 178
+    readonly property int musicEq: 222 + (prefs.values.equalizer && musicPlayer.eq.on ? 16 : 0)
+    readonly property int musicFolded: consoleStrip + musicMain + (prefs.values.musicEqualizer ? 8 + musicEq : 0) + consoleEdge
+    readonly property int musicMostList: consoleMaxH - musicFolded - 8
+    readonly property int musicList: musicBig ? musicMostList : consoleFit(musicDragging ? musicDragL : musicSaved.list, 186, musicMostList)
+    readonly property int musicH: musicFolded + (prefs.values.musicPlaylist ? 8 + musicList : 0)
+    readonly property int musicWall: musicDragging ? dragWall : !barred || anchorX < 0 ? 0
+        : anchorX - musicW / 2 <= 0 ? -1 : anchorX + musicW / 2 >= roomX ? 1 : 0
+    Timer { id: musicDragSaved; interval: 200; onTriggered: root.musicDragging = false }
     // Whether there is an icon for it.
+    readonly property bool musicShown: musicPlayer.running && prefs.values.musicIcon
     readonly property bool consoleShown: terminal.running && prefs.values.consoleEnabled && prefs.values.consoleIcon
     // A page other than `except` whose contents are still on their way out.
     function stillSinking(except) {
         const pages = { toast: toastPage, home: homePage, media: mediaPage, controls: controlsPage, launcher: launcherPage,
             prefspanel: prefsPage, app: appPage, clipboard: clipboardPage, emoji: emojiPage, wallpaper: wallpaperPage,
-            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage, equalizer: equalizerPage }
+            calculator: calculatorPage, timer: timerPage, monitor: monitorPage, calendar: calendarPage, power: powerPage, usage: usagePage, tasks: tasksPage, equalizer: equalizerPage, music: musicPage }
         for (const name in pages) if (name !== except && !pages[name].open && pages[name].settle > 0.01) return true
         return false
     }
@@ -607,7 +644,7 @@ Scope {
         onTriggered: {
             // Hold the panel open while a screenshot is being taken.
             if (root.shooting) { restart(); return }
-            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage" || root.view === "equalizer"
+            const barPanel = root.barred && (root.view === "launcher" || root.view === "tasks" || root.view === "usage" || root.view === "equalizer" || root.view === "music"
                 || (root.view === "controls" && root.pixelControls))
             if (!root.onSource && !barPanel && root.view !== "console" && root.view !== "clipboard" && root.view !== "emoji" && !root.typing && !root.holding) root.show("idle")
         }
@@ -686,6 +723,7 @@ Scope {
         function usage(): void { root.toggle("usage") }
         function tasks(): void { root.toggle("tasks") }
         function equalizer(): void { root.toggle("equalizer") }
+        function music(): void { root.toggleMusic() }
         function terminal(): void { root.toggleConsole() }
     function stopwatch(): void { root.toggle("timer") }
         function app1(): void { root.openPinned(0) }
@@ -779,7 +817,7 @@ Scope {
         // KWin animated each one away over the panels.
         visible: root.shownScreen !== null
         // The home card follows the pointer by itself unless a shortcut opened it.
-        readonly property bool catching: root.view !== "idle" && !root.consolePinned && (!root.hovering || root.keyboard)
+        readonly property bool catching: root.view !== "idle" && !root.staysOpen && (!root.hovering || root.keyboard)
         anchors { top: true; bottom: true; left: true; right: true }
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -878,8 +916,11 @@ Scope {
                 else { appTimer.stop(); if (!islandHover.hovered) leaveTimer.restart() }
             }
             onPageRequested: (page, x) => root.fromBar(page, x)
+            onMusicHeld: x => root.toggleMusic(x)
             consoles: root.consoleShown
             consoleBusy: terminal.busy > 0
+            musics: root.musicShown
+            onMusicRequested: x => root.toggleMusic(x)
             onConsoleRequested: (click, x) => { if (click || prefs.values.consoleMiddleClick) root.toggleConsole(x) }
             onOverClockChanged: {
                 if (overClock) { leaveTimer.stop(); enterTimer.restart() }
@@ -1067,16 +1108,16 @@ Scope {
                 : root.mode === "jobs" ? jobsPage.item
                 : root.mode === "shortcuts" ? shortcutsPage.item : null
             width: side * 2 + ({ idle: Math.max(root.idleWidth, root.idleContentWidth), osd: 320, toast: 400, home: root.homeWidth, media: Math.max(400, root.idleContentWidth), launcher: root.launcherWidth, clipboard: 512, emoji: 440, wallpaper: 520, timer: 400, calculator: 360, usage: 560, tasks: 560, equalizer: 560, controls: root.controlsWidth,
-                console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
-            height: root.mode === "console" ? root.consoleH + root.consoleKick : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
+                console: root.consoleW + root.consoleKick * (root.consoleWall ? 1 : 2), music: root.musicW + root.consoleKick * (root.musicWall ? 1 : 2), calendar: root.calendarWidth, power: 404, prefspanel: 660, monitor: 136 + theme.spacing.lg * 2, wifi: 440, bluetooth: 440, battery: 440, sound: 440, app: 264, jobs: 320, shortcuts: 400 })[root.mode]
+            height: root.mode === "console" ? root.consoleH + root.consoleKick : root.mode === "music" ? root.musicH + (root.prefsService.values.musicPlaylist ? root.consoleKick : 0) : page ? page.implicitHeight + theme.spacing.lg * 2 : root.mode === "osd" ? 44 : root.barred ? theme.notch.flare * 2 : root.idleHeight
             // Every panel, the app menu included, morphs out of the idle pill with
             // the same OutBack overshoot, and collapses back into it the same way.
             Behavior on width {
-                enabled: !root.snap && !root.consoleDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Behavior on height {
-                enabled: !root.snap && !root.consoleDragging && !consoleBounce.running
+                enabled: !root.snap && !root.consoleDragging && !root.musicDragging && !consoleBounce.running
                 NumberAnimation { duration: theme.animation.morph; easing.type: Easing.OutBack; easing.overshoot: 0.9 }
             }
             Keys.onEscapePressed: root.show("idle")
@@ -1159,6 +1200,9 @@ Scope {
                     consoles: root.consoleShown
                     consoleBusy: root.terminalService.busy > 0
                     onConsoleClicked: root.toggleConsole()
+                    musics: root.musicShown
+                    onMusicClicked: root.toggleMusic()
+                    onMusicHeld: root.toggleMusic()
                     enabled: root.mode === "idle"
                     width: parent.width
                     height: root.idleHeight
@@ -1212,7 +1256,7 @@ Scope {
                     open: root.mode === "media"
                     // A panel on its way out vanishes once another opens: never two at once.
                     visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
-                    sourceComponent: MediaView { player: root.player }
+                    sourceComponent: MediaView { player: root.player; onMusicHeld: root.toggleMusic(root.anchorX) }
                 }
                 LazyPage {
                     id: controlsPage
@@ -1230,6 +1274,7 @@ Scope {
                         stats: root.statsService
                         keeper: timekeeper
                         equalizer: root.equalizerService
+                        player: root.playerService
                         notifications: root.notificationService
                         prefs: root.prefsService
                         weather: weatherData
@@ -1464,6 +1509,49 @@ Scope {
                     sourceComponent: PowerView {
                         updates: root.updatesService
                         onDismissed: root.show("idle")
+                    }
+                }
+                LazyPage {
+                    id: musicPage
+                    y: 0
+                    width: root.musicW
+                    height: root.musicH
+                    open: root.mode === "music"
+                    visible: settle > 0 && (open || root.mode === "idle" || root.mode === "osd")
+                    sourceComponent: MusicView {
+                        player: root.playerService
+                        equalizer: root.equalizerService
+                        prefs: root.prefsService
+                        open: root.mode === "music"
+                        strip: root.consoleStrip
+                        edge: root.consoleEdge
+                        wall: root.musicWall
+                        mainHeight: root.musicMain
+                        eqHeight: root.musicEq
+                        onHideAsked: root.show("idle")
+                        onQuitAsked: { root.show("idle"); root.playerService.quit() }
+                        onDragStarted: {
+                            musicDragSaved.stop()
+                            consoleBounce.complete()
+                            root.dragWall = root.musicWall
+                            if (root.dragWall) root.anchorX = root.dragWall < 0 ? 0 : root.roomX
+                            root.dragFromW = root.musicDragW = root.musicW
+                            root.dragFromH = root.musicDragL = root.musicList
+                            root.musicDragging = true
+                            root.musicBig = false
+                        }
+                        onDragged: (dw, dh) => {
+                            const most = root.dragWall || !root.barred || root.anchorX < 0 ? root.consoleMaxW
+                                : Math.min(root.consoleMaxW, 2 * Math.min(root.anchorX, root.roomX - root.anchorX))
+                            root.musicDragW = root.consoleFit(root.dragFromW + dw, root.musicLeast, most)
+                            root.musicDragL = root.consoleFit(root.dragFromH + dh, 186, root.musicMostList)
+                        }
+                        onDragEnded: {
+                            root.prefsService.values.musicSize = root.musicDragW + "x" + root.musicDragL
+                            musicDragSaved.restart()
+                            if (!Motion.reduced) consoleBounce.restart()
+                        }
+                        onBigAsked: root.musicBig = !root.musicBig
                     }
                 }
                 // The console's frame. Its text is drawn by another window on top.

@@ -21,10 +21,15 @@ Item {
     property var keeper: null
     signal timerClicked()
     signal jobsClicked()
+    signal musicHeld()                      // the cover, pressed for a moment: Eidos's own player
     // The console icon while one is running: at either end, or beside the clock.
     property bool consoles: false
     property bool consoleBusy: false
     signal consoleClicked()
+    // And the music player's, the same.
+    property bool musics: false
+    signal musicClicked()
+    readonly property string musicSide: musics && part === "" ? prefs.values.musicIconSide : ""
     readonly property string consoleSide: consoles && part === "" ? prefs.values.consoleIconSide : ""
     readonly property bool timerShown: showTimer || timerBox.width > 0
     readonly property bool timerActive: keeper !== null && keeper.timerStarted && !keeper.timerDone
@@ -45,7 +50,7 @@ Item {
     readonly property bool showClock: part === "" && prefs.values.clock
     readonly property bool showWorkspaces: part === "" && prefs.values.workspaces && workspaces.desktops.length > 1
     // Hovering a control must not expand the island, or it would move away.
-    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || meetingHover.hovered || timerHover.hovered || consoleLeft.hovered || consoleMiddle.hovered || consoleRight.hovered || mediaHover.hovered || workspaceHover.hovered
+    readonly property bool overControls: micHover.hovered || cameraPill.hovered || screenPill.hovered || jobHover.hovered || meetingHover.hovered || timerHover.hovered || consoleLeft.hovered || consoleMiddle.hovered || consoleRight.hovered || musicLeft.hovered || musicMiddle.hovered || musicRight.hovered || mediaHover.hovered || workspaceHover.hovered
     // For the player's hover card: the whole player, or only artwork and title.
     readonly property bool overMedia: mediaHover.hovered
     readonly property bool overTrack: artHover.hovered || titleHover.hovered
@@ -101,6 +106,7 @@ Item {
         spacing: theme.spacing.md
 
         ConsoleButton { id: consoleLeft; visible: root.consoleSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
+        ConsoleButton { code: "album"; id: musicLeft; visible: root.musicSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
 
         // An app is using the microphone: click the name to go to it.
         Rectangle {
@@ -306,6 +312,18 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 width: theme.z(22); height: width
                 HoverHandler { id: artHover }
+                scale: artMouse.pressed && !Motion.reduced ? 0.82 : 1
+                Behavior on scale { NumberAnimation { duration: artMouse.pressed ? artMouse.pressAndHoldInterval : theme.animation.hover; easing.type: Easing.OutQuad } }
+                MouseArea {
+                    id: artMouse
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    pressAndHoldInterval: 400
+                    propagateComposedEvents: true
+                    onPressAndHold: root.musicHeld()
+                    // A short click is for what lies under it, as before.
+                    onClicked: event => event.accepted = false
+                }
                 ClippingRectangle {
                     anchors.fill: parent
                     radius: theme.z(6)
@@ -362,6 +380,7 @@ Item {
         }
 
         ConsoleButton { id: consoleMiddle; visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
+        ConsoleButton { code: "album"; id: musicMiddle; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
 
         Rectangle {
             visible: root.showClock && root.showWorkspaces
@@ -383,5 +402,6 @@ Item {
         }
 
         ConsoleButton { id: consoleRight; visible: root.consoleSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleClicked() }
+        ConsoleButton { code: "album"; id: musicRight; visible: root.musicSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicClicked() }
     }
 }

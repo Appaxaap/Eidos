@@ -60,6 +60,11 @@ Item {
     // Spread out: which of the three places has the icon. Otherwise the pill places it.
     readonly property string consoleSide: consoles && spread ? prefs.values.consoleIconSide : ""
     signal consoleRequested(bool click, real x)
+    // The music player's icon, the same.
+    property bool musics: false
+    readonly property string musicSide: musics && spread ? prefs.values.musicIconSide : ""
+    signal musicRequested(real x)
+    signal musicHeld(real x)
     function open(page, item) { pageRequested(page, item.mapToItem(root, item.width / 2, 0).x) }
     Theme { id: theme; host: root; zoom: root.zoom }
 
@@ -92,7 +97,10 @@ Item {
         onJobsClicked: root.open("jobs", middle)
         consoles: root.consoles
         consoleBusy: root.consoleBusy
+        musics: root.musics
+        onMusicClicked: root.musicRequested(middle.x + middle.width / 2)
         onConsoleClicked: root.consoleRequested(true, middle.x + middle.width / 2)
+        onMusicHeld: root.musicHeld(root.mediaX())
         HoverHandler { id: middleHover }
     }
 
@@ -103,7 +111,7 @@ Item {
         zoom: root.zoom
         visible: root.prefs.monitorOnBar && root.stats.memoryTotal > 0 && !empty
         anchors.verticalCenter: parent.verticalCenter
-        x: root.spread ? leftSide.x + leftSide.width - (dots.visible || root.consoleSide === "left" ? 0 : root.appPad) + root.gap - pad : middle.x - width - theme.spacing.md
+        x: root.spread ? leftSide.x + leftSide.width - (dots.visible || root.consoleSide === "left" || root.musicSide === "left" ? 0 : root.appPad) + root.gap - pad : middle.x - width - theme.spacing.md
         stats: root.stats
         prefs: root.prefs
         // Never into the middle.
@@ -176,6 +184,7 @@ Item {
             workspaces: root.workspaces
         }
         ConsoleButton { visible: root.consoleSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
+        ConsoleButton { code: "album"; visible: root.musicSide === "left"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
     }
 
     Row {
@@ -189,6 +198,7 @@ Item {
             zoom: root.zoom
             id: music
             part: "media"
+            onMusicHeld: root.musicHeld(root.mediaX())
             visible: showMedia
             width: implicitWidth
             height: parent.height
@@ -230,6 +240,7 @@ Item {
         }
         // Part of the row, so the middle centres itself again when it comes and goes.
         ConsoleButton { visible: root.consoleSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
+        ConsoleButton { code: "album"; visible: root.musicSide === "middle"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
         // An app is using the microphone, in the middle where it is seen.
         IdleView {
             id: micPart
@@ -254,6 +265,7 @@ Item {
         spacing: root.gap
 
         ConsoleButton { visible: root.consoleSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; busy: root.consoleBusy; onClicked: root.consoleRequested(true, mapToItem(root, width / 2, 0).x) }
+        ConsoleButton { code: "album"; visible: root.musicSide === "right"; zoom: root.zoom; anchors.verticalCenter: parent.verticalCenter; onClicked: root.musicRequested(mapToItem(root, width / 2, 0).x) }
 
         // Waiting notifications.
         BarBell { visible: root.pending > 0 && root.prefs.values.notifications && root.prefs.values.barNotifications; anchors.verticalCenter: parent.verticalCenter; zoom: root.zoom; count: root.pending; quiet: root.prefs.values.focus }

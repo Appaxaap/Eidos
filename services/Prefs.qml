@@ -13,7 +13,7 @@ Scope {
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
     readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
-        "equalizer", "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
+        "equalizer", "music", "screenshot", "clipboard", "calculator", "timer", "lock", "emoji", "wallpaper"]
     // Your own Pixel tiles: [{ id, title, sub, icon (a picture's path or ""), kind ("file", "folder" or "web"), target }].
     readonly property var customTiles: {
         let list = []
@@ -549,6 +549,18 @@ Scope {
             property string equalizerIn: "panel"     // its own "panel" or in "quick" settings
             property string equalizerFrom: "mouse"   // bar: the same as the others
             property bool quickTilesEqualizer: false // its tile was added to a saved set
+            // --- the music player ---
+            property bool musicEqualizer: true       // its equalizer is unfolded
+            property bool musicPlaylist: true        // and its playlist
+            property bool musicKeepOpen: false       // pinned: stays when another window is clicked
+            property bool musicIcon: true            // an icon while it is running, like the console's
+            property string musicIconSide: "middle"  // left, middle (beside the clock) or right
+            property string musicFrom: "middle"      // bar: the same as the others
+            property bool musicSpectrum: true        // bars that dance to the music
+            property bool musicGlow: true            // the cover's colours behind what is playing
+            property string musicColumns: ""         // the playlist's, by modules/notch/MusicColumns.qml; "" the usual ones
+            property string musicSize: "666x300"     // its width and the playlist's height, in pixels
+            property bool quickTilesMusic: false     // its tile was added to a saved set
             property string usageFrom: "mouse"       // bar: the PC usage panel, the same
             property string tasksFrom: "mouse"       // bar: the Running apps panel, the same
             property string tasksSort: "memory"      // "name", "cpu" or "memory"

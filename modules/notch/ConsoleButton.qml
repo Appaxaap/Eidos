@@ -2,7 +2,7 @@ import QtQuick
 import "../../ui/components"
 
 // The console's icon: there while a console is running, with a green dot while
-// something runs in it. Plain, like the icons around it.
+// something runs in it. The music player's too, without the dot. Plain, like the icons around it.
 BarIcon {
     id: root
     property bool busy: false

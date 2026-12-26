@@ -12,9 +12,15 @@ Item {
     readonly property Activity activity: Activity {}
     readonly property Meetings meetings: Meetings {}
     readonly property var streams: Pipewire.nodes.values.filter(n => n.isStream)
+    // Listening to another app's sound (the music player's bars do), not to a microphone.
+    function hearsApp(node) {
+        const target = String(node.properties["target.object"] ?? "")
+        return target !== "" && streams.some(n => n !== node && (String(n.properties["object.serial"] ?? "") === target || n.name === target)
+            && n.properties["media.class"] === "Stream/Output/Audio")
+    }
     // Skips volume meters, desktop-audio capture and Bluetooth's own stream.
     readonly property var capture: streams.find(n => n.properties["media.class"] === "Stream/Input/Audio"
-        && n.properties["stream.monitor"] !== "true" && n.properties["stream.capture.sink"] !== "true") || null
+        && n.properties["stream.monitor"] !== "true" && n.properties["stream.capture.sink"] !== "true" && !hearsApp(n)) || null
     readonly property bool active: capture !== null
     // Hidden until the app starts something new. A browser may keep one recording
     // across several calls, so a new call is noticed by its new sound.

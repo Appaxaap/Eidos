@@ -26,6 +26,7 @@ SHORTCUTS = [  # function, name, shortcuts, Qt key codes
     ("shortcuts", "Eidos shortcut help", "Meta+/", [META | 0x2F]),
     ("terminal", "Eidos console", "Meta+Return", [META | 0x01000004]),
     ("tasks", "Eidos running apps", "Ctrl+Shift+Escape", [0x04000000 | SHIFT | 0x01000000]),
+    ("music", "Eidos music player", "Meta+Shift+M", [META | SHIFT | 0x4D]),
     ("screenshot", "Eidos screenshot", "Print\tMeta+Shift+S", [PRINT, META | SHIFT | 0x53]),
     ("shotScreen", "Eidos screenshot: whole screen", "Meta+Shift+P", [META | SHIFT | 0x50]),
     ("shotArea", "Eidos screenshot: drag an area", "Meta+Shift+C", [META | SHIFT | 0x43]),

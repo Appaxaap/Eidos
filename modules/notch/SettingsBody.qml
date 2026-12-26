@@ -39,6 +39,7 @@ Item {
         case "Screenshots": return v.screenshotTool === "kde" ? "Spectacle" : "Eidos"
         case "Screen recording": return (v.recordSize === "screen" ? "Full size" : v.recordSize === "2160" ? "4K" : v.recordSize + "p") + ", " + v.recordFps + " fps"
         case "Equalizer": return v.equalizer ? "On" : "Off"
+        case "Music player": return v.musicEqualizer && v.musicPlaylist ? "Everything shown" : v.musicPlaylist ? "With playlist" : v.musicEqualizer ? "With equalizer" : "Small"
         case "Sounds": return v.notificationSound ? "On" : "Muted"
         case "Mouse and windows": return v.autohide ? "Hides when idle" : "Always visible"
         case "Calendar": return v.calendarLink ? "Linked" : "No link yet"
@@ -171,7 +172,7 @@ Item {
             { key: "wallpaperAccent", icon: "brightness_6", label: "Match colours to your wallpaper", hint: "Off uses the colour set in KDE" },
             { key: "pinsAtSide", icon: "keep", label: "Favourite apps beside the app menu", hint: "Off puts them above the list of apps" } ] },
         { title: "Show or hide", icon: "visibility", about: "Pick what you want to see at the top.", options: [
-            { key: "media", icon: "music_note", label: "Music and video player", hint: "Shows what is playing" },
+            { key: "media", icon: "music_note", label: "Music and video player", hint: "Shows what is playing. Hold its cover to open the Eidos music player" },
             { key: "mediaTitle", icon: "notes", label: "Name of the song or video", needs: ["media"] },
             { key: "mediaButtons", icon: "play_arrow", label: "Previous, play and next buttons", needs: ["media"] },
             { key: "clock", icon: "schedule", label: "Clock" },
@@ -261,6 +262,15 @@ Item {
             { key: "equalizerSparks", icon: "bolt", label: "Electricity", hint: "When you choose a preset. Reduce motion turns it off too" },
             { key: "equalizerIn", icon: "dashboard", label: "Opens in", choices: [["panel", "Own panel"], ["quick", "Quick settings"]], pixel: true },
             { key: "equalizerFrom", unlessIn: "equalizerIn", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] } ] },
+        { title: "Music player", icon: "album", about: "Plays the music on your computer, and web radio. To open it, press and hold the cover or music icon at the top of the screen, or use its Pixel tile or shortcut. Clicking elsewhere hides it and the music goes on; its × ends it. Drag its edges to size it. Its equalizer changes only what it plays. The controls for Spotify, browsers and other players stay as they are. Needs mpv, and ffmpeg for song names and covers.", options: [
+            { key: "musicEqualizer", icon: "equalizer", label: "Show its equalizer", hint: "The same as the button on the player" },
+            { key: "musicPlaylist", icon: "queue_music", label: "Show the playlist", hint: "The same as the button on the player" },
+            { key: "musicSpectrum", icon: "monitoring", label: "Spectrum analyzer", hint: "Squares that rise and fall with the music. Needs cava. Reduce motion turns it off too" },
+            { key: "musicGlow", icon: "palette", label: "Colour from the cover", hint: "Its colours glow behind the song that plays" },
+            { key: "musicKeepOpen", icon: "keep", label: "Keep open when I click elsewhere", hint: "The same as the pin on the player. Handy for dropping files on it" },
+            { key: "musicIcon", icon: "visibility", label: "Show an icon", hint: "Only while the player is running" },
+            { key: "musicIconSide", icon: "swap_horiz", label: "Icon position", hint: "Middle is beside the clock", choices: [["left", "Left"], ["middle", "Middle"], ["right", "Right"]], needs: ["musicIcon"] },
+            { key: "musicFrom", icon: "window", label: "Opens from", hint: "Mouse opens it where you click the bar", style: "bar", choices: [["mouse", "Mouse"], ["left", "Left"], ["middle", "Middle"], ["right", "Right"]] } ] },
         { title: "Sounds", icon: "notifications", soundKey: "sound", about: "The sound a new notification makes.", options: [
             { key: "notificationSound", icon: "volume_up", label: "Play a sound for notifications", hint: "Click a sound below to choose it" } ] },
         { title: "Mouse and windows", icon: "mouse", about: "How Eidos behaves with your mouse and windows.", options: [
@@ -304,6 +314,7 @@ Item {
         ["stopwatch", "Timer and stopwatch", "Meta+Shift+T"],
         ["terminal", "Console", "Meta+Return"],
         ["tasks", "Running apps", "Ctrl+Shift+Escape"],
+        ["music", "Music player", "Meta+Shift+M"],
         ["screenshot", "Take a screenshot", "Print,Meta+Shift+S"],
         ["shotScreen", "Whole screen, copied and saved", "Meta+Shift+P"],
         ["shotArea", "Drag an area", "Meta+Shift+C"],
@@ -1413,6 +1424,7 @@ Item {
                     }
                 }
 
+                ColumnsCard { visible: window.current.title === "Music player" && !window.searching; prefs: window.prefs }
                 // Shortcuts the user made: a name, a command, and the keys that run it.
                 Rectangle {
                     id: customCard
