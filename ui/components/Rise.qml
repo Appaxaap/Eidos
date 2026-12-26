@@ -8,7 +8,7 @@ Item {
     required property Item target
     property int order: 0
     property int distance: 16
-    Theme { id: theme }
+    Theme { id: theme; host: rise }
     visible: false
     width: 0; height: 0
 

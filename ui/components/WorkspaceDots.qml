@@ -7,17 +7,18 @@ import ".."
 Row {
     id: root
     required property var workspaces
-    spacing: 6
-    Theme { id: theme }
+    property real zoom: 1
+    spacing: theme.z(6)
+    Theme { id: theme; host: root; zoom: root.zoom }
     Repeater {
         model: root.workspaces.desktops
         Rectangle {
             id: dot
             required property var modelData
             readonly property bool current: modelData.id === root.workspaces.current
-            width: current ? 20 : 8
-            height: 8
-            radius: 4
+            width: theme.z(current ? 20 : 8)
+            height: theme.z(8)
+            radius: height / 2
             color: current ? theme.colors.accent : mouse.containsMouse ? theme.colors.primaryText : theme.colors.secondaryText
             Behavior on width { NumberAnimation { duration: theme.animation.normal; easing.type: Easing.OutCubic } }
             MouseArea {

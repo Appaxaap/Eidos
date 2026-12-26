@@ -17,7 +17,8 @@ Rectangle {
     readonly property var items: SystemTray.items.values.filter(i => i.status !== Status.Passive)
     property var opener: null   // the deepest level, the one on screen
     signal used()
-    Theme { id: theme }
+    signal doubleClicked()      // on the empty part, not on an icon or a menu
+    Theme { id: theme; host: root }
     visible: items.length > 0
     implicitHeight: column.implicitHeight + theme.spacing.xs * 2
     radius: theme.radius.lg
@@ -45,6 +46,7 @@ Rectangle {
         onObjectRemoved: root.opener = levels.count ? levels.objectAt(levels.count - 1) : null
     }
 
+    MouseArea { anchors.fill: parent; enabled: !root.menuOpen; onDoubleClicked: root.doubleClicked() }
     Column {
         id: column
         x: theme.spacing.xs
@@ -69,7 +71,8 @@ Rectangle {
                 id: icons
                 // Centred, moving right to make room for the name while a menu is open.
                 x: root.menuOpen ? parent.width - width : (parent.width - width) / 2
-                width: Math.min(root.items.length * 36 - spacing, parent.width - 140)
+                // Room for the app's name only while its menu is open.
+                width: Math.min(root.items.length * 36 - spacing, parent.width - (root.menuOpen ? 140 : 16))
                 spacing: 4
                 Repeater {
                     model: root.items
