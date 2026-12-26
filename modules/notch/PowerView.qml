@@ -22,7 +22,7 @@ FocusScope {
     }
     signal dismissed()
     implicitHeight: 176
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     // Log out, restart and shut down go through Plasma's confirmation prompt.
     readonly property var actions: [
