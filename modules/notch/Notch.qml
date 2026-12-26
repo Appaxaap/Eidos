@@ -72,6 +72,7 @@ Scope {
     readonly property bool holding: launcherMenuOpen || (solos.includes(view) && !!soloPage.item && !!soloPage.item.holding)
         || (view === "controls" && !!controlsPage.item && controlsPage.item.holding)
         || (view === "music" && !!musicPage.item && (musicPage.item as MusicView).gripping)
+        || (view === "console" && consoleMenu.busy)
     readonly property string mode: view !== "idle" ? view
         : osd !== "" ? "osd" : notifications.toast && !aside ? "toast" : "idle"
     // The notification came while a panel was open: it has a card of its own
@@ -353,8 +354,8 @@ Scope {
     readonly property real consoleMaxW: (shownScreen ? shownScreen.width : 1920) - 80
     readonly property real consoleMaxH: (shownScreen ? shownScreen.height : 1080) - idleHeight - 60
     function consoleFit(size, least, most) { return Math.round(Math.max(Math.min(least, most), Math.min(most, size))) }
-    readonly property int consoleW: consoleBig ? consoleMaxW : consoleFit(consoleDragging ? dragW : (consoleMaxW + 80) * prefs.values.consoleWidth / 100, 480, consoleMaxW)
-    readonly property int consoleH: consoleBig ? consoleMaxH : consoleFit(consoleDragging ? dragH : (consoleMaxH + idleHeight + 60) * prefs.values.consoleHeight / 100, 220, consoleMaxH)
+    readonly property int consoleW: consoleBig ? consoleMaxW : consoleFit(consoleDragging ? dragW : prefs.values.consoleWidth > 0 ? (consoleMaxW + 80) * prefs.values.consoleWidth / 100 : prefs.consoleWide, 480, consoleMaxW)
+    readonly property int consoleH: consoleBig ? consoleMaxH : consoleFit(consoleDragging ? dragH : prefs.values.consoleHeight > 0 ? (consoleMaxH + idleHeight + 60) * prefs.values.consoleHeight / 100 : prefs.consoleTall, 220, consoleMaxH)
     // On the bar it can hang from either end or the pointer (Settings > Console).
     // Against a screen edge, that side stays put and only the other one moves.
     readonly property real roomX: shownScreen ? shownScreen.width : 1920
@@ -389,10 +390,17 @@ Scope {
         light: theme.colors.light
         background: theme.colors.notch
         showing: root.view === "console"
-        onBlurred: if (root.view === "console" && !root.consolePinned && !root.shooting) root.show("idle")
+        onBlurred: if (root.view === "console" && !consoleMenu.open && !root.consolePinned && !root.shooting) root.show("idle")
         onGone: if (root.view === "console") root.show("idle")
     }
     readonly property var terminalService: terminal
+    ConsoleMenu {
+        id: consoleMenu
+        screen: root.shownScreen
+        terminal: root.terminalService
+        prefs: root.prefsService
+        onSettingsAsked: { root.prefsService.wantedPage = "Console"; root.show("settings") }
+    }
 
     // --- the music player: sized by its edges like the console. Its width and
     // the height of its playlist are kept, so folding a part away shrinks it. ---
@@ -946,7 +954,7 @@ Scope {
     readonly property int topInset: away ? slimBars.barHeight : 0
     readonly property bool away: shownScreen !== screen
     property string monitorName: ""
-    onViewChanged: { if (view !== "home") homeByHover = false; if (view === "idle") returnTimer.restart(); else returnTimer.stop(); followConsole() }
+    onViewChanged: { if (view !== "console") consoleMenu.shut(); if (view !== "home") homeByHover = false; if (view === "idle") returnTimer.restart(); else returnTimer.stop(); followConsole() }
     Timer {
         id: returnTimer
         interval: theme.animation.morph + 200
@@ -1907,6 +1915,7 @@ Scope {
                         edge: root.consoleEdge
                         wall: root.consoleWall
                         onHideAsked: root.show("idle")
+                        onMenuAsked: (id, x, y) => consoleMenu.show((outside.width - window.width) / 2 + x, root.topInset + y, id, false, false)
                         onDragStarted: {
                             dragSaved.stop()
                             consoleBounce.complete()

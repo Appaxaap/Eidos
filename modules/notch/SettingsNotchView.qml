@@ -32,7 +32,7 @@ FocusScope {
     implicitHeight: homeShown ? homeHeight : pageHeight
     Theme { id: theme; host: root }
 
-    function reset() { category = -1; field.text = ""; field.forceActiveFocus(); prefs.checkLockScreen() }
+    function reset() { category = -1; field.text = ""; field.forceActiveFocus(); prefs.checkLockScreen(); const i = body.takeWanted(); if (i >= 0) open(i) }
     // Where it was, and back there: see stepAside in Notch.
     function spot() { return { category: category, y: body.scrolled } }
     function goTo(place) { if (place.category >= 0) { open(place.category); body.scrollTo(place.y) } }

@@ -12,6 +12,11 @@ Scope {
     Binding { target: Motion; property: "reduced"; value: root.values.reduceMotion }
     // Edit mode is on: things on the bar, notch or island can be dragged around.
     property bool editing: false
+    // The settings page to open on, by its title; whichever settings open take it.
+    property string wantedPage: ""
+    // The console's size until it is given another: room for its whole welcome screen.
+    readonly property int consoleWide: 1282
+    readonly property int consoleTall: 1087
     readonly property string style: root.values.style || (root.values.notch ? "notch" : "island")
     // Pixel style's starting tiles (quickTiles "" means these).
     readonly property var quickTilesStarting: ["wifi", "bluetooth", "focus", "night", "sound", "mic", "caffeine", "usage", "tasks", "power",
@@ -632,13 +637,14 @@ Scope {
             property string consoleFrom: "middle"   // bar: opens at the "mouse", "left", "middle" or "right"
             property string consoleIconSide: "middle"   // left, middle (beside the clock) or right
             property bool consoleNotify: true        // a command over 30 seconds finished while hidden
-            property real consoleWidth: 62           // percent of the screen
-            property real consoleHeight: 55
+            property real consoleWidth: 0            // percent of the screen; 0: consoleWide pixels
+            property real consoleHeight: 0           // the same with consoleTall
             property string consoleFont: ""          // "" picks a fixed-width font that is installed
-            property int consoleTextSize: 16         // pixels
+            property int consoleTextSize: 14         // pixels
             property bool consoleBlink: false
             property bool consoleCopySelect: false
             property bool consolePasteMiddle: true
+            property bool consoleWelcome: true       // Eidos, the distribution's logo and this computer in every new tab
             property bool consoleWarnPaste: true
             property bool polkitBox: false   // Eidos's own password box instead of KDE's
             property bool clipboardMemory: true    // clipboard history in memory only, never on disk

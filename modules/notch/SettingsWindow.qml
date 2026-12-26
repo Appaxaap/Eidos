@@ -35,5 +35,6 @@ FloatingWindow {
         weather: shell.weather
         meetings: shell.meetings
         onDismissed: shell.dismissed()
+        Component.onCompleted: { const i = takeWanted(); if (i >= 0) page = i }
     }
 }

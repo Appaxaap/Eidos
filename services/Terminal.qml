@@ -23,6 +23,7 @@ Scope {
     property var opening: null             // to be shown once the terminal is up
     signal blurred()
     signal gone()
+    signal menuAsked(real x, real y, bool selected)   // a right click on the text, where on the screen
 
     function send(message) { if (socket.connected) { socket.write(JSON.stringify(message) + "\n"); socket.flush() } }
     function open(place) {
@@ -36,6 +37,14 @@ Scope {
         if (tab && tab.busy && armed !== id) { arm(id); return }
         armed = 0
         send({ type: "closeTab", id: id })
+    }
+    // The ones that are busy stay, and ask first like any other.
+    function closeOthers(id) {
+        const others = tabs.filter(t => t.id !== id)
+        for (const t of others) if (!t.busy) send({ type: "closeTab", id: t.id })
+        send({ type: "pick", id: id })
+        const busy = others.find(t => t.busy)
+        if (busy) arm(busy.id)
     }
     function quit() {
         if (busy > 0 && armed !== -1) { arm(-1); return }
@@ -102,6 +111,7 @@ Scope {
                 const m = JSON.parse(line)
                 if (m.over !== undefined) { root.tellsOver = true; root.over = m.over }
                 if (m.type === "blur") root.blurred()
+                else if (m.type === "menu") root.menuAsked(m.x, m.y, m.selected)
                 else if (m.type === "tabs") { root.watch(m.tabs); root.tabs = m.tabs; root.current = m.current }
             }
         }
@@ -135,7 +145,7 @@ Scope {
     }
 
     readonly property var style: ({ type: "prefs", font: prefs.values.consoleFont, size: prefs.values.consoleTextSize, blink: prefs.values.consoleBlink,
-        copySelect: prefs.values.consoleCopySelect, pasteMiddle: prefs.values.consolePasteMiddle, warnPaste: prefs.values.consoleWarnPaste })
+        copySelect: prefs.values.consoleCopySelect, pasteMiddle: prefs.values.consolePasteMiddle, warnPaste: prefs.values.consoleWarnPaste, welcome: prefs.values.consoleWelcome })
     onStyleChanged: sendPrefs()
     function sendPrefs() { send(style) }
 }

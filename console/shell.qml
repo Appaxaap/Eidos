@@ -20,6 +20,8 @@ ShellRoot {
     property int nextId: 1
     property var prefs: ({})
     property string pendingPaste: ""
+    property bool fitted: false             // it has its size: shells start in the right one
+    property bool menuOpen: false           // Eidos draws the right-click menu (ConsoleMenu.qml)
     readonly property string fontFamily: {
         if (prefs.font) return prefs.font
         const have = Qt.fontFamilies()
@@ -44,7 +46,7 @@ ShellRoot {
         const list = []
         for (let i = 0; i < pages.count; i++) {
             const t = pageAt(i)
-            if (t) list.push({ id: t.tid, title: t.session.title || "Shell", busy: t.session.hasActiveProcess })
+            if (t) list.push({ id: t.tid, title: t.session.title || "Shell", busy: t.session.hasActiveProcess, dir: t.session.currentDir || "" })
         }
         say({ type: "tabs", tabs: list, current: current, over: over })
     }
@@ -53,7 +55,7 @@ ShellRoot {
     onOverChanged: say({ type: "over", over: over })
 
     ListModel { id: tabs }
-    function addTab() { tabs.append({ tid: nextId }); current = nextId++; Qt.callLater(focusTab) }
+    function addTab(dir = "") { tabs.append({ tid: nextId, dir: dir }); current = nextId++; Qt.callLater(focusTab) }
     function focusTab() {
         pendingPaste = ""
         if (term) { term.forceActiveFocus(); repaint.left = 4; repaint.restart() }
@@ -76,7 +78,7 @@ ShellRoot {
         switch (m.type) {
         case "open":
             window.screen = Quickshell.screens.find(s => s.name === m.screen) ?? Quickshell.screens[0]
-            place(m); fit()
+            place(m); fit(); fitted = true
             hideLater.stop()
             window.visible = true; shown = true; grab = true
             release.restart()
@@ -92,7 +94,12 @@ ShellRoot {
         case "fit": place(m); fit(); refit.restart(); break   // and once more, should the last step have come late
         case "jump": frame.opacity = 0; place(m); fit(); fadeTo(1, 260); break
         case "prefs": prefs = m; break
-        case "newTab": addTab(); break
+        case "newTab": addTab(m.dir ?? ""); break
+        case "menu": menuOpen = m.open; if (!m.open && shown) { grab = true; release.restart(); focusTab() } break
+        case "copy": term.copyClipboard(); break
+        case "paste": paste(); break
+        // The key for it, so that the shell draws its prompt again.
+        case "clear": tab.session.sendText("\x0c"); break
         case "pick": current = m.id; Qt.callLater(focusTab); break
         case "closeTab": closeTab(m.id); break
         case "quit": Qt.quit(); break
@@ -118,7 +125,7 @@ ShellRoot {
     // Another window took the keyboard: the notch closes, unless pinned.
     readonly property bool active: window.contentItem.Window.active
     onActiveChanged: if (!active && shown) blurred.restart(); else blurred.stop()
-    Timer { id: blurred; interval: 120; onTriggered: if (!root.active && root.shown) root.say({ type: "blur" }) }
+    Timer { id: blurred; interval: 120; onTriggered: if (!root.active && root.shown && !root.menuOpen) root.say({ type: "blur" }) }
 
     // A program that takes pasted text as text is safe; a plain prompt would
     // run every line at once.
@@ -178,6 +185,8 @@ ShellRoot {
                     delegate: Item {
                         id: page
                         required property int tid
+                        required property string dir
+                        property bool selected: false
                         property alias term: term
                         property alias session: session
                         anchors.fill: parent
@@ -188,16 +197,29 @@ ShellRoot {
                             id: term
                             anchors.fill: parent
                             font.family: root.fontFamily
-                            font.pixelSize: root.prefs.size || 16
+                            font.pixelSize: root.prefs.size || 14
+                            // No joined signs: they bend drawings made of letters, like the logos.
+                            font.features: ({ "calt": 0, "liga": 0 })
                             colorScheme: "Eidos"
                             blinkingCursor: !!root.prefs.blink
                             session: QMLTermSession {
                                 id: session
-                                initialWorkingDirectory: Quickshell.env("HOME")
+                                initialWorkingDirectory: page.dir || Quickshell.env("HOME")
                                 onFinished: root.closeTab(page.tid)
                                 onTitleChanged: root.tellTabs()
                             }
-                            Component.onCompleted: { session.setShellProgram(Quickshell.env("SHELL") || "/bin/sh"); session.startShellProgram() }
+                            // Through a script that shows the welcome screen first, then becomes the shell.
+                            readonly property bool ready: root.fitted && width > 0
+                            property bool started: false
+                            onReadyChanged: begin()
+                            Component.onCompleted: begin()
+                            function begin() {
+                                if (!ready || started) return
+                                started = true
+                                session.setShellProgram(Quickshell.shellDir + "/../scripts/console-shell.sh")
+                                session.setArgs([root.prefs.welcome === false ? "plain" : "welcome"])
+                                session.startShellProgram()
+                            }
                             Keys.priority: Keys.BeforeItem
                             Keys.onPressed: event => {
                                 if (root.pendingPaste !== "") {
@@ -220,19 +242,29 @@ ShellRoot {
                             acceptedButtons: Qt.AllButtons
                             cursorShape: term.terminalUsesMouse ? Qt.ArrowCursor : Qt.IBeamCursor
                             property bool selecting: false
+                            property bool asked: false      // this press was for the menu
                             onPressed: mouse => {
                                 term.forceActiveFocus()
                                 selecting = false
+                                // A program that uses the mouse gets its right clicks; with Shift the menu comes there too.
+                                asked = mouse.button === Qt.RightButton && (!term.terminalUsesMouse || !!(mouse.modifiers & Qt.ShiftModifier))
+                                if (asked) {
+                                    const at = mapToItem(null, mouse.x, mouse.y)
+                                    root.say({ type: "menu", x: at.x, y: at.y, selected: page.selected })
+                                    return
+                                }
+                                if (mouse.button === Qt.LeftButton) page.selected = false
                                 if (mouse.button === Qt.MiddleButton && !term.terminalUsesMouse) { if (root.prefs.pasteMiddle) term.pasteSelection() }
                                 else term.simulateMousePress(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers)
                             }
                             onReleased: mouse => {
+                                if (asked) return
                                 if (mouse.button === Qt.MiddleButton && !term.terminalUsesMouse) return
                                 term.simulateMouseRelease(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers)
                                 if (selecting && root.prefs.copySelect && !term.terminalUsesMouse) term.copyClipboard()
                             }
-                            onPositionChanged: mouse => { selecting = true; term.simulateMouseMove(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers) }
-                            onDoubleClicked: mouse => { selecting = true; term.simulateMouseDoubleClick(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers) }
+                            onPositionChanged: mouse => { if (asked) return; if (mouse.buttons & Qt.LeftButton) page.selected = true; selecting = true; term.simulateMouseMove(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers) }
+                            onDoubleClicked: mouse => { page.selected = true; selecting = true; term.simulateMouseDoubleClick(mouse.x, mouse.y, mouse.button, mouse.buttons, mouse.modifiers) }
                             onWheel: wheel => term.simulateWheel(wheel.x, wheel.y, wheel.buttons, wheel.modifiers, wheel.angleDelta)
                         }
                     }

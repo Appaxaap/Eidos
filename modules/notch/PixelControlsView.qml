@@ -84,7 +84,7 @@ Item {
     property bool appsShown: false
     onAppsShownChanged: if (!appsShown) tray.close()
     onEditingChanged: if (editing) appsShown = false
-    onDetailChanged: if (detail) { loaded = detail; tray.close(); editing = false }
+    onDetailChanged: if (detail) { loaded = detail; tray.close(); editing = false; if (detail === "settings" && prefs.wantedPage !== "") settingsView?.goBack() }
     property bool editing: false
     property bool dragging: false
     // The open details page: Wi-Fi, Bluetooth and the others each have their own type.
@@ -1148,7 +1148,9 @@ Item {
             function goBack() {
                 const back = root.returning
                 root.returning = null
-                if (back && back.section >= 0) { open(back.section); body.scrollTo(back.y) }
+                const wanted = body.takeWanted()
+                if (wanted >= 0) open(wanted)
+                else if (back && back.section >= 0) { open(back.section); body.scrollTo(back.y) }
             }
             PageHeader {
                 id: spHead

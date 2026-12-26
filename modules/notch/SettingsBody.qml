@@ -241,6 +241,7 @@ Item {
             { key: "consoleCopySelect", icon: "copy", label: "Copy when I select text", hint: "Off uses Ctrl + Shift + C", needs: ["consoleEnabled"] },
             { key: "consolePasteMiddle", icon: "content_paste", label: "Middle click pastes", hint: "Inside the console, the text selected last", needs: ["consoleEnabled"] },
             { key: "consoleWarnPaste", icon: "feedback", label: "Ask before pasting several lines", hint: "With Ctrl + Shift + V, when they would run straight away", needs: ["consoleEnabled"] },
+            { key: "consoleWelcome", icon: "info", label: "Welcome screen", hint: "Eidos, your distribution's logo and this computer, in every new tab. Off shows your shell's own greeting", needs: ["consoleEnabled"] },
             { key: "consoleBlink", icon: "text_fields", label: "Blinking cursor", needs: ["consoleEnabled"] } ] },
         { title: "Dock", icon: "dash", about: "The rewritten dock: modes, launch zones, background, size and what sits on it.", options: [] },
         { title: "Alt + Tab", icon: "keyboard", about: "What you see while switching windows with Alt + Tab.", options: [] },
@@ -471,6 +472,8 @@ Item {
     }
     Component.onCompleted: window.loadCustom()
     readonly property var current: pages[page]
+    // The page that was asked for (Prefs.wantedPage), once; -1 when none was.
+    function takeWanted() { const i = prefs.wantedPage === "" ? -1 : pages.findIndex(p => p.title === prefs.wantedPage); prefs.wantedPage = ""; return i }
     property string query: ""
     readonly property bool searching: query.trim() !== ""
     // Every switch whose name or hint contains the search words, from all pages.
@@ -1925,14 +1928,14 @@ Item {
                             width: parent.width
                             label: "Width"; suffix: "% of the screen"
                             from: 25; to: 97; step: 1
-                            value: window.prefs.values.consoleWidth
+                            value: window.prefs.values.consoleWidth || Math.min(97, Math.round(window.prefs.consoleWide / Math.max(1, Screen.width) * 100))
                             onMoved: amount => window.prefs.values.consoleWidth = amount
                         }
                         LauncherSlider {
                             width: parent.width
                             label: "Height"; suffix: "% of the screen"
                             from: 20; to: 92; step: 1
-                            value: window.prefs.values.consoleHeight
+                            value: window.prefs.values.consoleHeight || Math.min(92, Math.round(window.prefs.consoleTall / Math.max(1, Screen.height) * 100))
                             onMoved: amount => window.prefs.values.consoleHeight = amount
                         }
                         LauncherSlider {

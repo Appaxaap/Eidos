@@ -34,6 +34,7 @@ want cava cava "the spectrum analyzer in the music player"
 want ffprobe ffmpeg "song names and covers in the music player"
 want gpu-screen-recorder gpu-screen-recorder "recording the screen"
 [ -e /usr/lib/qt6/qml/QMLTermWidget/qmldir ] || optional+=("qmltermwidget|the console that opens out of the notch")
+want fastfetch fastfetch "your distribution's logo on the console's welcome screen"
 want xdg-open xdg-utils "opening folders in your file manager"
 want nmcli networkmanager "the airplane mode tile in Pixel quick settings"
 want kmenuedit kmenuedit "Edit Application in the app menu"
