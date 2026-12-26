@@ -374,6 +374,9 @@ Scope {
         // layer mid-morph recreates the surface, which invalidates the
         // plate.* bindings the launcher panel animates against.
         || root.launcherOpen || root.launcherClosing
+        // Folders and menus too: under the catcher their clicks, and those
+        // on the dock, would only close them.
+        || root.folderOpen || root.menuOpen
 
     // ---- actions -------------------------------------------------------
     // Hybrid: the one dock rests full size on Bottom. When a window covers
@@ -502,17 +505,31 @@ Scope {
         if (item.kind === "peek") { MenuBus.dismissAll(); root.togglePeek(); return }
         if (item.kind === "folder") { root.openFolder(item); return }
         if (item.kind === "cfolder") { root.openCfolder(item); return }
+        // An app instead of what is open: the app menu or folder goes away.
+        // The app that was in front before it is then shown, not minimised.
+        const over = root.launcherOpen || root.folderOpen
+        root.closePopups()
         const wins = dockModel.windowsFor(item.appId) || []
         if (wins.length === 0) { Launch.app(item.entry); return }
-        if (item.active) {
+        if (item.active && !over) {
             dockModel.minimizeWindows(wins.map(w => w.id))
             return
         }
         dockModel.activateWindow(wins[0].id)
     }
 
+    function closePopups() {
+        root.closeMenu()
+        if (root.folderOpen) root.closeFolder()
+        if (root.launcherOpen) root.closeLauncher()
+    }
+
     function newWindow(item) {
-        Launch.app(item.entry)
+        // A middle click means nothing on the app menu, folders and the like.
+        if (item.kind !== "app" && item.kind !== "window") return
+        MenuBus.dockPressed()
+        root.closePopups()
+        if (item.entry) Launch.app(item.entry)
     }
 
     // Peek at Desktop: minimize every window so the desktop shows, then put
