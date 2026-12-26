@@ -40,6 +40,13 @@ Scope {
         if (testing) return
         Quickshell.execDetached([Quickshell.shellPath("scripts/overview.sh"), root.values.overview, style, root.kwinBackground])
     }
+    // The minimize animation is a KWin effect too; minimize.sh installs ours
+    // aimed at the chosen edge, or gives KDE's own back when both are off.
+    function applyMinimize() {
+        if (testing) return
+        Quickshell.execDetached([Quickshell.shellPath("scripts/minimize.sh"),
+            root.values.minimizeBottom ? "bottom" : root.values.minimizeTop ? "top" : "off"])
+    }
     // KDE draws the lock screen from its own copy of ours; a script changes it.
     function applyLockScreen() {
         if (testing) return
@@ -153,6 +160,8 @@ Scope {
             property real micChipTransparency: 0.0    // the mic chip only, on top of backgroundTransparency; 0 to 1
             property bool corners: true
             property bool cornersTopOnly: false   // round the top corners only, none at the bottom
+            property bool minimizeBottom: false   // minimized windows shrink to the bottom centre (Eidos KWin effect)
+            property bool minimizeTop: false      // ... or to the top centre; both off leaves KDE's own animation
             property bool modernSettings: false   // settings open out of the notch, not in a window
             property bool reduceMotion: false     // panels move the plain, older way
             property bool slimBars: true          // a slim bar on the other monitors
