@@ -15,7 +15,7 @@ Rectangle {
     required property int gap       // between the pins
     readonly property real step: size + gap
     readonly property var app: launcher.appFor(index)
-    Theme { id: theme }
+    Theme { id: theme; host: root }
 
     width: size
     height: size
