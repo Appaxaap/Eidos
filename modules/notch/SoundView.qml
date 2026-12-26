@@ -38,6 +38,7 @@ Column {
         }
         return Object.values(byName)
     }
+    property bool backable: false   // on in quick settings, to return to the tiles
     signal back()
     spacing: theme.spacing.md
     // Without the tracker a stream's volume is never bound.
@@ -47,8 +48,9 @@ Column {
     PageHeader {
         width: parent.width
         title: "Sound"
-        backable: false
+        backable: root.backable
         switchable: false
+        onBack: root.back()
     }
     LevelBar {
         width: parent.width - theme.spacing.sm * 2

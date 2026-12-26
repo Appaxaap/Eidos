@@ -648,6 +648,7 @@ Scope {
                 id: notchShape
                 visible: root.notched
                 anchors.fill: parent
+                inverted: false
                 fillColor: theme.colors.notch
                 flare: theme.notch.flare
                 bottomRadius: root.mode === "idle" || root.mode === "osd" ? theme.radius.md : 28
