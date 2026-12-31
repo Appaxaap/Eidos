@@ -112,7 +112,7 @@ Item {
             height: 40
             radius: 20
             color: theme.colors.notchRaised
-            MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: input.forceActiveFocus() }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: { root.service.replying = true; input.forceActiveFocus() } }
             TextInput {
                 id: input
                 anchors.left: parent.left; anchors.leftMargin: theme.spacing.lg

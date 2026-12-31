@@ -583,7 +583,7 @@ Scope {
             }
         }
         WlrLayershell.keyboardFocus: root.view === "launcher" || root.view === "clipboard" || root.view === "emoji" || root.view === "power" || root.view === "prefspanel" || root.typing || root.keyboard ? WlrKeyboardFocus.Exclusive
-            : root.mode === "toast" && !!toastPage.item && toastPage.item.canReply ? WlrKeyboardFocus.OnDemand
+            : root.mode === "toast" ? (notifications.replying ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None)   // a toast takes the keyboard only once its reply box is clicked
             : root.view === "idle" || root.hovering ? WlrKeyboardFocus.None : WlrKeyboardFocus.OnDemand
 
         RectangularShadow {
