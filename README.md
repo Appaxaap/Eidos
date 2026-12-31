@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/logo.png" alt="Eidos logo" width="96">
+
 <img src="docs/banner.png" alt="Eidos: your desktop, given form">
 
 <p>
